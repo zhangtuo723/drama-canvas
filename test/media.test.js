@@ -13,6 +13,10 @@ import os from "node:os";
 import sharp from "sharp";
 import { importMedia } from "../src/media.js";
 
+// libvips' file cache can retain temporary images on Windows after metadata()
+// resolves, preventing both import cleanup and test-directory removal.
+if (process.platform === "win32") sharp.cache(false);
+
 async function project(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "canvas-media-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -139,5 +143,67 @@ test("truncated video and misleading extensions are rejected without publishing 
     importMedia(dir, file, "incorrect.mov"),
     (error) => error.code === "MEDIA_FORMAT_MISMATCH",
   );
+  assert.deepEqual(await readdir(path.join(dir, "assets")), []);
+  await writeFile(file, Buffer.from(clips.mp4, "base64"));
+  await assert.rejects(importMedia(dir, file, "hidden-video.m4a"), /有效音频/);
+});
+
+test("audio formats are decoded, preserve originals and record duration without image dimensions", async (t) => {
+  const dir = await project(t);
+  for (const [name, mime] of Object.entries({
+    "tone.mp3": "audio/mpeg",
+    "tone.wav": "audio/wav",
+    "tone.m4a": "audio/mp4",
+    "isom.m4a": "audio/mp4",
+    "tone.aac": "audio/aac",
+    "tone.ogg": "audio/ogg",
+    "tone.opus": "audio/ogg",
+    "tone.flac": "audio/flac",
+    "cover.mp3": "audio/mpeg",
+  })) {
+    const file = new URL("./fixtures/audio/" + name, import.meta.url);
+    const asset = await importMedia(dir, file, name);
+    assert.equal(asset.mime, mime, name);
+    assert.ok(asset.duration >= 0.19 && asset.duration < 0.5, name);
+    assert.equal(asset.sampleRate, 48000, name);
+    assert.equal(asset.channels, 1, name);
+    assert.ok(asset.codec, name);
+    assert.equal(asset.width, undefined, name);
+    assert.equal(asset.height, undefined, name);
+    assert.equal(asset.thumbnail, undefined, name);
+    assert.deepEqual(
+      await readFile(path.join(dir, "assets", asset.file)),
+      await readFile(file),
+    );
+    assert.equal((await importMedia(dir, file, name)).id, asset.id);
+  }
+  const ogg = new URL("./fixtures/audio/tone.ogg", import.meta.url);
+  const asset = await importMedia(dir, ogg, "alias.oga");
+  assert.equal(asset.mime, "audio/ogg");
+  assert.ok(asset.file.endsWith(".ogg"));
+  assert.ok(
+    (await readdir(path.join(dir, "assets"))).every(
+      (name) => !name.startsWith(".import-"),
+    ),
+  );
+});
+
+test("fake, truncated and incorrectly named audio is rejected without publishing files", async (t) => {
+  const dir = await project(t);
+  const file = path.join(dir, "broken.wav");
+  await writeFile(file, "not audio");
+  await assert.rejects(importMedia(dir, file), /真实格式/);
+  const wav = await readFile(
+    new URL("./fixtures/audio/tone.wav", import.meta.url),
+  );
+  await writeFile(file, wav.subarray(0, 20));
+  await assert.rejects(importMedia(dir, file), /音频/);
+  await writeFile(file, wav);
+  await assert.rejects(importMedia(dir, file, "wrong.mp3"), {
+    code: "MEDIA_FORMAT_MISMATCH",
+  });
+  // ID3 tags must not allow MP3 bytes to masquerade as AAC.
+  const mp3 = new URL("./fixtures/audio/tone.mp3", import.meta.url);
+  await assert.rejects(importMedia(dir, mp3, "wrong.aac"), /有效音频/);
   assert.deepEqual(await readdir(path.join(dir, "assets")), []);
 });

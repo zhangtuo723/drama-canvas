@@ -1,7 +1,7 @@
 {
   "name": "drama-canvas",
   "version": "0.3.0",
-  "description": "Local image and video canvas controlled through a CLI and a Codex plugin",
+  "description": "Local image, video and audio canvas controlled through a CLI and a Codex plugin",
   "type": "module",
   "bin": {
     "drama-canvas": "src/cli.js"

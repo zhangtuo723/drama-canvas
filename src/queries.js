@@ -56,8 +56,8 @@ export function queryState(state, assets, dir, query = {}) {
     query.limit !== undefined ||
     query.offset !== undefined
   ) {
-    if (query.type && !["image", "video"].includes(query.type))
-      throw invalid("type应为image或video");
+    if (query.type && !["image", "video", "audio"].includes(query.type))
+      throw invalid("type应为image、video或audio");
     const offset = Number(query.offset ?? 0),
       limit = Number(query.limit ?? 50);
     if (

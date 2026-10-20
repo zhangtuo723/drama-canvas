@@ -32,7 +32,7 @@ const generationSchema = z.object({
 });
 const nodeSchema = z.object({
   id: idSchema,
-  type: z.enum(["image", "video"]),
+  type: z.enum(["image", "video", "audio"]),
   position: positionSchema,
   data: z.object({
     title: z.string().max(500),
@@ -256,6 +256,9 @@ export class Store {
         "width",
         "height",
         "duration",
+        "sampleRate",
+        "channels",
+        "codec",
         "thumbnail",
         "thumbnailUrl",
       ])

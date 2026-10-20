@@ -69,7 +69,8 @@ function MediaImage({ asset, title, width, height }) {
 
 function MediaNode({ id, data, type, width, height }) {
   const { deleteElements } = useReactFlow();
-  const [videoReloadCount, setVideoReloadCount] = useState(0);
+  const [mediaReloadCount, setMediaReloadCount] = useState(0);
+  const mediaLabel = type === "audio" ? "音频" : "视频";
   const badges = [];
   if (data.status === "running") badges.push(["running", "生成中"]);
   else if (data.status === "failed") badges.push(["failed", "失败"]);
@@ -78,7 +79,7 @@ function MediaNode({ id, data, type, width, height }) {
   if (data.stale) badges.push(["stale", "输入已变化"]);
   const details = [
     data.title,
-    data.provenanceUnknown ? "此图片尚未记录生成时使用的输入版本" : "",
+    data.provenanceUnknown ? "此素材尚未记录生成时使用的输入版本" : "",
     data.generation?.tool ? `生成工具：${data.generation.tool}` : "",
     data.generation?.prompt ? `提示词：${data.generation.prompt}` : "",
     data.generation?.error ? `生成失败：${data.generation.error}` : "",
@@ -100,22 +101,22 @@ function MediaNode({ id, data, type, width, height }) {
               kind === "failed"
                 ? data.generation?.error
                 : kind === "stale"
-                  ? "输入图片或依赖已变化，可让 Codex 重新生成"
+                  ? "输入素材或依赖已变化，可让 Codex 重新生成"
                   : label
             }
           >
             {label}
           </small>
         ))}
-        {type === "video" && data.asset && (
+        {["video", "audio"].includes(type) && data.asset && (
           <button
             className="node-reload nodrag nopan"
             type="button"
-            aria-label={`重新加载视频 ${data.title}`}
-            title="重新加载视频"
+            aria-label={`重新加载${mediaLabel} ${data.title}`}
+            title={`重新加载${mediaLabel}`}
             onClick={(event) => {
               event.stopPropagation();
-              setVideoReloadCount((count) => count + 1);
+              setMediaReloadCount((count) => count + 1);
             }}
           >
             ↻
@@ -151,7 +152,7 @@ function MediaNode({ id, data, type, width, height }) {
       {type === "video" &&
         (data.asset ? (
           <video
-            key={`${data.asset.id}:${videoReloadCount}`}
+            key={`${data.asset.id}:${mediaReloadCount}`}
             className="nodrag nopan nowheel"
             src={data.asset.url}
             controls
@@ -160,6 +161,26 @@ function MediaNode({ id, data, type, width, height }) {
         ) : (
           <div className="placeholder">等待视频</div>
         ))}
+      {type === "audio" &&
+        (data.asset ? (
+          <div className="audio-content">
+            <div className="audio-details">
+              音频
+              {Number.isFinite(data.asset.duration) &&
+                ` · ${data.asset.duration.toFixed(1)} 秒`}
+            </div>
+            <audio
+              key={`${data.asset.id}:${mediaReloadCount}`}
+              className="nodrag nopan nowheel"
+              aria-label={`播放音频 ${data.title}`}
+              src={data.asset.url}
+              controls
+              preload="metadata"
+            />
+          </div>
+        ) : (
+          <div className="placeholder">等待音频</div>
+        ))}
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </div>
   );
@@ -167,6 +188,7 @@ function MediaNode({ id, data, type, width, height }) {
 const nodeTypes = {
   image: MediaNode,
   video: MediaNode,
+  audio: MediaNode,
 };
 function App() {
   const [state, setState] = useState({
@@ -270,7 +292,7 @@ function App() {
       return data.nodes
         .filter(
           (n) =>
-            ["image", "video"].includes(n.type) &&
+            ["image", "video", "audio"].includes(n.type) &&
             !pendingDeletes.current.has(n.id),
         )
         .map((n) => {
@@ -470,7 +492,7 @@ function App() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          'input, textarea, select, video, [contenteditable]:not([contenteditable="false"])',
+          'input, textarea, select, video, audio, [contenteditable]:not([contenteditable="false"])',
         )
       )
         return;
@@ -600,7 +622,7 @@ function App() {
         <div className="empty">
           <h1>把想法放到画布上</h1>
           <p>告诉 Codex：「添加一个图片节点」</p>
-          <small>生成的图片和视频会在这里显示</small>
+          <small>图片、视频和音频会在这里显示</small>
         </div>
       )}
       <div className="view-tools">

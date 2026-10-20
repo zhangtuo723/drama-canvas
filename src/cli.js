@@ -275,7 +275,7 @@ cli
   .command("inspect")
   .option("--node <id>", "只查询某节点、输入和真实文件路径")
   .option("--summary", "只查询统计")
-  .option("--type <type>", "image/video")
+  .option("--type <type>", "image/video/audio")
   .option("--limit <number>", "节点数量")
   .option("--offset <number>", "偏移")
   .action(async (o) => out(await state(o)));
@@ -326,8 +326,8 @@ node.command("get <id>").action(async (id) => out(await state({ node: id })));
 node
   .command("add")
   .option("--id <id>", "默认自动生成")
-  .option("--type <type>", "image/video；可从文件识别")
-  .option("--file <path>", "导入并添加图片或视频")
+  .option("--type <type>", "image/video/audio；可从文件识别")
+  .option("--file <path>", "导入并添加图片、视频或音频")
   .option("--asset <id>")
   .option("--title <text>")
   .option("--x <number>")
@@ -346,14 +346,19 @@ node
       ? await api("/api/import", { path: path.resolve(o.file) })
       : s.assets.find((a) => a.id === o.asset);
     if (o.asset && !a) throw fail("素材不存在", "ASSET_NOT_FOUND");
-    const type = o.type || (a?.mime.startsWith("video/") ? "video" : "image");
-    if (!["image", "video"].includes(type)) throw fail("type应为image或video");
+    const type = o.type || a?.mime.split("/")[0] || "image";
+    if (!["image", "video", "audio"].includes(type))
+      throw fail("type应为image、video或audio");
     id ||= type + "-" + randomUUID().slice(0, 8);
     const width = o.width === undefined ? 320 : number(o.width, "width"),
       height =
         o.height === undefined
           ? Math.round(
-              a?.width && a?.height ? (width * a.height) / a.width + 40 : 260,
+              type === "audio"
+                ? 136
+                : a?.width && a?.height
+                  ? (width * a.height) / a.width + 40
+                  : 260,
             )
           : number(o.height, "height");
     if (width <= 0 || height <= 0) throw fail("节点尺寸须大于0");
@@ -366,7 +371,10 @@ node
         y: o.y === undefined ? place.y : number(o.y, "y"),
       },
       data: {
-        title: o.title || a?.name || (type === "image" ? "图片" : "视频"),
+        title:
+          o.title ||
+          a?.name ||
+          { image: "图片", video: "视频", audio: "音频" }[type],
         ...(a ? { assetId: a.id } : {}),
       },
       style: { width, height },
@@ -417,7 +425,7 @@ node
         });
       else {
         patch.assetId = a.id;
-        patch.type = a.mime.startsWith("video/") ? "video" : "image";
+        patch.type = a.mime.split("/")[0];
       }
     }
     if (Object.keys(patch).length) ops.push({ op: "node.patch", id, patch });

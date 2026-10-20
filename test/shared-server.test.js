@@ -188,7 +188,7 @@ test("canonical paths deduplicate symlinks and opened projects survive daemon re
   const actual = path.join(dir, "actual");
   mkdirSync(actual);
   const alias = path.join(dir, "alias");
-  symlinkSync(actual, alias);
+  symlinkSync(actual, alias, process.platform === "win32" ? "junction" : "dir");
   const a = service.openProject(actual);
   const duplicate = service.openProject(alias);
   assert.equal(a.id, duplicate.id);

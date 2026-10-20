@@ -1,13 +1,13 @@
 ---
 name: drama-canvas
-description: Manage a local Drama Canvas of images, videos, and generation dependencies through its CLI. Use to add, arrange, inspect, or recover media on an existing or requested canvas and record results from separate generation tools.
+description: Manage a local Drama Canvas of images, videos, audio, and generation dependencies through its CLI. Use to add, arrange, inspect, or recover media on an existing or requested canvas and record results from separate generation tools.
 ---
 
 # Drama Canvas
 
 Use `drama-canvas`, or `node /absolute/repository/src/cli.js` in a source checkout. Pass `--project /absolute/project/path` before the subcommand. Keep the project, generated originals and prompt files in the user's working directory. Plugin installation does not install the CLI or its Node.js 22.12+ dependencies.
 
-The browser is a media canvas; only image/video nodes and input-to-result dependency arrows are supported. Do not create text/group nodes or “下一步” sequence labels. Use separate available tools for generation: this CLI never calls a model or executes a dependency graph.
+The browser is a media canvas; image/video/audio nodes and input-to-result dependency arrows are supported. Do not create text/group nodes or “下一步” sequence labels. Use separate available tools for generation: this CLI never calls a model or executes a dependency graph.
 
 ## Ensure the CLI is available
 
@@ -105,7 +105,9 @@ drama-canvas --project /work/project node update result-01 --x 800 --y 200 --wid
 
 `node add --file` imports the file, infers media type and proportions, chooses free space, and returns an automatically assigned ID unless `--id` is supplied. Capture the returned ID. It also accepts an existing `--asset`. Duplicate IDs fail; `--replace` explicitly replaces the whole node. Use `node update` for partial edits so other data survives. `node delete <IDs...>` removes nodes and their incident edges while retaining source files.
 
-`asset import <absolute-file>` imports without adding a node. PNG/JPEG/WebP/GIF/AVIF/MP4/WebM/MOV are validated against actual content. Imports stream into `assets/`, deduplicate by content, preserve originals, and record dimensions; images also get thumbnails and videos get duration. `asset optimize [assetIDs...]` validates existing originals and adds missing metadata/thumbnails; omitting IDs handles all assets. Inspect its results and report individual failures. It does not recover missing originals or unknown generation provenance.
+`asset import <absolute-file>` imports without adding a node. PNG/JPEG/WebP/GIF/AVIF/MP4/WebM/MOV/MP3/WAV/M4A/AAC/OGG/OGA/Opus/FLAC are validated against actual content. Imports stream into `assets/`, deduplicate by content, and preserve originals. Images record dimensions and get thumbnails; videos record dimensions and duration; audio records duration, sample rate, channels and codec. Playback depends on browser codec support. `asset optimize [assetIDs...]` validates existing originals and adds missing metadata/thumbnails; omitting IDs handles all assets. Inspect its results and report individual failures. It does not recover missing originals or unknown generation provenance.
+
+Audio uses the same node and generation commands: `node add --file /absolute/voice.mp3` infers `audio`, `node add --type audio --title '配音'` creates a placeholder, and `inspect --type audio` lists audio nodes. Audio nodes can be inputs to image, video or audio generation tasks, subject to the actual tool's input support. The viewer provides playback controls, seeking, volume, duration and reload.
 
 ## Record actual generation
 
@@ -177,6 +179,6 @@ Use `apply --file /absolute/operations.json` when several related edits must suc
 
 ## Viewer and files
 
-The viewer supports pan/zoom, selecting and dragging media/title areas, video playback, and an upper-right × per node. Images do not open a separate enlarged preview. Delete/Backspace deletes selected nodes; undo/redo and compact generation-status indicators are available. Dragging/deletion persists and can race with CLI writes, so honor revisions. Viewer changes arrive through SSE; do not require manual browser work for CLI actions or claim visual verification unless actually inspected.
+The viewer supports pan/zoom, selecting and dragging media/title areas, video/audio playback, and an upper-right × per node. Images do not open a separate enlarged preview. Delete/Backspace deletes selected nodes; undo/redo and compact generation-status indicators are available. Dragging/deletion persists and can race with CLI writes, so honor revisions. Viewer changes arrive through SSE; do not require manual browser work for CLI actions or claim visual verification unless actually inspected.
 
 The project includes `canvas.sqlite`, `assets/`, `thumbnails/` and user-generated sources/prompts such as `generated/`. Shared runtime files `server.json`, `server.lock`, `server.log`, and `projects.json`, including the local access token and open-project list, are stored under `~/.local/state/drama-canvas/` (or `DRAMA_CANVAS_RUNTIME_DIR`); do not publish them or include them in portable project backups. Each open project also writes its own `.server.json` and `.server.lock` for identity and protection against being opened concurrently by a legacy service. These project runtime files and their tokens are local-only too; a project `.server.log` may remain from the old service. For a complete portable backup, run `--project /absolute/project/path stop` and copy the whole project directory; other projects can remain open. End with the actual changes and returned project URL, including any unresolved failure.

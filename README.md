@@ -2,7 +2,7 @@
 
 **使用 Codex 辅助创作短剧的本地画布插件。**
 
-在 Codex 中用自然语言描述创作需求，逐步制作角色设定图、场景参考、分镜图片和视频素材。Codex 调用可用的生成工具完成创作，再通过 Drama Canvas CLI 将结果放到画布上，并连接它们所使用的参考素材。
+在 Codex 中用自然语言描述创作需求，逐步制作角色设定图、场景参考、分镜图片、视频和音频素材。Codex 调用可用的生成工具完成创作，再通过 Drama Canvas CLI 将结果放到画布上，并连接它们所使用的参考素材。
 
 ![使用 Codex 辅助创作短剧：左侧对话生成素材，右侧画布展示角色、场景、分镜和依赖连线](https://raw.githubusercontent.com/zhangtuo723/drama-canvas/main/docs/images/codex-short-drama-canvas.png)
 
@@ -18,7 +18,7 @@
 >
 > 使用这些角色和场景参考生成一组分镜，把结果放入画布，并连接对应的输入素材。
 
-Codex 负责调用生成工具和操作 CLI；画布用于查看图片、播放视频、缩放浏览，也支持移动和删除节点。工程、原图、视频和提示词保存在本地工作目录。CLI 本身不调用生成模型，图片和视频的生成能力取决于 Codex 当前可用的工具。
+Codex 负责调用生成工具和操作 CLI；画布用于查看图片、播放视频与音频、缩放浏览，也支持移动和删除节点。工程、原图、视频、音频和提示词保存在本地工作目录。CLI 本身不调用生成模型，素材生成能力取决于 Codex 当前可用的工具。
 
 ## 安装与使用
 
@@ -99,10 +99,12 @@ drama-canvas server restart
 
 ## 添加、查看与更新节点
 
-一条命令导入图片或视频并添加节点，自动分配 ID、识别媒体类型和比例、选择空白位置，返回创建的节点：
+一条命令导入图片、视频或音频并添加节点，自动分配 ID、识别媒体类型、选择空白位置，图片和视频还会识别比例，返回创建的节点：
 
 ```bash
 drama-canvas --project ./demo node add --file ./demo/generated/scene.png --title '草原'
+drama-canvas --project ./demo node add --file ./demo/generated/voice.mp3 --title '角色配音'
+drama-canvas --project ./demo node add --id voice-01 --type audio --title '待生成配音'
 drama-canvas --project ./demo node add --id result-01 --type image --title '生成结果'
 drama-canvas --project ./demo node update result-01 --file ./demo/generated/result.png
 drama-canvas --project ./demo node update result-01 --x 800 --y 200 --width 640 --height 467
@@ -149,7 +151,7 @@ drama-canvas --project ./demo selection get --session <sessionId>
 
 ## 生成依赖与任务记录
 
-仅支持图片、视频节点。箭头从输入素材指向结果，没有“下一步”等标签。输入去重，并禁止自依赖与循环依赖。
+支持图片、视频和音频节点。音频可作为生成任务的输入，例如为视频提供配音或节奏参考；实际输入能力取决于生成工具。箭头从输入素材指向结果，没有“下一步”等标签。输入去重，并禁止自依赖与循环依赖。
 
 ```bash
 drama-canvas --project ./demo node inputs result-01 image-1 image-2
@@ -217,13 +219,15 @@ drama-canvas --project ./demo asset optimize
 drama-canvas --project ./demo asset optimize asset_素材ID
 ```
 
-导入支持 PNG/JPG/WebP/GIF/AVIF/MP4/WebM/MOV，检查实际格式、解码有效性和扩展名。原文件通过流式复制进入 `assets/`，按内容去重且不覆盖已有原图。图片记录尺寸与方向，生成最大 480px 的 WebP 缩略图；视频记录尺寸和时长。图像最多 1 亿像素，视频解码校验最多 120 秒。视频在画布中的播放能力仍取决于浏览器编码支持。
+导入支持 PNG/JPG/WebP/GIF/AVIF/MP4/WebM/MOV，以及 MP3/WAV/M4A/AAC/OGG/OGA/Opus/FLAC 音频，检查实际格式、解码有效性和扩展名。原文件通过流式复制进入 `assets/`，按内容去重且不覆盖已有素材。图片记录尺寸与方向，生成最大 480px 的 WebP 缩略图；视频记录尺寸和时长；音频记录时长、采样率、声道数和编码。图像最多 1 亿像素，音视频解码校验最多 120 秒。音视频在画布中的播放能力取决于浏览器编码支持。
+
+音频以独立卡片显示标题和时长，支持播放、暂停、拖动进度、调节音量及重新加载。可用 `inspect --type audio` 筛选音频节点；更新、依赖连线、生成记录、移动、删除、撤销和重做与其他媒体节点一致。
 
 `asset optimize` 为旧素材补充元信息和图片缩略图，不传 ID 时处理全部素材；保留原图。动图缩略图使用静态首帧。工程升级不会重新生成媒体，也不会自动补写未知的生成出处。
 
 ## 简洁画布
 
-前端保留全屏画布、平移缩放、查看全部、视频播放和轻量整理，没有素材库、上传栏或属性面板。
+前端保留全屏画布、平移缩放、查看全部、音视频播放和轻量整理，没有素材库、上传栏或属性面板。
 
 - 点击图片或标题选中，Shift 多选；图片不弹出大图，使用画布缩放查看细节。
 - 拖动图片或标题移动，松手保存；右上角 × 删除当前节点，Delete/Backspace 删除选中节点。
