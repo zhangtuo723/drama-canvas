@@ -157,6 +157,7 @@ function decorate(state) {
 export class Store {
   constructor(dir) {
     this.dir = path.resolve(dir);
+    this.lastRecoveryAt = -Infinity;
     mkdirSync(path.join(this.dir, "assets"), { recursive: true });
     this.db = new Database(path.join(this.dir, "canvas.sqlite"));
     this.db.pragma("journal_mode = WAL");
@@ -220,8 +221,85 @@ export class Store {
       this.db.prepare("SELECT value FROM state WHERE id=1").get().value,
     );
   }
+  // Only replay reads, never an in-flight transaction or a failed commit.
+  read(operation, fn) {
+    try {
+      return fn();
+    } catch (error) {
+      if (
+        !["SQLITE_IOERR_READ", "SQLITE_IOERR_FSTAT"].includes(error.code) ||
+        !this.db.open ||
+        this.db.inTransaction
+      )
+        throw error;
+      error.status = 503;
+      if (Date.now() - this.lastRecoveryAt < 5000) throw error;
+      this.lastRecoveryAt = Date.now();
+      const previous = this.db;
+      let replacement, result;
+      try {
+        // Do not run the constructor's schema creation/migrations on recovery.
+        replacement = new Database(path.join(this.dir, "canvas.sqlite"), {
+          fileMustExist: true,
+        });
+        const check = replacement.pragma("quick_check");
+        if (check.length !== 1 || check[0].quick_check !== "ok")
+          throw fail("SQLITE_CORRUPT", "数据库完整性检查失败", 503);
+        const state = JSON.parse(
+          replacement.prepare("SELECT value FROM state WHERE id=1").get()
+            ?.value,
+        );
+        if (
+          !Number.isSafeInteger(state.revision) ||
+          !Array.isArray(state.nodes) ||
+          !Array.isArray(state.edges)
+        )
+          throw fail("INVALID_CANVAS_STATE", "数据库缺少有效画布状态", 503);
+        this.db = replacement;
+        result = fn();
+      } catch (recoveryError) {
+        this.db = previous;
+        replacement?.close();
+        console.error(
+          JSON.stringify({
+            event: "database_recovery_failed",
+            project: this.dir,
+            operation,
+            code: error.code,
+            recoveryCode: recoveryError.code,
+            error: recoveryError.message,
+            at: new Date().toISOString(),
+          }),
+        );
+        throw error;
+      }
+      // A cleanup failure must not discard the successfully verified connection.
+      try {
+        previous.close();
+      } catch (closeError) {
+        console.error(
+          JSON.stringify({
+            event: "database_old_connection_close_failed",
+            project: this.dir,
+            code: closeError.code,
+            error: closeError.message,
+          }),
+        );
+      }
+      console.info(
+        JSON.stringify({
+          event: "database_recovered",
+          project: this.dir,
+          operation,
+          code: error.code,
+          at: new Date().toISOString(),
+        }),
+      );
+      return result;
+    }
+  }
   get() {
-    return decorate(this.raw());
+    return this.read("state", () => decorate(this.raw()));
   }
   save(state) {
     this.db
@@ -229,10 +307,12 @@ export class Store {
       .run(JSON.stringify(state));
   }
   assets() {
-    return this.db
-      .prepare("SELECT value FROM assets")
-      .all()
-      .map((row) => JSON.parse(row.value));
+    return this.read("assets", () =>
+      this.db
+        .prepare("SELECT value FROM assets")
+        .all()
+        .map((row) => JSON.parse(row.value)),
+    );
   }
   async import(file, name = path.basename(file)) {
     const { importMedia } = await import("./media.js");
@@ -562,49 +642,51 @@ export class Store {
     );
   }
   history({ limit = 20, offset = 0 } = {}) {
-    return guarded(() => {
-      const paging = z
-        .object({
-          limit: z.coerce.number().int().min(1).max(100),
-          offset: z.coerce.number().int().nonnegative(),
-        })
-        .parse({ limit, offset });
-      const cursor = this.db
-        .prepare("SELECT history_id FROM canvas_history_cursor WHERE id=1")
-        .get().history_id;
-      const total = this.db
-        .prepare("SELECT COUNT(*) AS count FROM canvas_history")
-        .get().count;
-      const entries = this.db
-        .prepare(
-          "SELECT * FROM canvas_history ORDER BY id DESC LIMIT ? OFFSET ?",
-        )
-        .all(paging.limit, paging.offset)
-        .map((row) => {
-          const s = JSON.parse(row.snapshot);
-          return {
-            id: row.id,
-            createdAt: row.created_at,
-            action: row.action,
-            revision: row.revision,
-            nodeCount: s.nodes.length,
-            edgeCount: s.edges.length,
-            current: row.id === cursor,
-          };
-        });
-      return {
-        entries,
-        cursor,
-        total,
-        ...paging,
-        canUndo: !!this.db
-          .prepare("SELECT id FROM canvas_history WHERE id<? LIMIT 1")
-          .get(cursor),
-        canRedo: !!this.db
-          .prepare("SELECT id FROM canvas_history WHERE id>? LIMIT 1")
-          .get(cursor),
-      };
-    });
+    return this.read("history", () =>
+      guarded(() => {
+        const paging = z
+          .object({
+            limit: z.coerce.number().int().min(1).max(100),
+            offset: z.coerce.number().int().nonnegative(),
+          })
+          .parse({ limit, offset });
+        const cursor = this.db
+          .prepare("SELECT history_id FROM canvas_history_cursor WHERE id=1")
+          .get().history_id;
+        const total = this.db
+          .prepare("SELECT COUNT(*) AS count FROM canvas_history")
+          .get().count;
+        const entries = this.db
+          .prepare(
+            "SELECT * FROM canvas_history ORDER BY id DESC LIMIT ? OFFSET ?",
+          )
+          .all(paging.limit, paging.offset)
+          .map((row) => {
+            const s = JSON.parse(row.snapshot);
+            return {
+              id: row.id,
+              createdAt: row.created_at,
+              action: row.action,
+              revision: row.revision,
+              nodeCount: s.nodes.length,
+              edgeCount: s.edges.length,
+              current: row.id === cursor,
+            };
+          });
+        return {
+          entries,
+          cursor,
+          total,
+          ...paging,
+          canUndo: !!this.db
+            .prepare("SELECT id FROM canvas_history WHERE id<? LIMIT 1")
+            .get(cursor),
+          canRedo: !!this.db
+            .prepare("SELECT id FROM canvas_history WHERE id>? LIMIT 1")
+            .get(cursor),
+        };
+      }),
+    );
   }
   travel(direction, input = {}) {
     return this.write(input, { action: direction }, (state) => {

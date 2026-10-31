@@ -240,6 +240,14 @@ drama-canvas --project ./demo asset optimize asset_素材ID
 
 `apply --file operations.json` 提交一个原子批次。优先使用 `node.create` 新建、`node.patch` 局部更新；`node.put` 是显式完整替换，需要保留所有未打算清除的字段。批次包含读取到的 `revision` 和唯一 `requestId`；冲突后重新读取并协调，结果未知的重试使用同一请求 ID 和相同内容。最近 500 条请求保存幂等记录，同一 ID 不能用于不同操作。完整示例见插件 Skill。
 
+## 数据库读取异常
+
+遇到 `SQLITE_IOERR_READ` 或 `SQLITE_IOERR_FSTAT` 时，状态、素材和历史的只读查询会在事务外尝试更换连接，并检查数据库完整性后重读一次；每个工程的重连尝试至少间隔 5 秒。恢复时要求原数据库存在，不执行建库或迁移，不删除 WAL 文件，也不重放失败的写入。
+
+页面只有在消息连接正常且实际读到画布后才显示“已同步”。读取失败会保留上次显示的节点，按 1、2、4、8、16、30 秒的间隔重试，后续最多每 30 秒一次；关闭页面或工程会停止重试。一个工程异常不会阻断 `projects` 列表或其他工程访问。日志中的 `database_recovered`、`database_recovery_failed`、`database_request_failed` 会记录工程、操作、错误码及时间。
+
+持续报错时先确认磁盘及工程路径可用，再用 `--project <目录> restart` 重开目标工程。移动、替换或恢复工程文件前应先关闭该工程。写入报错后先核对同步后的实际结果；需要重试批次时使用原 `requestId` 和相同操作内容。
+
 ## 源码开发
 
 修改 CLI 或画布前端时，在源码仓库目录中执行：

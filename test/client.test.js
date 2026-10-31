@@ -87,6 +87,33 @@ test("viewer does not resurrect a node deleted while it was being dragged", asyn
   assert.deepEqual(service.store.get().nodes, []);
 });
 
+test("viewer does not replay a database write after an I/O error", async (t) => {
+  let posts = 0;
+  const service = await setup(t, () => {
+    posts++;
+  });
+  const old = service.store.db;
+  const prepare = old.prepare;
+  t.mock.method(console, "error", () => {});
+  const injected = t.mock.method(old, "prepare", function (sql) {
+    if (sql.startsWith("UPDATE state"))
+      throw Object.assign(new Error("disk I/O error"), {
+        code: "SQLITE_IOERR_WRITE",
+      });
+    return prepare.call(this, sql);
+  });
+  await assert.rejects(
+    commitOperations([
+      { op: "node.move", id: "photo", position: { x: 160, y: 90 } },
+    ]),
+    (error) => error.code === "SQLITE_IOERR_WRITE" && error.status === 503,
+  );
+  assert.equal(posts, 1);
+  assert.equal(service.store.db, old);
+  injected.mock.restore();
+  assert.deepEqual(service.store.get().nodes[0].position, { x: 0, y: 0 });
+});
+
 test("viewer image resolution follows the displayed size and screen density", () => {
   const asset = {
     width: 1536,

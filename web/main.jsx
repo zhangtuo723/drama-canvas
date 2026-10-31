@@ -28,6 +28,7 @@ import {
   openCanvasEvents,
   requestJson,
 } from "./canvas-client.js";
+import { createCanvasSync } from "./sync-client.js";
 
 import {
   createSelectionPublisher,
@@ -319,14 +320,12 @@ function App() {
       requestJson("/api/state"),
       requestJson("/api/history?limit=1").catch(() => null),
     ]);
-    if (
-      !mounted.current ||
-      current !== sequence.current ||
-      data.revision < revision.current
-    )
-      return;
+    if (!mounted.current || current !== sequence.current) return false;
+    if (data.revision < revision.current)
+      throw new Error("画布数据版本已回退，请刷新页面确认当前工程数据");
     showState(data);
     if (nextHistory) setHistory(nextHistory);
+    return true;
   }, [showState]);
   const followView = useCallback(
     async (request) => {
@@ -375,38 +374,34 @@ function App() {
   );
   useEffect(() => {
     mounted.current = true;
-    let projectClosed = false;
-    const closeProject = () => {
-      projectClosed = true;
-      events.close();
-      if (mounted.current) {
+    let syncError = "";
+    const events = openCanvasEvents();
+    const sync = createCanvasSync({
+      events,
+      refresh,
+      onStatus: setStatus,
+      onReadError: (error) => {
+        syncError = error.code?.startsWith("SQLITE_")
+          ? `数据库暂时不可读，正在重试（${error.code}）`
+          : error.message;
+        setError(syncError);
+      },
+      onRecovered: () => {
+        const previous = syncError;
+        setError((current) => (current === previous ? "" : current));
+        syncError = "";
+      },
+      onClosed: () => {
         setStatus("工程已关闭");
         setError("此工程已关闭。请通过 CLI 重新打开工程后刷新页面。");
-      }
+      },
+    });
+    const resume = () => {
+      if (!document.hidden) void sync.read();
     };
-    const read = () =>
-      refresh().catch((e) => {
-        if (["PROJECT_NOT_OPEN", "PROJECT_CLOSED"].includes(e.code)) {
-          closeProject();
-          return;
-        }
-        if (mounted.current) setError(e.message);
-      });
-    const events = openCanvasEvents();
-    events.onmessage = read;
-    events.onopen = () => {
-      if (projectClosed) return;
-      setStatus("已同步");
-      read();
-    };
-    events.onerror = () => {
-      if (projectClosed) return;
-      setStatus("正在重连");
-      // A disconnected stream may mean only this project was closed while the
-      // shared service is still running. Check it without switching projects.
-      read();
-    };
-    events.addEventListener("project-closed", closeProject);
+    window.addEventListener("online", resume);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
     events.addEventListener("view", (event) => {
       try {
         followView(JSON.parse(event.data)).catch((e) => {
@@ -416,18 +411,20 @@ function App() {
         // Ignore malformed events without interrupting state synchronization.
       }
     });
-    read();
     return () => {
       mounted.current = false;
       viewSequence.current++;
-      events.close();
+      sync.close();
+      window.removeEventListener("online", resume);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
     };
   }, [refresh, followView]);
   const queueWrite = useCallback(
     (
       commit,
       release = () => {},
-      failureLabel = "保存失败，已恢复上次同步状态：",
+      failureLabel = "保存未确认，请恢复连接后核对画布：",
     ) => {
       setSaving((count) => count + 1);
       const run = writes.current.then(async () => {

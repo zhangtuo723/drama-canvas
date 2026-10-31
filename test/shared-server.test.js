@@ -57,6 +57,54 @@ async function picture(dir) {
     .toFile(file);
   return file;
 }
+test("an unavailable project does not break project listing or other canvases", async (t) => {
+  const { dir, service } = await fixture(t);
+  const a = service.openProject(path.join(dir, "unavailable"));
+  const b = service.openProject(path.join(dir, "healthy"));
+  t.mock.method(console, "error", () => {});
+  t.mock.method(service.projects.get(a.id).service.store, "get", () => {
+    throw Object.assign(new Error("disk I/O error"), {
+      code: "SQLITE_IOERR_READ",
+    });
+  });
+  const response = await fetch(service.url + "/api/projects");
+  assert.equal(response.status, 200);
+  const list = (await response.json()).projects;
+  assert.equal(list.length, 2);
+  assert.equal(list.find((p) => p.id === a.id).code, "SQLITE_IOERR_READ");
+  assert.equal(list.find((p) => p.id === b.id).name, "healthy");
+  assert.equal((await fetch(b.url + "/api/state")).status, 200);
+  const failed = await fetch(a.url + "/api/state");
+  assert.equal(failed.status, 503);
+  assert.equal((await failed.json()).code, "SQLITE_IOERR_READ");
+  const log = JSON.parse(console.error.mock.calls.at(-1).arguments[0]);
+  assert.equal(log.project, a.project);
+  assert.equal(log.method, "GET");
+});
+
+test("committed operations notify viewers without a second database read", async (t) => {
+  const { dir, service } = await fixture(t);
+  const a = service.openProject(path.join(dir, "a"));
+  const store = service.projects.get(a.id).service.store;
+  t.mock.method(store, "get", () => {
+    throw new Error("unavailable after commit");
+  });
+  const stream = await events(t, a.url);
+  const response = await post(a.url + "/api/operations", a.token, {
+    requestId: "committed-once",
+    operations: [{ op: "node.create", node: node("kept") }],
+  });
+  assert.equal(response.status, 200);
+  const state = await response.json();
+  assert.equal(state.nodes[0].id, "kept");
+  assert.match(await stream.read(), new RegExp(`"revision":${state.revision}`));
+  const replay = await post(a.url + "/api/operations", a.token, {
+    requestId: "committed-once",
+    operations: [{ op: "node.create", node: node("kept") }],
+  });
+  assert.deepEqual(await replay.json(), state);
+  stream.controller.abort();
+});
 async function events(t, url) {
   const controller = new AbortController();
   t.after(() => controller.abort());

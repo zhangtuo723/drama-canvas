@@ -18,6 +18,27 @@ import { SelectionRegistry } from "./selection.js";
 const fail = (message, code, status = 409) =>
   Object.assign(new Error(message), { code, status });
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+function requestError(error, req, res, next, project) {
+  // In particular, never attempt a JSON response on an already-open SSE stream.
+  if (res.headersSent) return next(error);
+  const databaseError = error.code?.startsWith("SQLITE_");
+  if (databaseError)
+    console.error(
+      JSON.stringify({
+        event: "database_request_failed",
+        project,
+        method: req.method,
+        path: req.path,
+        code: error.code,
+        error: error.message,
+        at: new Date().toISOString(),
+      }),
+    );
+  res.status(error.status || (databaseError ? 503 : 400)).json({
+    error: error.message,
+    code: error.code || "BAD_REQUEST",
+  });
+}
 function trustedRequest(req, res, next) {
   const host = req.headers.host || "";
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host))
@@ -107,15 +128,13 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
       ...health,
     }),
   );
-  const emit = () => {
+  const emit = (revision = null) => {
     for (const c of clients)
-      c.write(
-        "data: " + JSON.stringify({ revision: store.get().revision }) + "\n\n",
-      );
+      c.write("data: " + JSON.stringify({ revision }) + "\n\n");
   };
   app.post("/api/operations", (req, res) => {
     const s = store.apply(req.body);
-    emit();
+    emit(s.revision);
     res.json(s);
   });
   app.get("/api/history", (req, res) =>
@@ -132,7 +151,7 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
         action === "restore"
           ? store.restore(req.body.id, req.body)
           : store[action](req.body);
-      emit();
+      emit(state.revision);
       res.json(state);
     });
   app.post("/api/view", (req, res) => {
@@ -245,9 +264,7 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   timer.unref();
   app.use(express.static(dist));
   app.use((err, req, res, next) =>
-    res
-      .status(err.status || 400)
-      .json({ error: err.message, code: err.code || "BAD_REQUEST" }),
+    requestError(err, req, res, next, store.dir),
   );
   return {
     app,
@@ -341,14 +358,23 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
     closePromise;
   const previouslyOpen = readJson(files.projects)?.projects || [];
   const restoredFailures = [];
-  const summary = (entry) => ({
-    id: entry.id,
-    project: entry.project,
-    url: entry.url,
-    name: entry.service.store.get().name,
-    viewers: entry.service.viewers,
-    pending: entry.service.pending,
-  });
+  const summary = (entry) => {
+    const result = {
+      id: entry.id,
+      project: entry.project,
+      url: entry.url,
+      name: path.basename(entry.project),
+      viewers: entry.service.viewers,
+      pending: entry.service.pending,
+    };
+    try {
+      result.name = entry.service.store.get().name;
+    } catch (error) {
+      result.error = error.message;
+      result.code = error.code || "PROJECT_UNAVAILABLE";
+    }
+    return result;
+  };
   const endpoint = () => ({
     url,
     token,
@@ -537,11 +563,7 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
       );
   });
   app.use(express.static(dist, { index: false }));
-  app.use((error, req, res, next) =>
-    res
-      .status(error.status || 400)
-      .json({ error: error.message, code: error.code || "BAD_REQUEST" }),
-  );
+  app.use((error, req, res, next) => requestError(error, req, res, next));
   try {
     server = await listen(app, port);
     url = `http://127.0.0.1:${server.address().port}`;
