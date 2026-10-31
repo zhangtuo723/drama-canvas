@@ -1,32 +1,83 @@
 // The SSE transport being open does not mean the database could be read.
 // Coalesce notifications and retry reads only; writes have separate semantics.
 export function createCanvasSync({
-  events,
+  openEvents,
   refresh,
   onStatus,
   onReadError,
   onRecovered,
   onClosed,
+  onView,
 }) {
   let stopped = false,
+    unavailable = false,
     connected = false,
     reading = false,
     queued = false;
   let retry,
-    failures = 0;
+    failures = 0,
+    epoch = 0,
+    events;
   const clearRetry = () => {
     clearTimeout(retry);
     retry = undefined;
   };
   const close = () => {
+    if (stopped) return;
     stopped = true;
+    epoch++;
     clearRetry();
-    events.close();
+    events?.close();
+    events = undefined;
+  };
+  const retryRead = (minimum = 1000) => {
+    clearRetry();
+    retry = setTimeout(
+      read,
+      Math.min(30000, minimum * 2 ** Math.min(failures++, 5)),
+    );
   };
   const projectClosed = () => {
     if (stopped) return;
-    close();
-    onClosed();
+    if (!unavailable) {
+      unavailable = true;
+      connected = false;
+      queued = false;
+      epoch++;
+      events?.close();
+      events = undefined;
+      failures = 0;
+      onStatus("工程已关闭");
+      onClosed();
+    }
+    // Probe only the same project's read endpoint. Never open it through a POST.
+    retryRead(5000);
+  };
+  const connect = () => {
+    const stream = openEvents();
+    events = stream;
+    const current = () => !stopped && events === stream;
+    stream.onmessage = () => {
+      if (current()) void read();
+    };
+    stream.onopen = () => {
+      if (!current()) return;
+      connected = true;
+      onStatus("同步中");
+      if (!reading) void read();
+    };
+    stream.onerror = () => {
+      if (!current()) return;
+      connected = false;
+      onStatus("正在重连");
+      if (!reading) void read();
+    };
+    stream.addEventListener("project-closed", () => {
+      if (current()) projectClosed();
+    });
+    stream.addEventListener("view", (event) => {
+      if (current()) onView?.(event);
+    });
   };
   const read = async () => {
     if (stopped) return;
@@ -36,51 +87,38 @@ export function createCanvasSync({
     }
     clearRetry();
     reading = true;
+    const ticket = epoch;
     try {
       const applied = await refresh();
-      if (stopped) return;
+      if (stopped || ticket !== epoch) return;
       if (applied === false) {
         // Another refresh superseded this response; wait for a fresh snapshot.
         retry = setTimeout(read, 1000);
         return;
       }
       failures = 0;
+      unavailable = false;
+      if (!events) connect();
       onStatus(connected ? "已同步" : "正在重连");
       onRecovered();
     } catch (error) {
-      if (stopped) return;
+      if (stopped || ticket !== epoch) return;
       if (["PROJECT_NOT_OPEN", "PROJECT_CLOSED"].includes(error.code)) {
         projectClosed();
         return;
       }
       onStatus("读取失败，正在重试");
       onReadError(error);
-      retry = setTimeout(
-        read,
-        Math.min(30000, 1000 * 2 ** Math.min(failures++, 5)),
-      );
+      retryRead(unavailable ? 5000 : 1000);
     } finally {
       reading = false;
-      if (queued && !stopped) {
+      if (queued && !stopped && !unavailable) {
         queued = false;
         void read();
       }
     }
   };
-  events.onmessage = read;
-  events.onopen = () => {
-    if (stopped) return;
-    connected = true;
-    onStatus("同步中");
-    if (!reading) void read();
-  };
-  events.onerror = () => {
-    if (stopped) return;
-    connected = false;
-    onStatus("正在重连");
-    if (!reading) void read();
-  };
-  events.addEventListener("project-closed", projectClosed);
+  connect();
   void read();
   return { close, read };
 }

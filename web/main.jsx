@@ -375,9 +375,8 @@ function App() {
   useEffect(() => {
     mounted.current = true;
     let syncError = "";
-    const events = openCanvasEvents();
     const sync = createCanvasSync({
-      events,
+      openEvents: openCanvasEvents,
       refresh,
       onStatus: setStatus,
       onReadError: (error) => {
@@ -392,8 +391,18 @@ function App() {
         syncError = "";
       },
       onClosed: () => {
-        setStatus("工程已关闭");
-        setError("此工程已关闭。请通过 CLI 重新打开工程后刷新页面。");
+        syncError =
+          "此工程已关闭，正在等待重新打开；重新打开后页面会自动恢复。";
+        setError(syncError);
+      },
+      onView: (event) => {
+        try {
+          followView(JSON.parse(event.data)).catch((e) => {
+            if (mounted.current) setError(e.message);
+          });
+        } catch {
+          // Ignore malformed events without interrupting state synchronization.
+        }
       },
     });
     const resume = () => {
@@ -402,15 +411,6 @@ function App() {
     window.addEventListener("online", resume);
     window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", resume);
-    events.addEventListener("view", (event) => {
-      try {
-        followView(JSON.parse(event.data)).catch((e) => {
-          if (mounted.current) setError(e.message);
-        });
-      } catch {
-        // Ignore malformed events without interrupting state synchronization.
-      }
-    });
     return () => {
       mounted.current = false;
       viewSequence.current++;

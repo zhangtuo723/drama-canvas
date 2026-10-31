@@ -7,34 +7,45 @@ const flush = async () => {
 };
 function fixture(t, refresh) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const listeners = new Map(),
-    statuses = [],
-    errors = [];
+  const statuses = [],
+    errors = [],
+    streams = [],
+    views = [];
   let closed = 0,
     recovered = 0;
-  const events = {
-    close() {
-      closed++;
-    },
-    addEventListener(name, fn) {
-      listeners.set(name, fn);
-    },
+  const openEvents = () => {
+    const listeners = new Map();
+    const stream = {
+      listeners,
+      close() {
+        closed++;
+      },
+      addEventListener(name, fn) {
+        listeners.set(name, fn);
+      },
+    };
+    streams.push(stream);
+    return stream;
   };
   const sync = createCanvasSync({
-    events,
+    openEvents,
     refresh,
     onStatus: (value) => statuses.push(value),
     onReadError: (error) => errors.push(error),
     onRecovered: () => recovered++,
     onClosed: () => statuses.push("工程已关闭"),
+    onView: (event) => views.push(event),
   });
   t.after(() => sync.close());
   return {
     sync,
-    events,
+    get events() {
+      return streams.at(-1);
+    },
+    streams,
+    views,
     statuses,
     errors,
-    listeners,
     get closed() {
       return closed;
     },
@@ -103,7 +114,7 @@ test("successful reads during a disconnected stream are not labelled synchronize
   assert.equal(f.statuses.at(-1), "正在重连");
 });
 
-test("closed projects stop retries; disposed callbacks never update the UI", async (t) => {
+test("closed projects are probed with backoff without reconnecting SSE or reopening them", async (t) => {
   let calls = 0;
   const f = fixture(t, async () => {
     calls++;
@@ -112,12 +123,79 @@ test("closed projects stop retries; disposed callbacks never update the UI", asy
   await flush();
   assert.equal(f.statuses.at(-1), "工程已关闭");
   assert.equal(f.closed, 1);
-  t.mock.timers.tick(60000);
+  t.mock.timers.tick(4999);
+  await flush();
+  assert.equal(calls, 1);
+  t.mock.timers.tick(1);
+  await flush();
+  assert.equal(calls, 2);
+  t.mock.timers.tick(10000);
   await flush();
   f.events.onopen();
   f.events.onmessage();
-  assert.equal(calls, 1);
+  assert.equal(calls, 3);
+  assert.equal(f.streams.length, 1);
   assert.equal(f.statuses.at(-1), "工程已关闭");
+});
+
+test("reopened projects recreate SSE, clear the error and receive view commands without reloading", async (t) => {
+  let open = true,
+    calls = 0;
+  const f = fixture(t, async () => {
+    calls++;
+    if (!open)
+      throw Object.assign(new Error("closed"), { code: "PROJECT_NOT_OPEN" });
+    return true;
+  });
+  f.events.onopen();
+  await flush();
+  const old = f.events,
+    recovered = f.recovered;
+  open = false;
+  old.listeners.get("project-closed")();
+  assert.equal(f.statuses.at(-1), "工程已关闭");
+  open = true;
+  t.mock.timers.tick(5000);
+  await flush();
+  assert.equal(f.streams.length, 2);
+  assert.ok(f.recovered > recovered);
+  f.events.onopen();
+  await flush();
+  assert.equal(f.statuses.at(-1), "已同步");
+  const view = { data: '{"action":"fit"}' };
+  old.onopen();
+  old.onerror();
+  old.listeners.get("project-closed")();
+  old.listeners.get("view")(view);
+  assert.equal(f.statuses.at(-1), "已同步");
+  assert.equal(f.views.length, 0);
+  f.events.listeners.get("view")(view);
+  assert.deepEqual(f.views, [view]);
+  const before = calls;
+  f.events.onmessage();
+  await flush();
+  assert.equal(calls, before + 1);
+});
+
+test("a late snapshot from before project close cannot mark the closed page synchronized", async (t) => {
+  let resolve;
+  const f = fixture(
+    t,
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  f.events.onopen();
+  f.events.listeners.get("project-closed")();
+  resolve(true);
+  await flush();
+  assert.equal(f.statuses.at(-1), "工程已关闭");
+  assert.equal(f.recovered, 0);
+  f.sync.close();
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(f.streams.length, 1);
 });
 
 test("unmount cancels retries and ignores a late read response", async (t) => {
