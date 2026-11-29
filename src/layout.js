@@ -4,12 +4,18 @@ const bounds = (n) => ({
   width: n.style?.width || 320,
   height: n.style?.height || 260,
 });
-export function freePosition(nodes, width = 320, height = 260) {
+export function freePosition(
+  nodes,
+  width = 320,
+  height = 260,
+  origin = { x: 0, y: 0 },
+  columns = 4,
+) {
   const boxes = nodes.map(bounds);
   for (let i = 0; i < nodes.length * 16 + 32; i++) {
     const candidate = {
-      x: (i % 4) * (width + 100),
-      y: Math.floor(i / 4) * (height + 100),
+      x: origin.x + (i % columns) * (width + 100),
+      y: origin.y + Math.floor(i / columns) * (height + 100),
       width,
       height,
     };
@@ -24,7 +30,10 @@ export function freePosition(nodes, width = 320, height = 260) {
     )
       return { x: candidate.x, y: candidate.y };
   }
-  return { x: Math.max(0, ...boxes.map((b) => b.x + b.width)) + 100, y: 0 };
+  return {
+    x: Math.max(origin.x, ...boxes.map((b) => b.x + b.width)) + 100,
+    y: origin.y,
+  };
 }
 export function arrange(
   nodes,

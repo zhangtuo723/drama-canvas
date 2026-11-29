@@ -1,0 +1,11 @@
+UE Mannequin (Retopology)
+
+Model supplied by the user from:
+https://github.com/zhangtuo723/aigc_line/blob/main/public/models/ue-mannequin-retopology.glb
+
+Embedded glTF attribution (retained without modification in the binary):
+Author: William Luque (https://sketchfab.com/luquewilliam230)
+Source: https://sketchfab.com/3d-models/ue-mannequin-retopology-5394d9f894374a2ab7c57a21929ce4c2
+License label: SKETCHFAB Standard (https://sketchfab.com/licenses)
+
+The repository's MIT code notice does not replace the model's embedded license.

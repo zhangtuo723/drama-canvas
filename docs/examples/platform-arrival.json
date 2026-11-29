@@ -1,0 +1,3883 @@
+{
+  "version": 2,
+  "fps": 24,
+  "name": "末班站台",
+  "backgroundColor": "#203547",
+  "groundColor": "#162329",
+  "showGround": true,
+  "showGrid": false,
+  "elements": [
+    {
+      "id": "traveler",
+      "kind": "actor",
+      "name": "赶车人 · 朱砂",
+      "transform": {
+        "position": {
+          "x": -4.18,
+          "y": 0.28,
+          "z": 0.06
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 84,
+          "z": 0
+        }
+      },
+      "color": "#e98860",
+      "visible": true,
+      "locked": false,
+      "poseId": "stand-talk",
+      "actorModelId": "director-rig-v1",
+      "bodyType": "standard",
+      "heightM": 1.78
+    },
+    {
+      "id": "companion",
+      "kind": "actor",
+      "name": "接站人 · 湖蓝",
+      "transform": {
+        "position": {
+          "x": 3.17,
+          "y": 0.28,
+          "z": -0.42
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        },
+        "rotation": {
+          "x": 0,
+          "y": -68,
+          "z": 0
+        }
+      },
+      "color": "#53c6bc",
+      "visible": true,
+      "locked": false,
+      "poseId": "wave",
+      "actorModelId": "director-rig-v1",
+      "bodyType": "slim",
+      "heightM": 1.71
+    },
+    {
+      "id": "platform",
+      "kind": "platform",
+      "name": "旅客站台",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.17,
+          "z": -0.25
+        },
+        "scale": {
+          "x": 24,
+          "y": 0.45,
+          "z": 4.9
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#858b84",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "edge-lip",
+      "kind": "box",
+      "name": "站台边缘 · 米白包边",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.16,
+          "z": 2.19
+        },
+        "scale": {
+          "x": 24,
+          "y": 0.115,
+          "z": 0.08
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#d1c6a0",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "safety-line",
+      "kind": "box",
+      "name": "候车安全线",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.281,
+          "z": 1.58
+        },
+        "scale": {
+          "x": 23.96,
+          "y": 0.012,
+          "z": 0.13
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e4b159",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-0",
+      "kind": "box",
+      "name": "站台伸缩缝 1",
+      "transform": {
+        "position": {
+          "x": -9,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-1",
+      "kind": "box",
+      "name": "站台伸缩缝 2",
+      "transform": {
+        "position": {
+          "x": -7.2,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-2",
+      "kind": "box",
+      "name": "站台伸缩缝 3",
+      "transform": {
+        "position": {
+          "x": -5.4,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-3",
+      "kind": "box",
+      "name": "站台伸缩缝 4",
+      "transform": {
+        "position": {
+          "x": -3.6,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-4",
+      "kind": "box",
+      "name": "站台伸缩缝 5",
+      "transform": {
+        "position": {
+          "x": -1.8,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-5",
+      "kind": "box",
+      "name": "站台伸缩缝 6",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-6",
+      "kind": "box",
+      "name": "站台伸缩缝 7",
+      "transform": {
+        "position": {
+          "x": 1.8,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-7",
+      "kind": "box",
+      "name": "站台伸缩缝 8",
+      "transform": {
+        "position": {
+          "x": 3.6,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-8",
+      "kind": "box",
+      "name": "站台伸缩缝 9",
+      "transform": {
+        "position": {
+          "x": 5.4,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-9",
+      "kind": "box",
+      "name": "站台伸缩缝 10",
+      "transform": {
+        "position": {
+          "x": 7.2,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "paver-10",
+      "kind": "box",
+      "name": "站台伸缩缝 11",
+      "transform": {
+        "position": {
+          "x": 9,
+          "y": 0.28,
+          "z": -0.23
+        },
+        "scale": {
+          "x": 0.013,
+          "y": 0.002,
+          "z": 4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#4d636b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "rail-0",
+      "kind": "box",
+      "name": "轨道钢轨 1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.085,
+          "z": 2.82
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.14,
+          "z": 0.075
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#8a9896",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "rail-1",
+      "kind": "box",
+      "name": "轨道钢轨 2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.085,
+          "z": 4.24
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.14,
+          "z": 0.075
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#8a9896",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "rail-2",
+      "kind": "box",
+      "name": "轨道钢轨 3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.085,
+          "z": -3.72
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.14,
+          "z": 0.075
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#8a9896",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "rail-3",
+      "kind": "box",
+      "name": "轨道钢轨 4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.085,
+          "z": -4.95
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.14,
+          "z": 0.075
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#8a9896",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "buffer-0",
+      "kind": "box",
+      "name": "远端防撞桩 1",
+      "transform": {
+        "position": {
+          "x": -10,
+          "y": 0.28,
+          "z": -2.25
+        },
+        "scale": {
+          "x": 0.14,
+          "y": 0.54,
+          "z": 0.14
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#c1b194",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "buffer-1",
+      "kind": "box",
+      "name": "远端防撞桩 2",
+      "transform": {
+        "position": {
+          "x": -8,
+          "y": 0.28,
+          "z": -2.25
+        },
+        "scale": {
+          "x": 0.14,
+          "y": 0.54,
+          "z": 0.14
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#c1b194",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-seat-0",
+      "kind": "box",
+      "name": "候车长椅 · 坐面 1",
+      "transform": {
+        "position": {
+          "x": -6.1,
+          "y": 0.67,
+          "z": -1.42
+        },
+        "scale": {
+          "x": 2.15,
+          "y": 0.095,
+          "z": 0.47
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#bc8052",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-back-0",
+      "kind": "box",
+      "name": "候车长椅 · 靠背 1",
+      "transform": {
+        "position": {
+          "x": -6.1,
+          "y": 0.87,
+          "z": -1.63
+        },
+        "scale": {
+          "x": 2.15,
+          "y": 0.235,
+          "z": 0.08
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#c58b5a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-leg-0-0",
+      "kind": "box",
+      "name": "候车长椅 · 铸钢脚 1-1",
+      "transform": {
+        "position": {
+          "x": -6.8999999999999995,
+          "y": 0.28,
+          "z": -1.48
+        },
+        "scale": {
+          "x": 0.105,
+          "y": 0.68,
+          "z": 0.24
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#415860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-leg-0-1",
+      "kind": "box",
+      "name": "候车长椅 · 铸钢脚 1-2",
+      "transform": {
+        "position": {
+          "x": -5.3,
+          "y": 0.28,
+          "z": -1.48
+        },
+        "scale": {
+          "x": 0.105,
+          "y": 0.68,
+          "z": 0.24
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#415860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-seat-1",
+      "kind": "box",
+      "name": "候车长椅 · 坐面 2",
+      "transform": {
+        "position": {
+          "x": 5.25,
+          "y": 0.67,
+          "z": -1.42
+        },
+        "scale": {
+          "x": 2.15,
+          "y": 0.095,
+          "z": 0.47
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#bc8052",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-back-1",
+      "kind": "box",
+      "name": "候车长椅 · 靠背 2",
+      "transform": {
+        "position": {
+          "x": 5.25,
+          "y": 0.87,
+          "z": -1.63
+        },
+        "scale": {
+          "x": 2.15,
+          "y": 0.235,
+          "z": 0.08
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#c58b5a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-leg-1-0",
+      "kind": "box",
+      "name": "候车长椅 · 铸钢脚 2-1",
+      "transform": {
+        "position": {
+          "x": 4.45,
+          "y": 0.28,
+          "z": -1.48
+        },
+        "scale": {
+          "x": 0.105,
+          "y": 0.68,
+          "z": 0.24
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#415860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bench-leg-1-1",
+      "kind": "box",
+      "name": "候车长椅 · 铸钢脚 2-2",
+      "transform": {
+        "position": {
+          "x": 6.05,
+          "y": 0.28,
+          "z": -1.48
+        },
+        "scale": {
+          "x": 0.105,
+          "y": 0.68,
+          "z": 0.24
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#415860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy",
+      "kind": "box",
+      "name": "雨棚顶板",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 3.4,
+          "z": -0.9
+        },
+        "scale": {
+          "x": 24,
+          "y": 0.15,
+          "z": 4
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#6e8687",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "fascia",
+      "kind": "box",
+      "name": "雨棚临轨面",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 3.37,
+          "z": 1.08
+        },
+        "scale": {
+          "x": 24,
+          "y": 0.2,
+          "z": 0.08
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#24454c",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "fascia-trim",
+      "kind": "box",
+      "name": "雨棚铜压条",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 3.37,
+          "z": 1.135
+        },
+        "scale": {
+          "x": 24,
+          "y": 0.045,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ab6b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy-post-0",
+      "kind": "box",
+      "name": "雨棚立柱 1",
+      "transform": {
+        "position": {
+          "x": -9.6,
+          "y": 0.28,
+          "z": -2.12
+        },
+        "scale": {
+          "x": 0.15,
+          "y": 3.12,
+          "z": 0.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#365860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "beam-0",
+      "kind": "box",
+      "name": "雨棚横梁 1",
+      "transform": {
+        "position": {
+          "x": -9.6,
+          "y": 3.28,
+          "z": -0.79
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.13,
+          "z": 3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#435f65",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lamp-case-0",
+      "kind": "box",
+      "name": "雨棚灯罩 1",
+      "transform": {
+        "position": {
+          "x": -8.52,
+          "y": 3.32,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.65,
+          "y": 0.08,
+          "z": 0.23
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#38555a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "striplight-0",
+      "kind": "box",
+      "name": "檐下暖光灯 1",
+      "transform": {
+        "position": {
+          "x": -8.52,
+          "y": 3.3,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.6,
+          "y": 0.035,
+          "z": 0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#ffe8aa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy-post-1",
+      "kind": "box",
+      "name": "雨棚立柱 2",
+      "transform": {
+        "position": {
+          "x": -5.2,
+          "y": 0.28,
+          "z": -2.12
+        },
+        "scale": {
+          "x": 0.15,
+          "y": 3.12,
+          "z": 0.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#365860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "beam-1",
+      "kind": "box",
+      "name": "雨棚横梁 2",
+      "transform": {
+        "position": {
+          "x": -5.2,
+          "y": 3.28,
+          "z": -0.79
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.13,
+          "z": 3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#435f65",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lamp-case-1",
+      "kind": "box",
+      "name": "雨棚灯罩 2",
+      "transform": {
+        "position": {
+          "x": -4.12,
+          "y": 3.32,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.65,
+          "y": 0.08,
+          "z": 0.23
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#38555a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "striplight-1",
+      "kind": "box",
+      "name": "檐下暖光灯 2",
+      "transform": {
+        "position": {
+          "x": -4.12,
+          "y": 3.3,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.6,
+          "y": 0.035,
+          "z": 0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#ffe8aa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy-post-2",
+      "kind": "box",
+      "name": "雨棚立柱 3",
+      "transform": {
+        "position": {
+          "x": -0.8,
+          "y": 0.28,
+          "z": -2.12
+        },
+        "scale": {
+          "x": 0.15,
+          "y": 3.12,
+          "z": 0.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#365860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "beam-2",
+      "kind": "box",
+      "name": "雨棚横梁 3",
+      "transform": {
+        "position": {
+          "x": -0.8,
+          "y": 3.28,
+          "z": -0.79
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.13,
+          "z": 3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#435f65",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lamp-case-2",
+      "kind": "box",
+      "name": "雨棚灯罩 3",
+      "transform": {
+        "position": {
+          "x": 0.28,
+          "y": 3.32,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.65,
+          "y": 0.08,
+          "z": 0.23
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#38555a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "striplight-2",
+      "kind": "box",
+      "name": "檐下暖光灯 3",
+      "transform": {
+        "position": {
+          "x": 0.28,
+          "y": 3.3,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.6,
+          "y": 0.035,
+          "z": 0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#ffe8aa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy-post-3",
+      "kind": "box",
+      "name": "雨棚立柱 4",
+      "transform": {
+        "position": {
+          "x": 3.6,
+          "y": 0.28,
+          "z": -2.12
+        },
+        "scale": {
+          "x": 0.15,
+          "y": 3.12,
+          "z": 0.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#365860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "beam-3",
+      "kind": "box",
+      "name": "雨棚横梁 4",
+      "transform": {
+        "position": {
+          "x": 3.6,
+          "y": 3.28,
+          "z": -0.79
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.13,
+          "z": 3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#435f65",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lamp-case-3",
+      "kind": "box",
+      "name": "雨棚灯罩 4",
+      "transform": {
+        "position": {
+          "x": 4.68,
+          "y": 3.32,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.65,
+          "y": 0.08,
+          "z": 0.23
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#38555a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "striplight-3",
+      "kind": "box",
+      "name": "檐下暖光灯 4",
+      "transform": {
+        "position": {
+          "x": 4.68,
+          "y": 3.3,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.6,
+          "y": 0.035,
+          "z": 0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#ffe8aa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "canopy-post-4",
+      "kind": "box",
+      "name": "雨棚立柱 5",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 0.28,
+          "z": -2.12
+        },
+        "scale": {
+          "x": 0.15,
+          "y": 3.12,
+          "z": 0.15
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#365860",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "beam-4",
+      "kind": "box",
+      "name": "雨棚横梁 5",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 3.28,
+          "z": -0.79
+        },
+        "scale": {
+          "x": 0.11,
+          "y": 0.13,
+          "z": 3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#435f65",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lamp-case-4",
+      "kind": "box",
+      "name": "雨棚灯罩 5",
+      "transform": {
+        "position": {
+          "x": 9.08,
+          "y": 3.32,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.65,
+          "y": 0.08,
+          "z": 0.23
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#38555a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "striplight-4",
+      "kind": "box",
+      "name": "檐下暖光灯 5",
+      "transform": {
+        "position": {
+          "x": 9.08,
+          "y": 3.3,
+          "z": -0.44
+        },
+        "scale": {
+          "x": 1.6,
+          "y": 0.035,
+          "z": 0.18
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#ffe8aa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "carriage",
+      "kind": "box",
+      "name": "候发列车 · 车身",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.32,
+          "z": -4.19
+        },
+        "scale": {
+          "x": 25,
+          "y": 2.75,
+          "z": 2.36
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#718c8d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "train-skirt",
+      "kind": "box",
+      "name": "车身下裙板",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.1,
+          "z": -4.19
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.26,
+          "z": 2.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#2d4248",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "train-roof",
+      "kind": "box",
+      "name": "车厢拱顶",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 3.07,
+          "z": -4.2
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.13,
+          "z": 2.28
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#96a7a6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "train-sill",
+      "kind": "box",
+      "name": "车窗下沿铜腰线",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 1.3,
+          "z": -2.993
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.065,
+          "z": 0.04
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#d4a570",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "train-striped",
+      "kind": "box",
+      "name": "列车下部色带",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.48,
+          "z": -2.995
+        },
+        "scale": {
+          "x": 25,
+          "y": 0.32,
+          "z": 0.045
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#345862",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-door",
+      "kind": "box",
+      "name": "列车车门 1",
+      "transform": {
+        "position": {
+          "x": -11.100000000000001,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 1-1",
+      "transform": {
+        "position": {
+          "x": -11.335,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 1-2",
+      "transform": {
+        "position": {
+          "x": -10.865000000000002,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-door-split",
+      "kind": "box",
+      "name": "车门合缝 1",
+      "transform": {
+        "position": {
+          "x": -11.100000000000001,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-frame-0",
+      "kind": "box",
+      "name": "车窗框 1-1",
+      "transform": {
+        "position": {
+          "x": -9.96,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 1-1",
+      "transform": {
+        "position": {
+          "x": -9.96,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#afc0b6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 1-1",
+      "transform": {
+        "position": {
+          "x": -9.96,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#899f94",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-frame-1",
+      "kind": "box",
+      "name": "车窗框 1-2",
+      "transform": {
+        "position": {
+          "x": -8.55,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 1-2",
+      "transform": {
+        "position": {
+          "x": -8.55,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-0-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 1-2",
+      "transform": {
+        "position": {
+          "x": -8.55,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-door",
+      "kind": "box",
+      "name": "列车车门 2",
+      "transform": {
+        "position": {
+          "x": -7.4,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 2-1",
+      "transform": {
+        "position": {
+          "x": -7.635000000000001,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 2-2",
+      "transform": {
+        "position": {
+          "x": -7.165,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-door-split",
+      "kind": "box",
+      "name": "车门合缝 2",
+      "transform": {
+        "position": {
+          "x": -7.4,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-frame-0",
+      "kind": "box",
+      "name": "车窗框 2-1",
+      "transform": {
+        "position": {
+          "x": -6.260000000000001,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 2-1",
+      "transform": {
+        "position": {
+          "x": -6.260000000000001,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 2-1",
+      "transform": {
+        "position": {
+          "x": -6.260000000000001,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-frame-1",
+      "kind": "box",
+      "name": "车窗框 2-2",
+      "transform": {
+        "position": {
+          "x": -4.8500000000000005,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 2-2",
+      "transform": {
+        "position": {
+          "x": -4.8500000000000005,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-1-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 2-2",
+      "transform": {
+        "position": {
+          "x": -4.8500000000000005,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-door",
+      "kind": "box",
+      "name": "列车车门 3",
+      "transform": {
+        "position": {
+          "x": -3.7,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 3-1",
+      "transform": {
+        "position": {
+          "x": -3.935,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 3-2",
+      "transform": {
+        "position": {
+          "x": -3.4650000000000003,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-door-split",
+      "kind": "box",
+      "name": "车门合缝 3",
+      "transform": {
+        "position": {
+          "x": -3.7,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-frame-0",
+      "kind": "box",
+      "name": "车窗框 3-1",
+      "transform": {
+        "position": {
+          "x": -2.5600000000000005,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 3-1",
+      "transform": {
+        "position": {
+          "x": -2.5600000000000005,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 3-1",
+      "transform": {
+        "position": {
+          "x": -2.5600000000000005,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-frame-1",
+      "kind": "box",
+      "name": "车窗框 3-2",
+      "transform": {
+        "position": {
+          "x": -1.1500000000000004,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 3-2",
+      "transform": {
+        "position": {
+          "x": -1.1500000000000004,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#afc0b6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-2-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 3-2",
+      "transform": {
+        "position": {
+          "x": -1.1500000000000004,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#899f94",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-door",
+      "kind": "box",
+      "name": "列车车门 4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 4-1",
+      "transform": {
+        "position": {
+          "x": -0.235,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 4-2",
+      "transform": {
+        "position": {
+          "x": 0.235,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-door-split",
+      "kind": "box",
+      "name": "车门合缝 4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-frame-0",
+      "kind": "box",
+      "name": "车窗框 4-1",
+      "transform": {
+        "position": {
+          "x": 1.14,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 4-1",
+      "transform": {
+        "position": {
+          "x": 1.14,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#afc0b6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 4-1",
+      "transform": {
+        "position": {
+          "x": 1.14,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#899f94",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-frame-1",
+      "kind": "box",
+      "name": "车窗框 4-2",
+      "transform": {
+        "position": {
+          "x": 2.55,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 4-2",
+      "transform": {
+        "position": {
+          "x": 2.55,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-3-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 4-2",
+      "transform": {
+        "position": {
+          "x": 2.55,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-door",
+      "kind": "box",
+      "name": "列车车门 5",
+      "transform": {
+        "position": {
+          "x": 3.7,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 5-1",
+      "transform": {
+        "position": {
+          "x": 3.4650000000000003,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 5-2",
+      "transform": {
+        "position": {
+          "x": 3.935,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-door-split",
+      "kind": "box",
+      "name": "车门合缝 5",
+      "transform": {
+        "position": {
+          "x": 3.7,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-frame-0",
+      "kind": "box",
+      "name": "车窗框 5-1",
+      "transform": {
+        "position": {
+          "x": 4.84,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 5-1",
+      "transform": {
+        "position": {
+          "x": 4.84,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 5-1",
+      "transform": {
+        "position": {
+          "x": 4.84,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-frame-1",
+      "kind": "box",
+      "name": "车窗框 5-2",
+      "transform": {
+        "position": {
+          "x": 6.25,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 5-2",
+      "transform": {
+        "position": {
+          "x": 6.25,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-4-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 5-2",
+      "transform": {
+        "position": {
+          "x": 6.25,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-door",
+      "kind": "box",
+      "name": "列车车门 6",
+      "transform": {
+        "position": {
+          "x": 7.4,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 6-1",
+      "transform": {
+        "position": {
+          "x": 7.165,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 6-2",
+      "transform": {
+        "position": {
+          "x": 7.635000000000001,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-door-split",
+      "kind": "box",
+      "name": "车门合缝 6",
+      "transform": {
+        "position": {
+          "x": 7.4,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-frame-0",
+      "kind": "box",
+      "name": "车窗框 6-1",
+      "transform": {
+        "position": {
+          "x": 8.540000000000001,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 6-1",
+      "transform": {
+        "position": {
+          "x": 8.540000000000001,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 6-1",
+      "transform": {
+        "position": {
+          "x": 8.540000000000001,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-frame-1",
+      "kind": "box",
+      "name": "车窗框 6-2",
+      "transform": {
+        "position": {
+          "x": 9.95,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 6-2",
+      "transform": {
+        "position": {
+          "x": 9.95,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#afc0b6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-5-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 6-2",
+      "transform": {
+        "position": {
+          "x": 9.95,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#899f94",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-door",
+      "kind": "box",
+      "name": "列车车门 7",
+      "transform": {
+        "position": {
+          "x": 11.100000000000001,
+          "y": 0.57,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 0.98,
+          "y": 2.24,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#405d64",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-doorpane-0",
+      "kind": "box",
+      "name": "车门视窗 7-1",
+      "transform": {
+        "position": {
+          "x": 10.865000000000002,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-doorpane-1",
+      "kind": "box",
+      "name": "车门视窗 7-2",
+      "transform": {
+        "position": {
+          "x": 11.335,
+          "y": 1.68,
+          "z": -2.927
+        },
+        "scale": {
+          "x": 0.31,
+          "y": 0.71,
+          "z": 0.032
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#273f49",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-door-split",
+      "kind": "box",
+      "name": "车门合缝 7",
+      "transform": {
+        "position": {
+          "x": 11.100000000000001,
+          "y": 0.65,
+          "z": -2.92
+        },
+        "scale": {
+          "x": 0.025,
+          "y": 1.99,
+          "z": 0.015
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243a41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-frame-0",
+      "kind": "box",
+      "name": "车窗框 7-1",
+      "transform": {
+        "position": {
+          "x": 12.240000000000002,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-glass-0",
+      "kind": "box",
+      "name": "车窗玻璃 7-1",
+      "transform": {
+        "position": {
+          "x": 12.240000000000002,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#afc0b6",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-window-sill-0",
+      "kind": "box",
+      "name": "内窗反光 7-1",
+      "transform": {
+        "position": {
+          "x": 12.240000000000002,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#899f94",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-frame-1",
+      "kind": "box",
+      "name": "车窗框 7-2",
+      "transform": {
+        "position": {
+          "x": 13.650000000000002,
+          "y": 1.59,
+          "z": -2.969
+        },
+        "scale": {
+          "x": 1.1,
+          "y": 1.01,
+          "z": 0.084
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#354f55",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-glass-1",
+      "kind": "box",
+      "name": "车窗玻璃 7-2",
+      "transform": {
+        "position": {
+          "x": 13.650000000000002,
+          "y": 1.64,
+          "z": -2.91
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.9,
+          "z": 0.035
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#e0ca9d",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "bay-6-window-sill-1",
+      "kind": "box",
+      "name": "内窗反光 7-2",
+      "transform": {
+        "position": {
+          "x": 13.650000000000002,
+          "y": 1.64,
+          "z": -2.889
+        },
+        "scale": {
+          "x": 0.99,
+          "y": 0.16,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#b49e79",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-support",
+      "kind": "box",
+      "name": "钟面吊杆",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.81,
+          "z": -1.77
+        },
+        "scale": {
+          "x": 0.057,
+          "y": 0.6099999999999999,
+          "z": 0.061
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#3c5b5e",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-rim",
+      "kind": "cylinder",
+      "name": "站台钟 · 墨绿外圈",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.85
+        },
+        "scale": {
+          "x": 0.6723999999999999,
+          "y": 0.12,
+          "z": 0.6723999999999999
+        },
+        "rotation": {
+          "x": 90,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#203f46",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-face",
+      "kind": "cylinder",
+      "name": "站台钟 · 象牙色钟面",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.73
+        },
+        "scale": {
+          "x": 0.6051599999999999,
+          "y": 0.019,
+          "z": 0.6051599999999999
+        },
+        "rotation": {
+          "x": 90,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#f5dfaf",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-0",
+      "kind": "box",
+      "name": "站台钟 · 12 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.74099,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.01968,
+          "y": 0.050019999999999995,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-1",
+      "kind": "box",
+      "name": "站台钟 · 1 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.235825,
+          "y": 2.720614784786665,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -30
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-2",
+      "kind": "box",
+      "name": "站台钟 · 2 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.3206147847866654,
+          "y": 2.635825,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -60
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-3",
+      "kind": "box",
+      "name": "站台钟 · 3 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.3409900000000001,
+          "y": 2.52,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.01968,
+          "y": 0.050019999999999995,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -90
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-4",
+      "kind": "box",
+      "name": "站台钟 · 4 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.3206147847866654,
+          "y": 2.404175,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -120
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-5",
+      "kind": "box",
+      "name": "站台钟 · 5 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.235825,
+          "y": 2.319385215213335,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -150
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-6",
+      "kind": "box",
+      "name": "站台钟 · 6 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.29901,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.01968,
+          "y": 0.050019999999999995,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -180
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-7",
+      "kind": "box",
+      "name": "站台钟 · 7 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.0041750000000003,
+          "y": 2.319385215213335,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -210
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-8",
+      "kind": "box",
+      "name": "站台钟 · 8 点刻度",
+      "transform": {
+        "position": {
+          "x": 0.9193852152133349,
+          "y": 2.404175,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -240
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-9",
+      "kind": "box",
+      "name": "站台钟 · 9 点刻度",
+      "transform": {
+        "position": {
+          "x": 0.8990100000000001,
+          "y": 2.52,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.01968,
+          "y": 0.050019999999999995,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -270
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-10",
+      "kind": "box",
+      "name": "站台钟 · 10 点刻度",
+      "transform": {
+        "position": {
+          "x": 0.9193852152133349,
+          "y": 2.635825,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -300
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-mark-11",
+      "kind": "box",
+      "name": "站台钟 · 11 点刻度",
+      "transform": {
+        "position": {
+          "x": 1.004175,
+          "y": 2.720614784786665,
+          "z": -1.702
+        },
+        "scale": {
+          "x": 0.00984,
+          "y": 0.0287,
+          "z": 0.008
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -330
+        }
+      },
+      "color": "#31474a",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-hour",
+      "kind": "box",
+      "name": "站台钟 · 时针",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.685
+        },
+        "scale": {
+          "x": 0.0287,
+          "y": 0.13119999999999998,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 57
+        }
+      },
+      "color": "#243c41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-minute",
+      "kind": "box",
+      "name": "站台钟 · 分针",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.685
+        },
+        "scale": {
+          "x": 0.01886,
+          "y": 0.19926,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#243c41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-second",
+      "kind": "box",
+      "name": "站台钟 · 秒针",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.685
+        },
+        "scale": {
+          "x": 0.008199999999999999,
+          "y": 0.2009,
+          "z": 0.01
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": -126
+        }
+      },
+      "color": "#ba5a45",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "clock-pin",
+      "kind": "cylinder",
+      "name": "站台钟 · 压针帽",
+      "transform": {
+        "position": {
+          "x": 1.12,
+          "y": 2.52,
+          "z": -1.68
+        },
+        "scale": {
+          "x": 0.03198,
+          "y": 0.022,
+          "z": 0.03198
+        },
+        "rotation": {
+          "x": 90,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "color": "#26434a",
+      "visible": true,
+      "locked": false
+    }
+  ],
+  "shots": [
+    {
+      "id": "arrival",
+      "name": "末班站台 · 相认",
+      "durationSec": 7,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": -3.8,
+        "y": 1.98,
+        "z": 6.9
+      },
+      "target": {
+        "x": -0.61,
+        "y": 1.42,
+        "z": -0.25
+      },
+      "fov": 42,
+      "rollDeg": 0,
+      "cameraMove": "truck-right",
+      "cameraKeyframes": [
+        {
+          "id": "camera-0",
+          "frame": 0,
+          "position": {
+            "x": -3.8,
+            "y": 1.98,
+            "z": 6.9
+          },
+          "target": {
+            "x": -0.61,
+            "y": 1.42,
+            "z": -0.25
+          },
+          "fov": 42,
+          "interpolation": "ease-in"
+        },
+        {
+          "id": "camera-1",
+          "frame": 45,
+          "position": {
+            "x": -2.15,
+            "y": 1.8,
+            "z": 6.44
+          },
+          "target": {
+            "x": -0.12,
+            "y": 1.39,
+            "z": -0.2
+          },
+          "fov": 40,
+          "interpolation": "linear"
+        },
+        {
+          "id": "camera-2",
+          "frame": 95,
+          "position": {
+            "x": 0.04,
+            "y": 1.63,
+            "z": 5.62
+          },
+          "target": {
+            "x": 0.56,
+            "y": 1.28,
+            "z": -0.12
+          },
+          "fov": 36,
+          "interpolation": "linear"
+        },
+        {
+          "id": "camera-3",
+          "frame": 135,
+          "position": {
+            "x": 1.43,
+            "y": 1.51,
+            "z": 4.9
+          },
+          "target": {
+            "x": 1.24,
+            "y": 1.2,
+            "z": -0.11
+          },
+          "fov": 31.8,
+          "interpolation": "ease-out"
+        },
+        {
+          "id": "camera-4",
+          "frame": 167,
+          "position": {
+            "x": 2,
+            "y": 1.53,
+            "z": 4.65
+          },
+          "target": {
+            "x": 1.42,
+            "y": 1.24,
+            "z": -0.11
+          },
+          "fov": 31,
+          "interpolation": "linear"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "traveler-walk",
+          "elementId": "traveler",
+          "startFrame": 3,
+          "endFrame": 143,
+          "motion": "walk",
+          "orientToPath": true,
+          "interpolation": "smooth",
+          "points": [
+            {
+              "x": -4.18,
+              "y": 0.28,
+              "z": 0.06
+            },
+            {
+              "x": -2.6,
+              "y": 0.28,
+              "z": 0.18
+            },
+            {
+              "x": -0.78,
+              "y": 0.28,
+              "z": 0.23
+            },
+            {
+              "x": 0.12,
+              "y": 0.28,
+              "z": 0.18
+            },
+            {
+              "x": 0.78,
+              "y": 0.28,
+              "z": 0.22
+            }
+          ]
+        },
+        {
+          "id": "companion-walk",
+          "elementId": "companion",
+          "startFrame": 48,
+          "endFrame": 97,
+          "motion": "walk",
+          "orientToPath": true,
+          "interpolation": "smooth",
+          "points": [
+            {
+              "x": 3.17,
+              "y": 0.28,
+              "z": -0.42
+            },
+            {
+              "x": 2.82,
+              "y": 0.28,
+              "z": -0.32
+            },
+            {
+              "x": 2.34,
+              "y": 0.28,
+              "z": -0.08
+            },
+            {
+              "x": 2.02,
+              "y": 0.28,
+              "z": 0.11
+            }
+          ]
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false,
+      "notes": "候车人先举手，来客沿站台走来。机位沿轨道侧移，靠近两人停步后的招呼。"
+    }
+  ],
+  "activeShotId": "arrival",
+  "updatedAt": 1
+}

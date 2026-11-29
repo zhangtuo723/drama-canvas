@@ -1,9 +1,9 @@
-import { requestJson } from "./canvas-client.js";
+import { randomId, requestJson } from "./canvas-client.js";
 
 // Deliberately memory-only: sessionStorage is copied when duplicating tabs.
 export function createSelectionPublisher({
   request = requestJson,
-  sessionId = crypto.randomUUID(),
+  sessionId = randomId(),
 } = {}) {
   let sequence = 0;
   let cachedToken;

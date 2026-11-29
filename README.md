@@ -1,71 +1,117 @@
 # 幕间 · Drama Canvas
 
-**使用 Codex 辅助创作短剧的本地画布插件。**
+Drama Canvas 是一款给短剧创作用的本地画布。你可以把角色参考、分镜、配音和视频放在同一张画布里，也可以打开 3D 预演台，排好演员走位和机位，再将构图和预演视频交给 Codex 继续使用。
 
-在 Codex 中用自然语言描述创作需求，逐步制作角色设定图、场景参考、分镜图片、视频和音频素材。Codex 调用可用的生成工具完成创作，再通过 Drama Canvas CLI 将结果放到画布上，并连接它们所使用的参考素材。
+![短剧《我不需要这份福气》的实际工程画布，左侧是人物和场景参考，中间是分镜片段与成片，右侧是等待回填的视频节点](docs/images/short-drama-production-canvas.png)
 
-![使用 Codex 辅助创作短剧：左侧对话生成素材，右侧画布展示角色、场景、分镜和依赖连线](https://raw.githubusercontent.com/zhangtuo723/drama-canvas/main/docs/images/codex-short-drama-canvas.png)
+上图是短剧《我不需要这份福气》的实际工程，共 24 个节点、53 条连线。沿线从左往右看，可以追到每个分镜用过哪些人物和场景参考，以及哪些片段汇入了成片。
 
-*在 Codex 中对话创作，右侧画布同步展示角色、咖啡店场景、多视角参考和分镜素材；连线表示素材之间的生成依赖。*
+[安装并打开画布](#安装并打开画布) · [操作素材节点](#操作素材节点) · [在导演台排一段戏](#在导演台排一段戏) · [看运镜示例](#高级示例末班站台) · [让 Agent 导出图片和视频](#让-agent-导出图片和视频) · [CLI 命令参考](#cli-命令参考)
 
-## 在 Codex 中创作短剧
+## 安装并打开画布
 
-在 Codex 中安装 Drama Canvas 插件后，直接描述你的短剧创作需求。首次使用时，Codex 会按插件指引检查 CLI，缺失或版本过旧时安装或升级，并启动画布。例如：
+本机需要 Node.js 22.12 或更高版本。Codex 插件提供操作指引，CLI 提供画布服务和渲染器。使用 3D 预演时，本机还需要支持 WebGL 2 的 Chrome 或 Edge，视频导出会用到 WebCodecs。
 
-> 为这部咖啡店短剧创建一个画布，先生成男女主角的角色设定图。
->
-> 生成咖啡店俯视图，再以它为参考，生成前后左右四个角度的场景图。
->
-> 使用这些角色和场景参考生成一组分镜，把结果放入画布，并连接对应的输入素材。
-
-Codex 负责调用生成工具和操作 CLI；画布用于查看图片、播放视频与音频、缩放浏览，也支持移动和删除节点。工程、原图、视频、音频和提示词保存在本地工作目录。CLI 本身不调用生成模型，素材生成能力取决于 Codex 当前可用的工具。
-
-## 安装与使用
-
-插件的安装方式见 [安装 Codex 插件](docs/PUBLISHING.md#通过-github-安装-codex-插件)。插件提供 Codex 操作画布的指引，CLI 是实际执行操作的独立工具；安装或更新插件与安装或更新 CLI 是两件事。
-
-**CLI 是打包好的工具，安装后即可使用，无需手动构建前端。** 日常操作可以交给 Codex：它调用已安装的 CLI，添加素材时自动启动或复用共享服务。你不需要每次创建工程都执行安装、构建或启动命令。
-
-本机需要 Node.js 22.12+。从 npm 安装无需 Git，安装包包含 CLI 和构建好的画布前端。共享服务需要 CLI **0.3.0 或更高版本**；更新插件后仍需检查实际调用的 CLI 版本，旧版 CLI 要单独升级。
-
-<details>
-<summary>手动安装或升级 CLI（可选）</summary>
-
-从 npm 安装到用户目录，安装和升级使用同一条命令：
+**安装 Codex 插件。** 在支持插件命令的 Codex CLI 中执行：
 
 ```bash
-npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
-"$HOME/.local/share/drama-canvas-cli/node_modules/.bin/drama-canvas" --version
+codex plugin marketplace add zhangtuo723/drama-canvas --ref main
+codex plugin add drama-canvas@drama-canvas-plugins
 ```
 
-也可以安装为全局命令：
+**安装配套 CLI。** 以下命令把 GitHub `main` 上的版本打成安装包，再安装为全局命令。在装有 Git 和 npm 的终端中运行。如果已有本版 `.tgz`，从第二行开始即可。
 
 ```bash
-npm install -g drama-canvas@latest
+npm pack "git+https://github.com/zhangtuo723/drama-canvas.git#main"
+npm install -g ./drama-canvas-0.4.5.tgz
 drama-canvas --version
 drama-canvas --project ./我的画布 start
 ```
 
-插件加载本身不会执行安装命令；Codex 在首次处理画布任务时按插件指引检查版本并安装或升级。媒体处理使用 `sharp`、FFprobe 和 SQLite 原生依赖，安装时会按平台处理依赖；缺少预编译包的平台可能需要编译环境。
+打开 `start` 返回的 `url` 就能看到工程。升级已有安装时，更新插件与 CLI 后运行 `drama-canvas server restart`，再刷新已打开的工程页面。用户目录安装和插件更新方式见[安装说明](docs/PUBLISHING.md)。
 
-**备选：从 GitHub 安装。** 这种方式还需要 Git，安装脚本会自动构建前端，无需额外运行 `npm run build`：
+## 操作素材节点
+
+| 想做什么 | 在画布中怎么操作 |
+| --- | --- |
+| 添加或导入 | 点右上角 **添加节点**，选择 **图片**、**视频** 或 **音频**。空卡片内的添加按钮可以选文件，也可以直接把文件拖上去。选 **从本机导入素材** 会用所选文件新建节点。 |
+| 替换和预览 | 在已有卡片上点 **替换** 或拖入同类型文件，原位置和连线会保留。双击图片或点 **查看原图**，按 Esc 返回。视频和音频可在节点内播放、拖动进度。 |
+| 移动和撤销 | 按 **V** 切换到选择工具，拖动节点标题可移动节点。按 **H** 切换到平移工具。误删节点或替换错文件时，点底部 **撤销**。 |
+| 找到节点 | 点画布右上角 **节点导航** 展开默认收起的右栏，按名称、类型或 ID 搜索，点击结果定位。右下角 **查看全部** 可将所有节点放回视野。 |
+| 让 Codex 处理选中素材 | 选中节点后，点底部工具栏的 **复制选择引用**，粘贴到 Codex 并描述任务。Agent 能据此读取对应节点和本地文件。 |
+
+![媒体卡片上的添加图片、替换、查看原图和音视频播放控件](docs/images/media-node-actions.webp)
+
+## 在导演台排一段戏
+
+**进入片场。** 在画布上点 **添加节点 → 3D 预演台**，再点节点的 **打开导演台**，或双击节点进入全屏。在 **导演视角** 打开 **素材库**，添加演员和道具。选中物体后，可以移动、旋转或缩放。选中演员还可以在右侧调整体型、身高和动作。
+
+![全屏导演台，左侧是场景清单，中间是三维片场，右侧是属性检查器，下方是时间线与导出按钮](docs/images/director-workspace.webp)
+
+**排走位。** 在 **人物动作** 里选 **迈步行走**，点 **播放预演** 可看原地走步。要让演员走到另一处，在 **人物运动路径** 点 **绘制路径**。按住 Ctrl，用鼠标左键依次点击地面或道具表面，然后点 **完成绘制**。设定开始帧、结束帧和 **行走** 或 **奔跑**，勾选 **朝向路径**，演员就会沿路线转身。拖动时间线可以逐帧检查脚步。
+
+![选中演员后，片场显示走位路线，属性检查器和时间线显示同一条人物路径](docs/images/director-actor-path.webp)
+
+**构图。** 在 **导演视角** 找好拍摄角度，点 **新增机位**，画面会自动切到 **机位视角**。在时间线选帧，调整摄影机位置或目标可以设置运镜。镜头的画幅和时长在下方调整。
+
+**把结果放回画布。** 停在要保留的一帧，点 **构图生成图片节点** 导出该帧 PNG。点 **预演生成视频节点** 导出当前镜头的 WebM。点 **保存并返回** 后，图片、视频都在独立节点中，并与来源导演台相连。再次修改场景时，之前的输出会标为 **输入已变化**。
+
+![导演台导出的构图图片和预演视频通过连线回到画布，展开右侧导航可以定位这些节点](docs/images/node-workspace.webp)
+
+### 高级示例：末班站台
+
+镜头从站台对面的全景开始。红色旅客沿站台走来，蓝绿色的同伴向前几步，挥手迎接。摄影机沿弧线横移，再推近到站钟下的双人全身景。整个镜头 7 秒，包含两条演员路径和五个摄影机关键帧。下方 GIF 可以快速看走位，原片保留导演台导出的 1280 × 720 画面和 24 fps。
+
+![末班站台的连续运镜与双人调度，动图来自导演台导出的完整视频](docs/media/platform-arrival.gif)
+
+[完整运镜视频（WebM）](docs/media/platform-arrival.webm) · [可编辑的导演台场景（JSON）](docs/examples/platform-arrival.json)
+
+想改拍这个镜头，可以在本仓库的根目录运行下面两行。第一行把布景、演员路径和摄影机关键帧一起载入新画布；第二行按场景中选定的机位导出完整视频。要先调整镜头，可用 `drama-canvas --project ./末班站台 start` 打开画布，双击导演台节点进入时间线。
 
 ```bash
-npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
-"$HOME/.local/share/drama-canvas-cli/node_modules/.bin/drama-canvas" --version
+drama-canvas --project ./末班站台 node add --type director --id platform --title "末班站台" --scene ./docs/examples/platform-arrival.json
+drama-canvas --project ./末班站台 director export platform --format webm
 ```
 
-如果已经拿到打包好的 `.tgz` 文件，也可执行 `npm install -g ./drama-canvas-0.3.0.tgz`。
+## 让 Agent 导出图片和视频
+
+可以直接对 Codex 说：“在这个画布里建一个 3D 预演台，拍一个两秒的侧面镜头，让演员向前走两米。把第 24 帧和整段预演导回画布，给我两个文件的路径。”
+
+下面的命令可在一个新工程中复现这个镜头。`set-01` 是导演台节点，`lead` 是场内演员，`side` 是机位。时间线为 24 fps，帧号从 0 开始。
+
+```bash
+drama-canvas --project ./走位练习 node add --type director --id set-01 --title "走位练习"
+drama-canvas --project ./走位练习 director add-element set-01 actor --id lead --name "主角" --position 0,0,0
+drama-canvas --project ./走位练习 director add-shot set-01 --id side --name "侧面全景" --duration 2 --position 3,1.2,1 --target 0,0.9,1
+drama-canvas --project ./走位练习 director path set-01 lead --shot side --points "0,0,0 0,0,2" --motion walk
+drama-canvas --project ./走位练习 director export set-01 --shot side --format png --frame 24
+drama-canvas --project ./走位练习 director export set-01 --shot side --format webm
+```
+
+每次导出返回一份 JSON。`filePath` 是生成文件的绝对路径，`node.id` 是可继续接到下游的画布节点，`asset.id` 是素材记录。把 `--motion walk` 改为 `--motion run` 可以试拍奔跑。`director resources` 可列出可用体型和姿势，`director get set-01` 可读取场景和修订号。自动渲染找不到浏览器时，给 `director export` 加 `--browser` 并传入 Chrome 或 Edge 的可执行文件路径。
+
+![上面命令实际导出的第 24 帧，侧面机位中的演员正在迈步](docs/images/director-cli-frame.png)
+
+### 用预演结果继续创作
+
+可以继续对 Codex 说：“用刚导出的构图作机位参考，结合画布上选中的角色设定图生成分镜，并连接输入素材。”画布保存文件和生成依赖，实际的图像、视频或音频生成由 Codex 调用相应工具完成。
+
+<details>
+<summary>查看短剧素材与分镜协作示例</summary>
+
+![Codex 对话与短剧画布，包含角色设定、咖啡店场景和分镜参考](docs/images/codex-short-drama-canvas.png)
 
 </details>
 
+导演台移植自 [ForgeKit](https://github.com/zhangtuo723/ForgeKit/tree/73359ea26a7de851c340a87338f959923bbb7d9a/src/components/director)。
+
 ## CLI 命令参考
 
-以下命令通常由 Codex 执行，也可以在终端中手动使用。示例以 `drama-canvas --project ./demo` 指定工程；如果安装在上面的用户目录，将 `drama-canvas` 替换为 `"$HOME/.local/share/drama-canvas-cli/node_modules/.bin/drama-canvas"` 即可。
+以下命令可由 Codex 或终端执行。示例用 `drama-canvas --project ./demo` 指定工程。使用用户目录安装时，将 `drama-canvas` 换成对应的可执行文件。
 
 ### 服务与工程
 
-一个用户共用一个本地后台服务，多个工程使用同一端口，通过 `/p/<工程ID>/` 区分画布。数据库、原图和提示词仍保存在各自工程目录。`start` 自动启动或复用共享服务并打开当前工程，返回该工程的实际 URL；首次启动时首选端口被占用会自动选择空闲端口。服务默认只监听本机。
+一个用户共用一个后台服务，多个工程使用同一端口，通过 `/p/<工程ID>/` 区分画布。数据库、原图和提示词保存在各自工程目录。`start` 会启动或复用服务，打开工程并返回实际 URL。首次启动时，首选端口被占用会自动选择空闲端口。
 
 ```bash
 # 打开画布，自动启动或复用共享服务
@@ -96,6 +142,12 @@ drama-canvas server restart
 `server stop` 停止整个共享服务；已打开工程的列表保存在本机，下次 `server start` 或 `server restart` 会恢复它们。关闭 Codex 或浏览器标签页不会停止后台服务。前台运行可用 `drama-canvas --project ./demo serve`；此时 Ctrl+C 关闭整个共享服务及其所有工程连接。
 
 共享服务的日志、访问令牌和已打开工程列表保存在 `~/.local/state/drama-canvas/`。可用绝对路径环境变量 `DRAMA_CANVAS_RUNTIME_DIR` 隔离测试或另一套服务；同一套服务的后续命令须使用相同变量。工程迁移到共享服务后，请使用 `start` 返回的新 URL。`start` 和 `restart` 会识别该工程的旧版独立服务，通过认证接口正常关闭后迁移，不会终止占用端口的无关进程。
+
+### IPv4 与 IPv6 访问
+
+服务默认监听所有网卡的 IPv6 地址 `::`，同一端口兼容 IPv4；不支持 IPv6 的系统会回退到 IPv4。启动后可通过 `http://127.0.0.1:4317/`、`http://[::1]:4317/` 或 `http://[本机网卡的IPv6地址]:4317/` 访问。已有工程的 `/p/<projectID>/` 路径可以原样附在这些地址后面，实际端口以启动结果为准。
+
+外部设备可以使用画布现有功能，无需新增登录流程；消息推送、媒体播放和页面编辑均使用访问页面时的地址。CLI 的本机管理地址继续使用 `127.0.0.1`，也接受 `::1` 回环地址。跨设备连接还取决于系统防火墙与网络能否到达该端口。
 
 ## 添加、查看与更新节点
 
@@ -137,7 +189,7 @@ drama-canvas --project ./demo selection get --session <sessionId>
 
 `selection get` 返回工程路径、`projectId`、当前 `revision`、`sessionId`、`selectedIds`、`updatedAt`、`expiresAt` 和 `nodes`。`nodes` 中每项与 `node get` 一样，包含节点详情、当前素材绝对路径、当前输入、下游 ID 与 `generationInputs`；应据此检查当前素材、生成状态与输入版本后再操作。`selection sessions` 返回本工程的会话列表，以及各自选中 ID、更新时间、过期时间和 `active`/`expired` 状态。
 
-页面右下角的“复制选择引用”会复制工程、标签页、节点 ID 和时间信息，可粘贴给 Codex 来明确指定标签页。Codex 仍须用该工程与 `--session` 重新读取，并核对节点 ID；若实时选择与引用不同，应先确认目标，不能悄悄换成新的选择。
+画布底部工具栏的“复制选择引用”会复制工程、标签页、节点 ID 和时间信息，可粘贴给 Codex 来明确指定标签页。Codex 用该工程与 `--session` 重新读取并核对节点 ID，若实时选择与引用不同，应先确认目标。
 
 页面每 15 秒续期，最后一次成功同步 60 秒后会话过期；关闭页面会尽力立即失效，浏览器崩溃、休眠或网络中断时由超时兜底。时间字段为 Unix 毫秒。`observedRevision` 是页面上报版本，`revision` 和节点详情来自读取时的最新工程版本。选择是短期、按浏览器标签页隔离的会话信息，不写入画布数据库或撤销历史。CLI 读取前核对工程身份；这些命令不会自动启动服务，也没有离线回退。服务未运行时，先显式 `start`，打开返回的工程 URL，再在浏览器中选中节点。
 
@@ -224,15 +276,6 @@ drama-canvas --project ./demo asset optimize asset_素材ID
 音频以独立卡片显示标题和时长，支持播放、暂停、拖动进度、调节音量及重新加载。可用 `inspect --type audio` 筛选音频节点；更新、依赖连线、生成记录、移动、删除、撤销和重做与其他媒体节点一致。
 
 `asset optimize` 为旧素材补充元信息和图片缩略图，不传 ID 时处理全部素材；保留原图。动图缩略图使用静态首帧。工程升级不会重新生成媒体，也不会自动补写未知的生成出处。
-
-## 简洁画布
-
-前端保留全屏画布、平移缩放、查看全部、音视频播放和轻量整理，没有素材库、上传栏或属性面板。
-
-- 点击图片或标题选中，Shift 多选；图片不弹出大图，使用画布缩放查看细节。
-- 拖动图片或标题移动，松手保存；右上角 × 删除当前节点，Delete/Backspace 删除选中节点。
-- 显示生成中、失败及输入变化状态，并提供撤销、重做。
-- 小尺寸预览使用缩略图，放大时加载原图；CLI 更新通过 SSE 同步到页面。
 
 ## 工作目录与批量操作
 

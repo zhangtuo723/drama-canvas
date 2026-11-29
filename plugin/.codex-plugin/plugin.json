@@ -1,7 +1,7 @@
 {
   "name": "drama-canvas",
-  "version": "0.3.0",
-  "description": "通过本地 CLI 管理图片、视频画布、生成依赖和历史版本。",
+  "version": "0.4.5",
+  "description": "通过本地 CLI 管理短剧素材画布，在 3D 导演台中布景、排练走位和预演镜头。",
   "author": {
     "name": "Drama Canvas"
   },

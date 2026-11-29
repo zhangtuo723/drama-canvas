@@ -22,7 +22,7 @@ export function readEndpoint(file) {
   }
   if (
     url.protocol !== "http:" ||
-    !["127.0.0.1", "localhost"].includes(url.hostname) ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
     url.username ||
     url.password ||
     url.search ||
@@ -35,13 +35,19 @@ export function readEndpoint(file) {
   return { ...ep, url: ep.url.replace(/\/$/, "") };
 }
 
-export async function request(ep, route, body, timeout = 150000) {
+export async function request(
+  ep,
+  route,
+  body,
+  timeout = 150000,
+  method = body === undefined ? "GET" : "POST",
+) {
   if (!Number.isSafeInteger(timeout) || timeout <= 0)
     throw fail("timeout必须大于0", "INVALID_ARGUMENT");
   let response;
   try {
     response = await fetch(ep.url + route, {
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: {
         "Content-Type": "application/json",
         "X-Canvas-Token": ep.token,
@@ -178,6 +184,16 @@ export async function stopProject(dir) {
 export async function openProject(dir, { port = 4317, migrate = false } = {}) {
   const project = canonicalProject(dir);
   const current = await projectHealth(project);
+  if (current?.mode === "shared") {
+    // The stage may have been opened by a different local runtime. The
+    // authenticated project endpoint is the owner of its scene and outputs.
+    return {
+      ...current,
+      serverUrl: new URL(current.url).origin,
+      alreadyOpen: true,
+      alreadyRunning: true,
+    };
+  }
   if (current?.mode === "legacy") {
     if (!migrate) return { ...current, alreadyRunning: true };
     // Authenticate to the old project server. Never kill a process by a stale PID.
@@ -196,7 +212,7 @@ export async function openProject(dir, { port = 4317, migrate = false } = {}) {
     apiVersion: 2,
     ...safe,
     serverUrl: server.url,
-    alreadyRunning: !!current && current.mode === "shared",
+    alreadyRunning: false,
   };
 }
 

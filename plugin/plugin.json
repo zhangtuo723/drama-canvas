@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "drama-canvas",
-  "version": "0.3.0",
-  "description": "Manage a local image, video and audio canvas with generation dependencies through the Drama Canvas CLI. Requires the CLI to be installed separately."
+  "version": "0.4.5",
+  "description": "Local media canvas and 3D director's stage for storyboarding and shot previews. Requires the Drama Canvas CLI."
 }

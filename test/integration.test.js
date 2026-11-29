@@ -72,6 +72,7 @@ test("HTTP writes, SSE, media ranges and origin protection", async () => {
     const scriptResponse = await fetch(s.url + scriptPath);
     assert.equal(scriptResponse.status, 200);
     assert.match(scriptResponse.headers.get("content-type"), /javascript/);
+    assert.ok((await scriptResponse.arrayBuffer()).byteLength > 0);
     const headers = {
       "Content-Type": "application/json",
       "X-Canvas-Token": s.token,

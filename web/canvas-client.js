@@ -12,6 +12,37 @@ export function openCanvasEvents() {
   return new EventSource(canvasUrl("/api/events"));
 }
 
+// randomUUID is restricted to secure contexts; getRandomValues also works on
+// ordinary HTTP addresses used by other devices on IPv4/IPv6 networks.
+export function randomId() {
+  if (globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) =>
+    value.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export async function copyText(text) {
+  if (navigator.clipboard?.writeText)
+    return navigator.clipboard.writeText(text);
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.style.cssText = "position:fixed;left:-9999px;top:0";
+  const previous = document.activeElement;
+  document.body.append(field);
+  try {
+    field.select();
+    if (!document.execCommand("copy"))
+      throw new Error("浏览器未允许复制，请使用本机地址或 HTTPS 访问");
+  } finally {
+    field.remove();
+    previous?.focus();
+  }
+}
+
 export async function requestJson(url, options = {}) {
   const response = await fetch(canvasUrl(url), {
     cache: "no-store",
@@ -27,11 +58,33 @@ export async function requestJson(url, options = {}) {
   return data;
 }
 
+export async function uploadMedia(file, target) {
+  const { token } = await requestJson("/api/session");
+  const params = new URLSearchParams({ name: file.name });
+  let path = "/api/media/nodes";
+  if (target) {
+    path = "/api/nodes/" + encodeURIComponent(target.id) + "/media";
+    params.set("type", target.type);
+    params.set("assetId", target.expectedAssetId ?? "");
+    params.set("generationId", target.generationId ?? "");
+    params.set("status", target.status ?? "");
+  }
+  return requestJson(path + "?" + params, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Canvas-Token": token,
+      "X-Request-Id": randomId(),
+    },
+    body: file,
+  });
+}
+
 // Apply only the changed properties. A concurrent CLI edit must not be replaced
 // by an old copy of the node from the browser.
 export async function commitOperations(operations) {
   const { token } = await requestJson("/api/session");
-  const requestId = crypto.randomUUID();
+  const requestId = randomId();
   for (let attempt = 0; attempt < 3; attempt++) {
     const { revision } = await requestJson("/api/state");
     try {
@@ -60,7 +113,7 @@ export async function commitHistory(direction, revision) {
       "Content-Type": "application/json",
       "X-Canvas-Token": token,
     },
-    body: JSON.stringify({ requestId: crypto.randomUUID(), revision }),
+    body: JSON.stringify({ requestId: randomId(), revision }),
   });
 }
 

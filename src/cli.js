@@ -18,6 +18,7 @@ import {
   listProjects,
 } from "./service-client.js";
 import { freePosition, arrange } from "./layout.js";
+import { registerDirectorCommands, readDirectorFile } from "./director-cli.js";
 import { queryState } from "./queries.js";
 const version = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url)),
@@ -44,8 +45,9 @@ async function api(
   route,
   body,
   timeout = number(cli.opts().timeout, "timeout"),
+  method,
 ) {
-  return request(projectEndpoint(directory()), route, body, timeout);
+  return request(projectEndpoint(directory()), route, body, timeout, method);
 }
 // Persistent-state inspection stays available offline; live browser selection
 // never falls back to disk. Only commands that need the running canvas open it
@@ -65,7 +67,8 @@ cli.hook("preAction", async (_, command) => {
       "redo",
       "restore",
     ].includes(top.name()) ||
-    (top.name() === "node" && command.name() !== "get")
+    (top.name() === "node" && command.name() !== "get") ||
+    (top.name() === "director" && command.name() !== "resources")
   ) {
     await openProject(directory());
   }
@@ -275,7 +278,7 @@ cli
   .command("inspect")
   .option("--node <id>", "只查询某节点、输入和真实文件路径")
   .option("--summary", "只查询统计")
-  .option("--type <type>", "image/video/audio")
+  .option("--type <type>", "image/video/audio/director")
   .option("--limit <number>", "节点数量")
   .option("--offset <number>", "偏移")
   .action(async (o) => out(await state(o)));
@@ -326,8 +329,9 @@ node.command("get <id>").action(async (id) => out(await state({ node: id })));
 node
   .command("add")
   .option("--id <id>", "默认自动生成")
-  .option("--type <type>", "image/video/audio；可从文件识别")
+  .option("--type <type>", "image/video/audio/director；可从文件识别")
   .option("--file <path>", "导入并添加图片、视频或音频")
+  .option("--scene <file>", "导演节点的初始场景 JSON；- 表示标准输入")
   .option("--asset <id>")
   .option("--title <text>")
   .option("--x <number>")
@@ -342,13 +346,18 @@ node
     if (s.nodes.some((n) => n.id === id) && !o.replace)
       throw fail("节点已存在，请使用 update 或明确 --replace", "NODE_EXISTS");
     if (o.file && o.asset) throw fail("--file 与 --asset 不能同时使用");
+    const director = o.type === "director" || (o.scene && !o.type);
+    if (director && (o.asset || o.file))
+      throw fail("导演台节点不能绑定媒体文件");
+    if (o.scene && !director) throw fail("--scene 只能用于导演台节点");
     const a = o.file
       ? await api("/api/import", { path: path.resolve(o.file) })
       : s.assets.find((a) => a.id === o.asset);
     if (o.asset && !a) throw fail("素材不存在", "ASSET_NOT_FOUND");
-    const type = o.type || a?.mime.split("/")[0] || "image";
-    if (!["image", "video", "audio"].includes(type))
-      throw fail("type应为image、video或audio");
+    const type =
+      o.type || (director ? "director" : a?.mime.split("/")[0] || "image");
+    if (!["image", "video", "audio", "director"].includes(type))
+      throw fail("type应为image、video、audio或director");
     id ||= type + "-" + randomUUID().slice(0, 8);
     const width = o.width === undefined ? 320 : number(o.width, "width"),
       height =
@@ -374,12 +383,18 @@ node
         title:
           o.title ||
           a?.name ||
-          { image: "图片", video: "视频", audio: "音频" }[type],
+          {
+            image: "图片",
+            video: "视频",
+            audio: "音频",
+            director: "3D 预演台",
+          }[type],
         ...(a ? { assetId: a.id } : {}),
       },
       style: { width, height },
     };
     const ops = [{ op: o.replace ? "node.put" : "node.create", node: n }];
+    if (o.scene) ops[0].document = readDirectorFile(o.scene);
     if (o.inputs) ops.push({ op: "node.inputs", id, inputs: o.inputs });
     nodeResult(await apply(ops, s.revision), id);
   });
@@ -415,6 +430,7 @@ node
         }
     }
     if (o.file) {
+      if (n.type === "director") throw fail("导演台节点不能绑定媒体文件");
       const a = await api("/api/import", { path: path.resolve(o.file) });
       if (n.data.status === "running")
         ops.push({
@@ -626,6 +642,13 @@ view
       await api("/api/view", { action: "focus", ids, requestId: randomUUID() }),
     ),
   );
+registerDirectorCommands(cli, {
+  api,
+  out,
+  directory,
+  endpoint: () => projectEndpoint(directory()),
+  timeout: () => number(cli.opts().timeout, "timeout"),
+});
 await cli.parseAsync().catch((e) => {
   if (e.exitCode === 0) return;
   console.error(

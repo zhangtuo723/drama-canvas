@@ -1,0 +1,25 @@
+.local-director-status {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow-y: auto;
+}
+
+.local-director-drafts {
+  max-height: 48dvh;
+  overflow-y: auto;
+}
+
+.local-director-draft {
+  padding: 12px 16px;
+  border: 1px solid #34343b;
+  border-radius: 8px;
+}
+
+.local-director-draft + .local-director-draft {
+  margin-top: 8px;
+}
+
+.local-director-draft button {
+  margin: 6px 4px 0;
+}

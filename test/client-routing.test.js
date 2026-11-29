@@ -6,7 +6,9 @@ import {
   commitOperations,
   openCanvasEvents,
   requestJson,
+  randomId,
 } from "../web/canvas-client.js";
+import { createSelectionPublisher } from "../web/selection-client.js";
 
 function setGlobal(t, key, value) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, key);
@@ -16,6 +18,39 @@ function setGlobal(t, key, value) {
     else delete globalThis[key];
   });
 }
+
+test("external HTTP contexts without randomUUID can initialize sessions and submit edits", async (t) => {
+  const crypto = globalThis.crypto;
+  setGlobal(t, "crypto", {
+    getRandomValues: crypto.getRandomValues.bind(crypto),
+  });
+  const ids = new Set(Array.from({ length: 100 }, () => randomId()));
+  assert.equal(ids.size, 100);
+  for (const id of ids)
+    assert.match(
+      id,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  assert.notEqual(
+    createSelectionPublisher().sessionId,
+    createSelectionPublisher().sessionId,
+  );
+  const bodies = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (options.method === "POST") bodies.push(JSON.parse(options.body));
+    return new Response(
+      JSON.stringify(
+        url.endsWith("/session") ? { token: "token" } : { revision: 1 },
+      ),
+    );
+  });
+  await commitOperations([
+    { op: "node.move", id: "image", position: { x: 0, y: 0 } },
+  ]);
+  await commitHistory("undo", 1);
+  assert.equal(bodies.length, 2);
+  assert.notEqual(bodies[0].requestId, bodies[1].requestId);
+});
 
 test("viewer resolves API paths inside its selected project and supports standalone URLs", () => {
   for (const pathname of [

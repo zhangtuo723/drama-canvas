@@ -1,19 +1,19 @@
 ---
 name: drama-canvas
-description: Manage a local Drama Canvas of images, videos, audio, and generation dependencies through its CLI. Use to add, arrange, inspect, or recover media on an existing or requested canvas and record results from separate generation tools.
+description: Manage a local Drama Canvas of images, video, audio, 3D director scenes and their dependencies through its CLI. Use to add, arrange, inspect, or recover media on an existing or requested canvas and record results from separate generation tools.
 ---
 
 # Drama Canvas
 
 Use `drama-canvas`, or `node /absolute/repository/src/cli.js` in a source checkout. Pass `--project /absolute/project/path` before the subcommand. Keep the project, generated originals and prompt files in the user's working directory. Plugin installation does not install the CLI or its Node.js 22.12+ dependencies.
 
-The browser is a media canvas; image/video/audio nodes and input-to-result dependency arrows are supported. Do not create text/group nodes or “下一步” sequence labels. Use separate available tools for generation: this CLI never calls a model or executes a dependency graph.
+The browser is a media canvas with image, video, audio and 3D director nodes connected by input-to-result arrows. Do not create text/group nodes or “下一步” sequence labels. Use separate available tools for generation: this CLI never calls a model or executes a dependency graph.
 
 ## Ensure the CLI is available
 
-Before the first canvas operation, check the version of the exact CLI executable you will invoke. On macOS/Linux, check both PATH (`drama-canvas --version`) and `$HOME/.local/share/drama-canvas-cli/node_modules/.bin/drama-canvas --version`; use an existing source checkout when appropriate. **Shared-service operations require CLI 0.3.0 or later.** Installing or refreshing this plugin does not update the CLI. If the CLI is missing or older than 0.3.0, install or upgrade it as part of setting up the user's requested canvas task, then verify the new version before continuing.
+Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and the in-place walk and revised path gait require 0.4.4+. Refreshing the Codex plugin and upgrading the CLI are separate operations.
 
-Prefer the npm package, installed in a writable user directory:
+If the executable is missing or too old for the requested feature, check `npm view drama-canvas version`. When the registry offers a sufficient version, install the package in a writable user directory:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-As an alternative, install from the public GitHub repository:
+If the registry version is too old (for example, 0.3.0 for a director task), use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.4.5.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
@@ -30,6 +30,8 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.c
 ```
 
 Git installation additionally requires Git; the package's `prepare` script builds the viewer automatically. Prefer a non-global Git install: some npm 10 versions inherit global mode into the Git preparation subprocess and fail. If a global Git install is explicitly desired, first run `npm pack` for the Git URL without global mode, then `npm install -g` the returned local tarball.
+
+Verify the installed executable's `--version`. When an older shared service is already running after a CLI upgrade, use that executable's `server restart` and refresh the project page to load the matching viewer.
 
 Do not disable lifecycle scripts: native dependencies need them, and Git installation also builds the viewer. Do not use sudo or change shell startup files just to install this tool. Follow the host's execution permissions and report any real installation failure. Plugin loading itself does not perform installation; the agent runs this setup only when using the CLI for a requested task.
 
@@ -109,6 +111,35 @@ drama-canvas --project /work/project node update result-01 --x 800 --y 200 --wid
 
 Audio uses the same node and generation commands: `node add --file /absolute/voice.mp3` infers `audio`, `node add --type audio --title '配音'` creates a placeholder, and `inspect --type audio` lists audio nodes. Audio nodes can be inputs to image, video or audio generation tasks, subject to the actual tool's input support. The viewer provides playback controls, seeking, volume, duration and reload.
 
+## Direct a 3D scene
+
+Create a director node or use the selected director node's ID. Each director node owns a scene with its own revision. `director resources` lists the supported element kinds, models, body profiles and pose IDs. In the viewer, choose **打开导演台** on a **3D 预演台** node and **保存并返回** to return to the canvas.
+
+For an in-place walk, choose **人物动作 → 迈步行走** or create an actor or crowd with `--pose walk`. Play or scrub a shot with no path for that element. For travel, select an individual actor and use **人物运动路径 → 绘制路径**, Ctrl-click surfaces to add points, then choose **完成绘制** and **行走** or **奔跑**. From the CLI, `director path` sets a track for the actor in one shot. Set `--motion walk` or `--motion run`. Set `--start` and `--end` in zero-based frames (24 fps). The actor turns along the path unless you pass `--no-orient` to keep its authored orientation.
+
+```bash
+drama-canvas --project /work/project node add --id stage-a --type director --title '街角对话'
+drama-canvas --project /work/project director resources
+drama-canvas --project /work/project director add-element stage-a actor --id lead --name '主角' --pose walk --position 0,0,0
+drama-canvas --project /work/project director add-element stage-a chair --position 1,0,0
+drama-canvas --project /work/project director add-shot stage-a --id close-up --name '主角近景' --duration 2 --position 0,1.7,3 --target 0,1.5,0
+drama-canvas --project /work/project director path stage-a lead --shot close-up --points 0,0,0 1,0,2 --motion walk --start 2 --end 45
+drama-canvas --project /work/project director keyframe stage-a --shot close-up --frame 47 --position 1,1.7,4 --target 1,1.5,2
+drama-canvas --project /work/project director get stage-a
+drama-canvas --project /work/project director export stage-a --format png --shot close-up --frame 47
+drama-canvas --project /work/project director export stage-a --format webm --shot close-up
+```
+
+Use `--revision N` on edits that depend on an inspected scene. For a batch or to adjust existing element transforms, poses, camera constraints, scene colors, or paths, edit the document returned by `director get`, then run `director set stage-a --file scene.json --revision N`. Use its scene revision or re-read after a conflict. Both `--file -` and `node add --type director --scene -` accept JSON on standard input. File input accepts the document or the complete get response.
+
+Quote the space-separated list for paths with negative coordinates, for example `--points "-1,0,0 -2,0,1"`.
+
+For a worked example with actors and a moving camera, use `docs/examples/platform-arrival.json` from the Drama Canvas repository or CLI package. Create a new director node with `node add --id platform --type director --scene <path-to-json>`. Inspect the shot with `director get platform`, then use `director export platform --format webm` to render its active camera and connect the video to the node.
+
+In the viewer, **构图生成图片节点** captures the current frame as PNG and **预演生成视频节点** renders the shot as WebM. The CLI renders through the same viewer in local Chrome, Chromium or Edge. Use `--browser /absolute/path/to/executable` if detection fails. CLI PNG export defaults to frame 0. WebM renders the whole shot, up to 60 seconds, and needs a supported VP8 or VP9 WebCodecs encoder in addition to WebGL 2.
+
+Each export imports the asset and connects a new image or video node to its director. Use `node.id` from the CLI response for downstream inputs and `filePath` for the absolute exported file path. The output node records the source scene revision, shot and, for PNG, frame in `node.data.directorOutput`. Subsequent scene edits mark the previous outputs stale.
+
 ## Record actual generation
 
 `node inputs <resultID> [inputIDs...]` replaces all incoming dependencies; omit input IDs to clear them. `edge add --from <input> --to <result>` appends a dependency. Duplicate pairs are deduplicated; self-dependencies, cycles and missing endpoints fail.
@@ -179,6 +210,8 @@ Use `apply --file /absolute/operations.json` when several related edits must suc
 
 ## Viewer and files
 
-The viewer supports pan/zoom, selecting and dragging media/title areas, video/audio playback, and an upper-right × per node. Images do not open a separate enlarged preview. Delete/Backspace deletes selected nodes; undo/redo and compact generation-status indicators are available. Dragging/deletion persists and can race with CLI writes, so honor revisions. Viewer changes arrive through SSE; do not require manual browser work for CLI actions or claim visual verification unless actually inspected.
+In the viewer, users can choose or drop a matching file on an image, video, or audio node to attach or replace its media while preserving its ID, title, layout, and connections. Images open in an original-resolution preview. Video and audio play directly in their nodes. For equivalent agent operations on an existing node, use `node update --file`.
+
+The viewer includes searchable node navigation, zoom controls, selection (V) and pan (H) tools, and a delete button in each node header. Delete/Backspace deletes selected nodes. Undo/redo and compact generation-status indicators are available. Viewer edits can race with CLI writes, so honor revisions. Viewer changes arrive through SSE. Only claim visual verification after inspecting the result.
 
 The project includes `canvas.sqlite`, `assets/`, `thumbnails/` and user-generated sources/prompts such as `generated/`. Shared runtime files `server.json`, `server.lock`, `server.log`, and `projects.json`, including the local access token and open-project list, are stored under `~/.local/state/drama-canvas/` (or `DRAMA_CANVAS_RUNTIME_DIR`); do not publish them or include them in portable project backups. Each open project also writes its own `.server.json` and `.server.lock` for identity and protection against being opened concurrently by a legacy service. These project runtime files and their tokens are local-only too; a project `.server.log` may remain from the old service. For a complete portable backup, run `--project /absolute/project/path stop` and copy the whole project directory; other projects can remain open. End with the actual changes and returned project URL, including any unresolved failure.

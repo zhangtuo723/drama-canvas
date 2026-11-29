@@ -1,5 +1,5 @@
-import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, link, unlink, stat } from "node:fs/promises";
+import { createReadStream, createWriteStream, linkSync } from "node:fs";
+import { mkdir, unlink, stat } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -208,16 +208,22 @@ async function probeVideo(file, type) {
 
 // Atomic, no-clobber publication: unlike rename, link never replaces an existing
 // content-addressed original when two imports finish at the same time.
-async function publish(temp, destination) {
+function publish(temp, destination) {
   try {
-    await link(temp, destination);
+    linkSync(temp, destination);
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
   }
 }
 
-/** Stream an original into a project, validate it, and return asset metadata. */
-export async function importMedia(dir, file, name = path.basename(file)) {
+/** Decode into temporary files. Uploads publish the immutable files synchronously
+ * after their SQLite node and asset mutations have passed validation. */
+export async function importMedia(
+  dir,
+  file,
+  name = path.basename(file),
+  commit,
+) {
   const extension = path.extname(name).toLowerCase();
   if (!Object.values(types).some((type) => type.extensions.includes(extension)))
     throw invalid(
@@ -298,16 +304,18 @@ export async function importMedia(dir, file, name = path.basename(file)) {
       }
       asset.thumbnail = id + ".webp";
       asset.thumbnailUrl = "/thumbnails/" + id;
-      await publish(
-        temporaryThumbnail,
-        path.join(thumbnailsDir, asset.thumbnail),
-      );
     } else if (type.mime.startsWith("audio/")) {
       Object.assign(asset, await probeAudio(temporary, format));
     } else {
       Object.assign(asset, await probeVideo(temporary, format));
     }
-    await publish(temporary, path.join(assetsDir, asset.file));
+    const publishFiles = () => {
+      if (asset.thumbnail)
+        publish(temporaryThumbnail, path.join(thumbnailsDir, asset.thumbnail));
+      publish(temporary, path.join(assetsDir, asset.file));
+    };
+    if (commit) return commit(asset, publishFiles);
+    publishFiles();
     return asset;
   } finally {
     await Promise.all(

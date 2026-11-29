@@ -7,191 +7,103 @@ import React, {
 } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Box,
+  ChevronRight,
+  Folder,
+  GitFork,
+  Layers2,
+  PanelRight,
+  Upload,
+  X,
+} from "lucide-react";
+import "@fontsource/barlow-condensed/latin-600.css";
+import {
   ReactFlow,
   ReactFlowProvider,
   applyNodeChanges,
   Background,
-  Controls,
-  ControlButton,
-  Handle,
-  Position,
   MarkerType,
   useReactFlow,
-  useStore,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
 import {
   commitHistory,
   commitOperations,
-  imageSource,
+  copyText,
   openCanvasEvents,
+  randomId,
   requestJson,
+  uploadMedia,
 } from "./canvas-client.js";
 import { createCanvasSync } from "./sync-client.js";
+import { freePosition } from "../src/layout.js";
+import { NodeMenu, nodeLabels, mediaAccept } from "./node-menu.jsx";
+import {
+  DirectorContext,
+  MediaNodeActionsContext,
+  nodeTypes,
+} from "./media-node.jsx";
+import { ImagePreview } from "./media-lightbox.jsx";
+import { CanvasNavigator } from "./canvas-navigator.jsx";
+import { CanvasTools, CanvasRulers } from "./canvas-tools.jsx";
 
 import {
   createSelectionPublisher,
   selectionReference,
 } from "./selection-client.js";
 
-function MediaImage({ asset, title, width, height }) {
-  const preferredSource = useStore(
-    useCallback(
-      (state) =>
-        imageSource(asset, {
-          width,
-          height,
-          zoom: state.transform[2],
-          pixelRatio: window.devicePixelRatio || 1,
-        }),
-      [asset, width, height],
-    ),
-  );
-  const [originalLoaded, setOriginalLoaded] = useState(false);
-  const [thumbnailFailed, setThumbnailFailed] = useState(false);
-  const src = originalLoaded || thumbnailFailed ? asset.url : preferredSource;
+const LocalDirector = React.lazy(() => import("./director/LocalDirector.jsx"));
+
+function DirectorNotice({ error, onClose }) {
   return (
-    <img
-      src={src}
-      alt={title}
-      draggable={false}
-      loading="lazy"
-      decoding="async"
-      onLoad={() => {
-        if (src === asset.url) setOriginalLoaded(true);
-      }}
-      onError={() => {
-        if (src !== asset.url) setThumbnailFailed(true);
-      }}
-    />
+    <main className="director-notice">
+      <p role={error ? "alert" : "status"}>
+        {error
+          ? `导演台打开失败：${error.message}。请检查浏览器的 WebGL 支持，或刷新页面后重试。`
+          : "正在加载 3D 导演台…"}
+      </p>
+      <button type="button" onClick={onClose}>
+        返回画布
+      </button>
+    </main>
   );
 }
 
-function MediaNode({ id, data, type, width, height }) {
-  const { deleteElements } = useReactFlow();
-  const [mediaReloadCount, setMediaReloadCount] = useState(0);
-  const mediaLabel = type === "audio" ? "音频" : "视频";
-  const badges = [];
-  if (data.status === "running") badges.push(["running", "生成中"]);
-  else if (data.status === "failed") badges.push(["failed", "失败"]);
-  else if (["waiting", "pending"].includes(data.status))
-    badges.push(["waiting", "待生成"]);
-  if (data.stale) badges.push(["stale", "输入已变化"]);
-  const details = [
-    data.title,
-    data.provenanceUnknown ? "此素材尚未记录生成时使用的输入版本" : "",
-    data.generation?.tool ? `生成工具：${data.generation.tool}` : "",
-    data.generation?.prompt ? `提示词：${data.generation.prompt}` : "",
-    data.generation?.error ? `生成失败：${data.generation.error}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  return (
-    <div className={`card ${type}`}>
-      <Handle type="target" position={Position.Left} isConnectable={false} />
-      <div className="node-label">
-        <span className="node-title" title={details}>
-          {data.title}
-        </span>
-        {badges.map(([kind, label]) => (
-          <small
-            key={kind}
-            className={`node-status ${kind}`}
-            title={
-              kind === "failed"
-                ? data.generation?.error
-                : kind === "stale"
-                  ? "输入素材或依赖已变化，可让 Codex 重新生成"
-                  : label
-            }
-          >
-            {label}
-          </small>
-        ))}
-        {["video", "audio"].includes(type) && data.asset && (
-          <button
-            className="node-reload nodrag nopan"
-            type="button"
-            aria-label={`重新加载${mediaLabel} ${data.title}`}
-            title={`重新加载${mediaLabel}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              setMediaReloadCount((count) => count + 1);
-            }}
-          >
-            ↻
-          </button>
-        )}
-        <button
-          className="node-delete nodrag nopan"
-          type="button"
-          aria-label={`删除 ${data.title}`}
-          title="删除节点"
-          onClick={(event) => {
-            event.stopPropagation();
-            deleteElements({ nodes: [{ id }] });
-          }}
-        >
-          ×
-        </button>
-      </div>
-      {type === "image" &&
-        (data.asset ? (
-          <div className="image-content">
-            <MediaImage
-              key={data.asset.id}
-              asset={data.asset}
-              title={data.title}
-              width={width || 300}
-              height={Math.max(1, (height || 240) - 40)}
-            />
-          </div>
-        ) : (
-          <div className="placeholder">等待图片</div>
-        ))}
-      {type === "video" &&
-        (data.asset ? (
-          <video
-            key={`${data.asset.id}:${mediaReloadCount}`}
-            className="nodrag nopan nowheel"
-            src={data.asset.url}
-            controls
-            preload="metadata"
-          />
-        ) : (
-          <div className="placeholder">等待视频</div>
-        ))}
-      {type === "audio" &&
-        (data.asset ? (
-          <div className="audio-content">
-            <div className="audio-details">
-              音频
-              {Number.isFinite(data.asset.duration) &&
-                ` · ${data.asset.duration.toFixed(1)} 秒`}
-            </div>
-            <audio
-              key={`${data.asset.id}:${mediaReloadCount}`}
-              className="nodrag nopan nowheel"
-              aria-label={`播放音频 ${data.title}`}
-              src={data.asset.url}
-              controls
-              preload="metadata"
-            />
-          </div>
-        ) : (
-          <div className="placeholder">等待音频</div>
-        ))}
-      <Handle type="source" position={Position.Right} isConnectable={false} />
-    </div>
-  );
+class DirectorBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error) {
+    this.props.onError?.(error.message);
+  }
+  render() {
+    return this.state.error ? (
+      <DirectorNotice error={this.state.error} onClose={this.props.onClose} />
+    ) : (
+      this.props.children
+    );
+  }
 }
-const nodeTypes = {
-  image: MediaNode,
-  video: MediaNode,
-  audio: MediaNode,
-};
+
 function App() {
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [toolMode, setToolMode] = useState("select");
+  const desk = useRef(null);
+  const filePicker = useRef(null);
+  const navToggle = useRef(null);
+  const [directorId, setDirectorId] = useState(null);
+  const directorOpen = directorId !== null;
+  const previousFocus = useRef(null);
+  const openDirector = useCallback((id) => {
+    previousFocus.current = document.activeElement;
+    setDirectorId(id);
+  }, []);
+  const closeDirector = useCallback(() => {
+    setDirectorId(null);
+    requestAnimationFrame(() => previousFocus.current?.focus());
+  }, []);
   const [state, setState] = useState({
     nodes: [],
     edges: [],
@@ -199,6 +111,20 @@ function App() {
     name: "画布",
   });
   const [nodes, setNodes] = useState([]);
+  const [imagePreviewId, setImagePreviewId] = useState(null);
+  const previewNode =
+    imagePreviewId &&
+    nodes.find(
+      (node) =>
+        node.id === imagePreviewId &&
+        node.type === "image" &&
+        node.data.asset?.url,
+    );
+  const overlayOpen = directorOpen || Boolean(previewNode);
+  const closeImagePreview = useCallback(() => setImagePreviewId(null), []);
+  useEffect(() => {
+    if (imagePreviewId && !previewNode) setImagePreviewId(null);
+  }, [imagePreviewId, previewNode]);
   const [status, setStatus] = useState("连接中");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(0);
@@ -277,7 +203,7 @@ function App() {
     try {
       const published = await publishSelection();
       if (!published?.selectedIds.length) throw new Error("请先选择节点");
-      await navigator.clipboard.writeText(selectionReference(published));
+      await copyText(selectionReference(published));
       setSelectionStatus("选择引用已复制");
     } catch (e) {
       setSelectionStatus("复制失败：" + e.message);
@@ -290,10 +216,26 @@ function App() {
     setNodes((old) => {
       const previousNodes = new Map(old.map((node) => [node.id, node]));
       const assets = new Map(data.assets.map((asset) => [asset.id, asset]));
+      const directorPreviews = new Map();
+      const outputLinks = new Set(
+        data.edges.map((edge) => JSON.stringify([edge.source, edge.target])),
+      );
+      for (const node of data.nodes) {
+        const source = node.data.directorOutput?.sourceId;
+        if (
+          node.type === "image" &&
+          source &&
+          outputLinks.has(JSON.stringify([source, node.id]))
+        ) {
+          const asset = assets.get(node.data.assetId);
+          if (asset)
+            directorPreviews.set(source, asset.thumbnailUrl || asset.url);
+        }
+      }
       return data.nodes
         .filter(
           (n) =>
-            ["image", "video", "audio"].includes(n.type) &&
+            Object.hasOwn(nodeLabels, n.type) &&
             !pendingDeletes.current.has(n.id),
         )
         .map((n) => {
@@ -309,6 +251,7 @@ function App() {
             data: {
               ...n.data,
               asset: assets.get(n.data.assetId),
+              preview: directorPreviews.get(n.id),
             },
           };
         });
@@ -327,6 +270,31 @@ function App() {
     if (nextHistory) setHistory(nextHistory);
     return true;
   }, [showState]);
+  const attachFile = useCallback(
+    async (target, file) => {
+      setSaving((count) => count + 1);
+      try {
+        const result = await uploadMedia(file, target);
+        try {
+          await refresh();
+        } catch (error) {
+          if (mounted.current)
+            setError("素材已保存，刷新失败：" + error.message);
+        }
+        return result;
+      } finally {
+        if (mounted.current) setSaving((count) => count - 1);
+      }
+    },
+    [refresh],
+  );
+  const mediaActions = useMemo(
+    () => ({
+      attachFile,
+      previewImage: setImagePreviewId,
+    }),
+    [attachFile],
+  );
   const followView = useCallback(
     async (request) => {
       if (
@@ -466,6 +434,65 @@ function App() {
   );
   const save = (operations, release) =>
     queueWrite(() => commitOperations(operations), release);
+  const revealNode = (node) => {
+    flow.setCenter(
+      node.position.x + node.style.width / 2,
+      node.position.y + node.style.height / 2,
+      { zoom: Math.min(flow.getZoom(), 1), duration: 240 },
+    );
+  };
+  const focusNode = (id) => {
+    const target = nodes.find((node) => node.id === id);
+    if (!target) return;
+    setNodes((current) =>
+      current.map((node) => ({ ...node, selected: node.id === id })),
+    );
+    if (window.innerWidth < 960) setNavigatorOpen(false);
+    flow.fitView({
+      nodes: [{ id }],
+      padding: 0.35,
+      maxZoom: 1.2,
+      duration: 240,
+    });
+  };
+  const closeNavigator = () => {
+    setNavigatorOpen(false);
+    navToggle.current?.focus();
+  };
+  const addNode = (type) => {
+    const width = 320,
+      height = type === "audio" ? 136 : type === "director" ? 210 : 260;
+    const rect = desk.current.getBoundingClientRect();
+    const center = flow.screenToFlowPosition({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+    const node = {
+      id: type + "-" + randomId(),
+      type,
+      data: { title: nodeLabels[type] },
+      style: { width, height },
+      position: freePosition(nodes, width, height, {
+        x: center.x - width / 2,
+        y: center.y - height / 2,
+      }),
+    };
+    queueWrite(async () => {
+      const saved = await commitOperations([{ op: "node.create", node }]);
+      revealNode(node);
+      return saved;
+    });
+  };
+  const importFile = (file) =>
+    queueWrite(
+      async () => {
+        const { node } = await uploadMedia(file);
+        revealNode(node);
+        return requestJson("/api/state");
+      },
+      undefined,
+      "导入素材失败：",
+    );
   const changeHistory = useCallback(
     (direction) => {
       if (dragging.current.size) return;
@@ -478,7 +505,22 @@ function App() {
     [queueWrite],
   );
   useEffect(() => {
+    if (overlayOpen) return;
     const onKeyDown = (event) => {
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('input,textarea,select,[contenteditable="true"]')
+        )
+      ) {
+        const key = event.key.toLowerCase();
+        if (key === "v" || key === "h")
+          setToolMode(key === "v" ? "select" : "pan");
+      }
       if (
         !(event.ctrlKey || event.metaKey) ||
         event.altKey ||
@@ -500,7 +542,7 @@ function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [changeHistory, history, saving]);
+  }, [changeHistory, history, saving, overlayOpen]);
   const finishDrag = (_, node, moved) => {
     const entries = (moved?.length ? moved : [node]).map((n) => {
       dragging.current.delete(n.id);
@@ -542,113 +584,272 @@ function App() {
       }));
   }, [nodes, state.edges]);
   return (
-    <main className="viewer">
-      <header>
-        <strong>{state.name}</strong>
-        <span className="connection">
-          <i className={!saving && status === "已同步" ? "live" : ""} />
-          {saving ? "保存中" : status}
-        </span>
-      </header>
-      <ReactFlow
-        nodes={nodes}
-        onNodesChange={(changes) => {
-          for (const change of changes) {
-            if (
-              (change.type === "position" && change.dragging === false) ||
-              change.type === "remove"
-            )
-              dragging.current.delete(change.id);
-          }
-          setNodes((ns) => applyNodeChanges(changes, ns));
-        }}
-        onNodeDragStart={(_, node, moved) =>
-          (moved?.length ? moved : [node]).forEach((n) =>
-            dragging.current.add(n.id),
-          )
-        }
-        onNodeDragStop={finishDrag}
-        onNodesDelete={deleteNodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        nodesDraggable={true}
-        nodesConnectable={false}
-        elementsSelectable={true}
-        edgesReconnectable={false}
-        nodesFocusable={true}
-        disableKeyboardA11y={true}
-        edgesFocusable={false}
-        deleteKeyCode={["Backspace", "Delete"]}
-        zoomOnDoubleClick={false}
-        minZoom={0.05}
-        maxZoom={8}
-        fitView
-        defaultEdgeOptions={{
-          type: "default",
-          selectable: false,
-          deletable: false,
-          markerEnd: { type: MarkerType.ArrowClosed, color: "#a0aa9a" },
-          style: { stroke: "#a0aa9a" },
-        }}
-      >
-        <Background color="#d8dcd5" gap={24} size={1} />
-        <Controls showInteractive={false}>
-          <ControlButton
-            title="撤销（Ctrl / ⌘ Z）"
-            aria-label="撤销"
-            disabled={saving > 0 || !history.canUndo}
-            onClick={() => changeHistory("undo")}
-          >
-            <span className="history-icon" aria-hidden="true">
-              ↶
-            </span>
-          </ControlButton>
-          <ControlButton
-            title="重做（Ctrl / ⌘ Shift Z）"
-            aria-label="重做"
-            disabled={saving > 0 || !history.canRedo}
-            onClick={() => changeHistory("redo")}
-          >
-            <span className="history-icon" aria-hidden="true">
-              ↷
-            </span>
-          </ControlButton>
-        </Controls>
-      </ReactFlow>
-      {!nodes.length && (
-        <div className="empty">
-          <h1>把想法放到画布上</h1>
-          <p>告诉 Codex：「添加一个图片节点」</p>
-          <small>图片、视频和音频会在这里显示</small>
-        </div>
-      )}
-      <div className="view-tools">
-        <span>{nodes.length} 个节点</span>
-        <span role="status" className="selection-status">
-          {selectionStatus}
-        </span>
-        <button
-          disabled={!selectedIds.length || status !== "已同步"}
-          onClick={copySelection}
-          title={`标签页 ${selectionPublisher.sessionId}；复制给 Codex 可明确指定当前选择`}
+    <DirectorContext.Provider value={openDirector}>
+      <MediaNodeActionsContext.Provider value={mediaActions}>
+        <main
+          className={directorOpen ? "viewer viewer-inactive" : "viewer"}
+          inert={overlayOpen}
         >
-          复制选择引用
-        </button>
-        <button onClick={() => flow.fitView({ padding: 0.2, duration: 300 })}>
-          查看全部 ↗
-        </button>
-      </div>
-      <div className="hint">拖动节点移动 · 滚轮缩放 · 右上角 × 删除</div>
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
+          <header className="canvas-header">
+            <div className="app-brand" aria-label="幕间 Drama Canvas">
+              <span aria-hidden="true" className="brand-mark">
+                <i />
+                <i />
+                <i />
+              </span>
+              <div className="brand-type">
+                <b>幕间</b>
+                <span lang="en">Drama Canvas</span>
+              </div>
+            </div>
+            <div className="project-crumb">
+              <Folder size={16} />
+              <span>工程</span>
+              <ChevronRight size={12} />
+              <h1 title={state.name}>{state.name}</h1>
+            </div>
+            <div className="header-actions">
+              <span className="connection" title={saving ? "保存中" : status}>
+                <i className={!saving && status === "已同步" ? "live" : ""} />
+                <span>{saving ? "保存中" : status}</span>
+              </span>
+              <NodeMenu
+                disabled={saving > 0 || !Number.isSafeInteger(state.revision)}
+                onAdd={addNode}
+                onChooseFile={() => filePicker.current?.click()}
+              />
+            </div>
+            <input
+              ref={filePicker}
+              type="file"
+              accept={mediaAccept}
+              hidden
+              aria-label="导入本机素材"
+              onChange={(event) => {
+                const file = event.target.files[0];
+                event.target.value = "";
+                if (file) importFile(file);
+              }}
+            />
+          </header>
+          <div className="canvas-workspace">
+            <section className="work-area" aria-label="节点画布">
+              <div className="work-bar">
+                <h2>节点画布</h2>
+                <span className="workspace-context" role="status">
+                  {selectionStatus}
+                </span>
+                <span className="work-bar-rule" />
+                <button
+                  type="button"
+                  className="nav-toggle"
+                  ref={navToggle}
+                  aria-label="切换节点导航"
+                  aria-expanded={navigatorOpen}
+                  aria-controls={navigatorOpen ? "canvas-navigator" : undefined}
+                  title={navigatorOpen ? "收起节点导航" : "展开节点导航"}
+                  onClick={() => setNavigatorOpen((open) => !open)}
+                >
+                  <PanelRight size={16} aria-hidden="true" />
+                  节点导航
+                </button>
+              </div>
+              <div
+                className={`flow-desk ${toolMode === "pan" ? "pan-tool" : "select-tool"}`}
+                ref={desk}
+              >
+                <ReactFlow
+                  nodes={nodes}
+                  onNodesChange={(changes) => {
+                    for (const change of changes) {
+                      if (
+                        (change.type === "position" &&
+                          change.dragging === false) ||
+                        change.type === "remove"
+                      )
+                        dragging.current.delete(change.id);
+                    }
+                    setNodes((ns) => applyNodeChanges(changes, ns));
+                  }}
+                  onNodeDragStart={(_, node, moved) =>
+                    (moved?.length ? moved : [node]).forEach((n) =>
+                      dragging.current.add(n.id),
+                    )
+                  }
+                  onNodeDragStop={finishDrag}
+                  onNodeDoubleClick={(_, node) => {
+                    if (node.type === "director") openDirector(node.id);
+                  }}
+                  onNodesDelete={deleteNodes}
+                  edges={edges}
+                  nodeTypes={nodeTypes}
+                  nodesDraggable={toolMode === "select"}
+                  panOnDrag={toolMode === "pan" ? true : [1, 2]}
+                  selectionOnDrag={toolMode === "select"}
+                  nodesConnectable={false}
+                  elementsSelectable={true}
+                  edgesReconnectable={false}
+                  nodesFocusable={true}
+                  disableKeyboardA11y={true}
+                  edgesFocusable={false}
+                  deleteKeyCode={overlayOpen ? null : ["Backspace", "Delete"]}
+                  zoomOnDoubleClick={false}
+                  minZoom={0.05}
+                  maxZoom={8}
+                  fitView
+                  fitViewOptions={{ padding: 0.24, maxZoom: 1.25 }}
+                  defaultEdgeOptions={{
+                    type: "default",
+                    selectable: false,
+                    deletable: false,
+                    markerEnd: {
+                      type: MarkerType.ArrowClosed,
+                      color: "#99866b",
+                      width: 12,
+                      height: 12,
+                    },
+                    style: { stroke: "#99866b", strokeWidth: 1.45 },
+                  }}
+                >
+                  <Background color="#393a3f" gap={22} size={1.1} />
+                </ReactFlow>
+                <CanvasRulers />
+                {!nodes.length && Number.isSafeInteger(state.revision) && (
+                  <div className="empty-workspace">
+                    <img
+                      className="empty-art"
+                      src="/studio/film-slate.webp"
+                      alt=""
+                      draggable={false}
+                    />
+                    <h2>创建第一个节点</h2>
+                    <p>用预演台编排镜头，或导入已有的影像和声音。</p>
+                    <div className="empty-actions">
+                      <button
+                        type="button"
+                        disabled={saving > 0}
+                        className="empty-director"
+                        onClick={() => addNode("director")}
+                      >
+                        <Box size={16} />
+                        新建预演台
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving > 0}
+                        onClick={() => filePicker.current?.click()}
+                      >
+                        <Upload size={16} />
+                        导入素材
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <CanvasTools
+                  mode={toolMode}
+                  onMode={setToolMode}
+                  history={history}
+                  saving={saving > 0}
+                  onHistory={changeHistory}
+                  canCopy={selectedIds.length > 0 && status === "已同步"}
+                  onCopy={copySelection}
+                  hasNodes={nodes.length > 0}
+                />
+                {error && (
+                  <div className="canvas-error" role="alert">
+                    <span>{error}</span>
+                    <button
+                      type="button"
+                      aria-label="关闭提示"
+                      onClick={() => setError("")}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+            {navigatorOpen && (
+              <>
+                <button
+                  type="button"
+                  className="navigator-backdrop"
+                  aria-label="关闭节点导航"
+                  onClick={closeNavigator}
+                  tabIndex={-1}
+                />
+                <CanvasNavigator
+                  nodes={nodes}
+                  selectedIds={selectedIds}
+                  onFocus={focusNode}
+                  onClose={closeNavigator}
+                />
+              </>
+            )}
+          </div>
+          <footer className="canvas-statusbar">
+            <span>
+              <Layers2 size={13} />
+              {nodes.length} 个节点
+            </span>
+            <span>
+              <GitFork size={13} />
+              {edges.length} 条连线
+            </span>
+            <span className="interaction-hint">
+              {toolMode === "pan" ? "拖动画布平移" : "拖动空白处框选"}
+              <i />
+              空格拖动平移
+              <i />
+              滚轮缩放
+            </span>
+          </footer>
+        </main>
+        {previewNode && (
+          <ImagePreview node={previewNode} onClose={closeImagePreview} />
+        )}
+      </MediaNodeActionsContext.Provider>
+      {directorOpen && (
+        <DirectorBoundary onClose={closeDirector}>
+          <React.Suspense fallback={<DirectorNotice onClose={closeDirector} />}>
+            <LocalDirector
+              key={directorId}
+              nodeId={directorId}
+              projectTitle={
+                nodes.find((n) => n.id === directorId)?.data.title ||
+                nodeLabels.director
+              }
+              sceneRevision={
+                nodes.find((n) => n.id === directorId)?.data.sceneRevision ??
+                null
+              }
+              onClose={closeDirector}
+            />
+          </React.Suspense>
+        </DirectorBoundary>
       )}
-    </main>
+    </DirectorContext.Provider>
   );
 }
+const renderRequest = window.dramaDirectorRender;
 createRoot(document.getElementById("root")).render(
-  <ReactFlowProvider>
-    <App />
-  </ReactFlowProvider>,
+  renderRequest ? (
+    <DirectorBoundary
+      onError={renderRequest.onError}
+      onClose={() => renderRequest.onError("渲染已中止")}
+    >
+      <React.Suspense fallback={null}>
+        <LocalDirector
+          nodeId={renderRequest.nodeId}
+          projectTitle="3D 预演台"
+          renderRequest={renderRequest}
+          onClose={() => renderRequest.onError("渲染已中止")}
+        />
+      </React.Suspense>
+    </DirectorBoundary>
+  ) : (
+    <ReactFlowProvider>
+      <App />
+    </ReactFlowProvider>
+  ),
 );

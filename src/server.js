@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes, randomUUID } from "node:crypto";
 import { statSync } from "node:fs";
+import { isIP } from "node:net";
 import {
   canonicalProject,
   projectId,
@@ -13,6 +14,7 @@ import {
   removeOwned,
 } from "./runtime.js";
 import { Store } from "./store.js";
+import { registerCanvasUploads } from "./canvas-uploads.js";
 import { queryState } from "./queries.js";
 import { SelectionRegistry } from "./selection.js";
 const fail = (message, code, status = 409) =>
@@ -41,7 +43,19 @@ function requestError(error, req, res, next, project) {
 }
 function trustedRequest(req, res, next) {
   const host = req.headers.host || "";
-  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host))
+  let hostname;
+  try {
+    const address = new URL(`http://${host}`);
+    if (
+      !address.username &&
+      !address.password &&
+      address.pathname === "/" &&
+      !address.search &&
+      !address.hash
+    )
+      hostname = address.hostname.replace(/^\[|\]$/g, "");
+  } catch {}
+  if (hostname !== "localhost" && !isIP(hostname || ""))
     return res.status(403).json({ error: "Invalid host" });
   if (req.headers.origin && req.headers.origin !== `http://${host}`)
     return res.status(403).json({ error: "Invalid origin" });
@@ -118,6 +132,20 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   app.get("/api/state", (req, res) =>
     res.json(queryState(store.get(), store.assets(), store.dir, req.query)),
   );
+  app.get("/api/nodes/:id/director/scene", (req, res) =>
+    res
+      .set("Cache-Control", "no-store")
+      .json(store.directorScene(req.params.id)),
+  );
+  app.put("/api/nodes/:id/director/scene", (req, res) => {
+    const scene = store.saveDirectorScene(req.params.id, req.body);
+    emit();
+    for (const client of clients)
+      client.write(
+        `event: director\ndata: ${JSON.stringify({ nodeId: req.params.id, revision: scene.revision })}\n\n`,
+      );
+    res.json(scene);
+  });
   app.get("/api/health", (_, res) =>
     res.json({
       ok: true,
@@ -132,6 +160,7 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
     for (const c of clients)
       c.write("data: " + JSON.stringify({ revision }) + "\n\n");
   };
+  registerCanvasUploads(app, { store, track, emit });
   app.post("/api/operations", (req, res) => {
     const s = store.apply(req.body);
     emit(s.revision);
@@ -238,14 +267,14 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
     if (!req.params.id.startsWith("asset_")) return next();
     const a = store.assets().find((a) => a.id === req.params.id);
     if (!a) return res.sendStatus(404);
-    res.type(a.mime).sendFile(path.join(store.dir, "assets", a.file));
+    res.type(a.mime).sendFile(a.file, { root: path.join(store.dir, "assets") });
   });
   app.get("/thumbnails/:id", (req, res) => {
     const a = store.assets().find((a) => a.id === req.params.id);
     if (!a?.thumbnail) return res.sendStatus(404);
     res
       .type("image/webp")
-      .sendFile(path.join(store.dir, "thumbnails", a.thumbnail));
+      .sendFile(a.thumbnail, { root: path.join(store.dir, "thumbnails") });
   });
   app.get("/api/events", (req, res) => {
     res.set({
@@ -309,7 +338,7 @@ export async function serve(dir, port) {
   let service, server;
   try {
     service = createApp(project);
-    server = await listen(service.app, port);
+    server = await listen(service.app, port, service.token);
     const endpoint = {
       url: `http://127.0.0.1:${server.address().port}`,
       token: service.token,
@@ -336,13 +365,52 @@ export async function serve(dir, port) {
   }
 }
 
-function listen(app, port) {
-  return new Promise((resolve, reject) => {
-    const server = app.listen(port, "127.0.0.1", (error) =>
-      error ? reject(error) : resolve(server),
+async function listen(app, port, token) {
+  const bind = (host) =>
+    new Promise((resolve, reject) => {
+      const server = app.listen({ port, host, ipv6Only: false }, (error) =>
+        error ? reject(error) : resolve(server),
+      );
+      server.once("error", reject);
+    });
+  let server;
+  try {
+    // One dual-stack listener serves IPv6 and IPv4 on the same port.
+    server = await bind("::");
+  } catch (error) {
+    if (!["EAFNOSUPPORT", "EADDRNOTAVAIL", "ENOTSUP"].includes(error.code))
+      throw error;
+    server = await bind("0.0.0.0");
+  }
+  try {
+    // Windows can allow an IPv6 wildcard bind beside an existing IPv4-only
+    // listener. Verify both loopbacks reach this instance before advertising it.
+    const address = server.address();
+    const hosts =
+      address.family === "IPv6" ? ["127.0.0.1", "[::1]"] : ["127.0.0.1"];
+    const sessions = await Promise.all(
+      hosts.map(async (host) => {
+        const response = await fetch(
+          `http://${host}:${address.port}/api/session`,
+          {
+            headers: { Connection: "close" },
+            signal: AbortSignal.timeout(2000),
+          },
+        );
+        return response.ok ? response.json() : null;
+      }),
     );
-    server.once("error", reject);
-  });
+    if (sessions.some((session) => session?.token !== token))
+      throw new Error("Port belongs to another listener");
+    return server;
+  } catch (error) {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    throw Object.assign(
+      new Error("IPv4/IPv6 端口已被占用或无法连接", { cause: error }),
+      { code: "EADDRINUSE" },
+    );
+  }
 }
 
 export async function serveShared(port, { runtimeDir, restore = true } = {}) {
@@ -565,7 +633,7 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
   app.use(express.static(dist, { index: false }));
   app.use((error, req, res, next) => requestError(error, req, res, next));
   try {
-    server = await listen(app, port);
+    server = await listen(app, port, token);
     url = `http://127.0.0.1:${server.address().port}`;
     if (restore) {
       for (const entry of previouslyOpen) {
