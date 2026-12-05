@@ -6,6 +6,8 @@
 
 **关键词**　无限画布 · 短剧制作 · AI 分镜 · 节点式工作流 · 3D 运镜预演 · 人物姿态控制 · 音视频素材管理 · Agent CLI
 
+[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [如何做一个短剧](https://zhangtuo723.github.io/drama-canvas/guide/short-drama/)
+
 ![短剧《我不需要这份福气》的实际工程画布，左侧是人物和场景参考，中间是分镜片段与成片，右侧是等待回填的视频节点](docs/images/short-drama-production-canvas.png)
 
 上图是短剧《我不需要这份福气》的实际工程，共 24 个节点、53 条连线。沿线从左往右看，可以追到每个分镜用过哪些人物和场景参考，以及哪些片段汇入了成片。

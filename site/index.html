@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>幕间 Drama Canvas｜短剧创作的本地无限画布</title>
+  <meta name="description" content="用幕间 Drama Canvas 制作短剧，在无限画布上组织角色参考、分镜、配音和视频。查看《相亲奇遇》实战教程和 3D 导演台运镜示例。">
+  <link rel="canonical" href="https://zhangtuo723.github.io/drama-canvas/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="幕间 Drama Canvas">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="幕间 Drama Canvas｜短剧创作的本地无限画布">
+  <meta property="og:description" content="从剧本到成片，用节点串起角色、分镜和视频。附《相亲奇遇》制作实战与 3D 运镜示例。">
+  <meta property="og:url" content="https://zhangtuo723.github.io/drama-canvas/">
+  <meta property="og:image" content="https://zhangtuo723.github.io/drama-canvas/assets/hero-orbit-still.jpg">
+  <meta property="og:image:alt" content="古装旅人站在石廊中的英雄环绕成片">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#161715">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "幕间 Drama Canvas",
+      "url": "https://zhangtuo723.github.io/drama-canvas/",
+      "inLanguage": "zh-CN"
+    }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="幕间 Drama Canvas 首页">
+        <span class="brand-mark" aria-hidden="true">幕</span>
+        <span>幕间<small>Drama Canvas</small></span>
+      </a>
+      <nav aria-label="主导航">
+        <a href="guide/short-drama/">短剧教程</a>
+        <a href="#install">安装</a>
+        <a class="nav-external" href="https://github.com/zhangtuo723/drama-canvas">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">短剧创作的<br><em>无限画布</em></h1>
+        <p>把角色参考、分镜、配音与视频放进同一张画布。用节点连起素材和成片，需要精确控制走位、姿态和运镜时，打开 3D 导演台与姿态编辑器。</p>
+        <div class="actions">
+          <a class="button primary" href="guide/short-drama/">跟着做一部短剧 <span aria-hidden="true">→</span></a>
+          <a class="button secondary" href="#install">安装 CLI</a>
+        </div>
+      </div>
+      <a class="hero-frame" href="guide/short-drama/#previs">
+        <img src="assets/hero-orbit-still.jpg" alt="5 秒英雄环绕成片，古装旅人站在石廊中" width="1280" height="732" fetchpriority="high">
+        <div class="frame-caption">
+          <span><strong>英雄环绕</strong><small>3D 预演 → H3 成片</small></span>
+          <span class="frame-link" aria-hidden="true">→</span>
+        </div>
+      </a>
+    </section>
+
+    <section class="shell project-section" aria-labelledby="project-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="project-title">《相亲奇遇》是怎么做出来的？</h2>
+          <p>从一场奶茶店对话拆出镜头，给每段连接角色和场景参考，再把 22 个片段剪成 2 分 56 秒成片。</p>
+        </div>
+        <a class="text-link" href="guide/short-drama/">看完整案例 <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="canvas-preview" href="guide/short-drama/#assembly">
+        <img src="assets/short-drama-canvas.webp" alt="《相亲奇遇》制作现场，左侧是 Codex 对话，右侧画布串联参考素材、片段和成片" width="1920" height="1044" loading="lazy" decoding="async">
+      </a>
+      <ol class="workflow">
+        <li><h3>拆剧本</h3><p>按对白、反应和动作拆镜头，先定每段要交代的内容。</p></li>
+        <li><h3>锁参考</h3><p>把人物设定和空景连到分镜，沿线查每段用过的素材。</p></li>
+        <li><h3>回填与剪辑</h3><p>回填视频片段，剪出成片，再把成片连回用到的镜头。</p></li>
+      </ol>
+    </section>
+
+    <section class="shell install-section" id="install" aria-labelledby="install-title">
+      <div>
+        <h2 id="install-title">在本机打开画布</h2>
+        <p>需要 Node.js 22.12 或更高版本。运行命令后，打开 CLI 返回的工程链接。</p>
+        <p>Codex、WorkBuddy、豆包工作、Claude Code 等 Agent，可在具备本机工程访问和命令执行能力的环境中，通过同一个 CLI 操作画布。</p>
+      </div>
+      <div class="code-panel">
+        <div class="code-heading">终端</div>
+        <pre><code>npm install -g drama-canvas@latest
+drama-canvas --project ./我的短剧 start</code></pre>
+        <a class="text-link" href="https://www.npmjs.com/package/drama-canvas">查看 npm 包 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>幕间 · Drama Canvas</span>
+      <nav aria-label="页脚导航">
+        <a href="guide/short-drama/">短剧教程</a>
+        <a href="https://github.com/zhangtuo723/drama-canvas">GitHub</a>
+        <a href="https://www.npmjs.com/package/drama-canvas">npm</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
