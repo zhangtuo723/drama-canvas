@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>幕间 Drama Canvas｜如何做一个短剧</title>
+  <meta name="description" content="幕间 Drama Canvas 是用于短剧创作的本地无限画布，支持图片、视频、音频节点、人物姿态、生图参考和 3D 运镜预演。把在线安装说明发给能执行本机命令的 Agent，即可开始。">
+  <link rel="canonical" href="{{ '/' | absolute_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="幕间 Drama Canvas">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="幕间 Drama Canvas｜短剧创作的本地无限画布">
+  <meta property="og:description" content="用一张无限画布管理角色、分镜和视频。附姿态参考、生图示例、3D 运镜和 Agent 安装说明。">
+  <meta property="og:url" content="{{ '/' | absolute_url }}">
+  <meta property="og:image" content="{{ '/assets/hero-orbit-still.jpg' | absolute_url }}">
+  <meta property="og:image:alt" content="幕间的五秒英雄环绕运镜示例">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#181916">
+  <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
+  <script src="{{ '/copy-install.js' | relative_url }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{{ '/' | relative_url }}"><span aria-hidden="true">幕</span> Drama Canvas</a>
+      <nav aria-label="项目链接">
+        <a id="install-guide" href="{{ '/install.md' | relative_url }}">Agent 安装说明</a>
+        <button type="button" id="copy-install" hidden>复制安装链接</button>
+        <a href="https://github.com/zhangtuo723/drama-canvas">GitHub</a>
+        <span class="copy-status" id="install-copy-status" role="status"></span>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <article class="readme">
+      {{ content | replace: '<img ', '<img loading="lazy" decoding="async" ' }}
+    </article>
+  </main>
+</body>
+</html>

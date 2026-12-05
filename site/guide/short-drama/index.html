@@ -3,161 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>如何做一个短剧｜《相亲奇遇》制作实战 · 幕间 Drama Canvas</title>
-  <meta name="description" content="用《相亲奇遇》讲解如何做一部短剧。从剧本拆镜头、准备人物和场景参考，到生成、回填与剪辑成片。高阶玩法包含 3D 导演台、5 秒英雄环绕和可下载场景。">
-  <link rel="canonical" href="https://zhangtuo723.github.io/drama-canvas/guide/short-drama/">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="幕间 Drama Canvas">
-  <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="如何做一个短剧｜《相亲奇遇》制作实战">
-  <meta property="og:description" content="从拆剧本到交付成片。附 3D 预演工作流、英雄环绕视频对照与可编辑场景。">
-  <meta property="og:url" content="https://zhangtuo723.github.io/drama-canvas/guide/short-drama/">
-  <meta property="og:image" content="https://zhangtuo723.github.io/drama-canvas/assets/hero-orbit-still.jpg">
-  <meta property="og:image:alt" content="古装旅人的英雄环绕运镜示例">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#161715">
-  <link rel="stylesheet" href="../../styles.css">
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "TechArticle",
-      "headline": "如何做一个短剧｜《相亲奇遇》制作实战",
-      "description": "以《相亲奇遇》讲解剧本拆分、素材参考、分段生成、剪辑和 3D 运镜预演。",
-      "url": "https://zhangtuo723.github.io/drama-canvas/guide/short-drama/",
-      "inLanguage": "zh-CN",
-      "image": "https://zhangtuo723.github.io/drama-canvas/assets/hero-orbit-still.jpg",
-      "author": {
-        "@type": "Person",
-        "name": "ZhangTuo",
-        "url": "https://github.com/zhangtuo723"
-      },
-      "isPartOf": {
-        "@type": "WebSite",
-        "name": "幕间 Drama Canvas",
-        "url": "https://zhangtuo723.github.io/drama-canvas/"
-      }
-    }
+  <title>如何做一个短剧｜幕间 Drama Canvas</title>
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="https://zhangtuo723.github.io/drama-canvas/">
+  <script>
+    const destination = new URL("../../", window.location.href);
+    destination.search = window.location.search;
+    destination.hash = window.location.hash === "#previs" ? "#previs" : "#short-drama";
+    window.location.replace(destination.href);
   </script>
 </head>
 <body>
-  <a class="skip" href="#main">跳到正文</a>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="brand" href="../../" aria-label="幕间 Drama Canvas 首页">
-        <span class="brand-mark" aria-hidden="true">幕</span>
-        <span>幕间<small>Drama Canvas</small></span>
-      </a>
-      <nav aria-label="主导航">
-        <a href="./" aria-current="page">短剧教程</a>
-        <a href="../../#install">安装</a>
-        <a class="nav-external" href="https://github.com/zhangtuo723/drama-canvas">GitHub <span aria-hidden="true">↗</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main" class="shell">
-    <header class="article-heading">
-      <a class="back-link" href="../../"><span aria-hidden="true">←</span> 项目首页</a>
-      <h1>如何做一个短剧</h1>
-      <p>从《相亲奇遇》的奶茶店对话出发，拆剧本、准备参考、制作分段视频，再剪成一部完整短剧。</p>
-      <ul class="case-facts" aria-label="实际项目数据">
-        <li><strong>22</strong> 个剪辑片段</li>
-        <li><strong>2 分 56 秒</strong> 成片时长</li>
-      </ul>
-    </header>
-
-    <figure class="article-cover">
-      <img src="../../assets/short-drama-canvas.webp" alt="《相亲奇遇》的 Codex 对话和完整制作画布，素材节点连向分段，再汇到右侧成片" width="1920" height="1044" fetchpriority="high">
-      <figcaption>《相亲奇遇》的实际工程。左侧是与 Codex 的对话，右侧画布保存参考、镜头和成片之间的关系。</figcaption>
-    </figure>
-
-    <div class="article-layout">
-      <nav class="article-nav" aria-label="教程目录">
-        <strong>教程目录</strong>
-        <a href="#script">从剧本拆镜头</a>
-        <a href="#references">准备人物和场景</a>
-        <a href="#segments">生成并回填视频</a>
-        <a href="#assembly">剪成完整短剧</a>
-        <a href="#previs">高阶玩法 · 3D 预演</a>
-      </nav>
-
-      <article class="article-body">
-        <section id="script">
-          <h2>从剧本拆镜头</h2>
-          <p>先把剧情按信息和反应分成几拍。《相亲奇遇》可以从相认与点单开始，接着用反应镜头表现双方的态度变化，最后用空椅和男主的反应收尾。给每个镜头单独写一行景别、动作、对白和时长，生成前就能检查是否漏了反应或转场。</p>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">剧情节拍</th><th scope="col">镜头安排</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">相认、点单</th><td>先用双人中景交代两人在桌边的关系。</td></tr>
-                <tr><th scope="row">对白升级</th><td>双人镜头承接对白，在关键反应处切单人近景。</td></tr>
-                <tr><th scope="row">一方离场</th><td>用空椅交代离场，再切回另一人的反应。</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p><a class="text-link" href="../../#install">先安装 CLI</a>，然后为这部短剧单独建一个工程。</p>
-          <pre><code>drama-canvas --project ./相亲奇遇 start</code></pre>
-        </section>
-
-        <section id="references">
-          <h2>准备人物和场景</h2>
-          <p>把陈默、林溪的角色设定图和奶茶店空景分别导入画布。先确定服装、发型、桌子两侧的座位和场景布局。人物近景可以换景别，道具、服装和人物朝向在同一场里要保持一致。</p>
-          <p>给每一段建立视频节点，把它实际使用的角色和场景参考连进去。后面某个镜头需要重做时，沿输入连线就能找到它应继续使用的参考。</p>
-        </section>
-
-        <section id="segments">
-          <h2>生成并回填视频</h2>
-          <p>分段交给可用的视频生成工具。每次提供当前镜头的动作、景别、对白和已连好的参考。生成后把文件放回对应节点，先在画布上检查表演、口型、角色一致性和前后接戏，再决定是否替换片段。</p>
-          <blockquote>可以对 Agent 说：“把这两张角色设定图和奶茶店空景加到画布。按分镜编号创建视频节点，用连线标出每段的参考，生成后回填到对应节点。”</blockquote>
-        </section>
-
-        <section id="assembly">
-          <h2>剪成完整短剧</h2>
-          <p>把确认过的片段导入剪辑工具，按剧情节拍排顺序，处理对白衔接、停顿和声音。把最终导出的文件回填成片节点，并连接真正使用的片段。《相亲奇遇》最终由 22 个片段剪成，时长 2 分 56 秒。</p>
-          <p>检查成片时可以从右侧成片节点沿线向左追溯。比如结尾接得太急，就能定位到离场镜头和下一条反应镜头，修改后再更新成片。</p>
-        </section>
-
-        <section id="previs" class="advanced-section">
-          <span class="section-label">高阶玩法</span>
-          <h2>用 3D 预演走位和运镜</h2>
-          <p>机位关系复杂时，先在 3D 导演台摆好演员、道具和机位。给人物绘制走位路径，给摄影机加关键帧，再拖动时间线检查遮挡、视线和取景。如果要锁定某一帧的姿势，可以用姿态编辑器摆好骨架，再导出参考图。</p>
-          <h3>复现一段 5 秒英雄环绕</h3>
-          <p>石廊示例里，角色原地站定。低机位从左前方绕过正面，再滑到右前方。下方分别展示导演台导出的完整白模视频，以及 MiniMax H3 参考这段视频的运镜和动作生成的成片。</p>
-          <div class="video-grid">
-            <figure>
-              <video controls playsinline preload="metadata" poster="../../assets/hero-orbit-previs-still.webp" width="1280" height="720" aria-label="导演台白模英雄环绕预演">
-                <source src="../../assets/hero-orbit-previs.webm" type="video/webm">
-                <a href="../../assets/hero-orbit-previs.webm">打开白模预演视频</a>
-              </video>
-              <figcaption>导演台白模预演 · 5 秒</figcaption>
-            </figure>
-            <figure>
-              <video controls playsinline preload="metadata" poster="../../assets/hero-orbit-still.jpg" width="1344" height="768" aria-label="MiniMax H3 英雄环绕成片">
-                <source src="../../assets/hero-orbit-h3.mp4" type="video/mp4">
-                <a href="../../assets/hero-orbit-h3.mp4">打开 H3 成片</a>
-              </video>
-              <figcaption>MiniMax H3 成片 · 约 5 秒</figcaption>
-            </figure>
-          </div>
-          <a class="button primary" href="../../assets/short-camera-moves.json" download>下载导演台场景 <span aria-hidden="true">↓</span></a>
-          <p>把下载的 <code>short-camera-moves.json</code> 放在当前目录，载入场景并导出英雄环绕。场景里还带有正面缓推和横向跟拍。</p>
-          <pre><code>drama-canvas --project ./五秒运镜 node add --type director --id stone-gallery --title "石廊运镜" --scene ./short-camera-moves.json
-drama-canvas --project ./五秒运镜 director export stone-gallery --format webm --shot hero-orbit</code></pre>
-          <p><a class="text-link" href="https://github.com/zhangtuo723/drama-canvas#五秒运镜示例">查看另外两种运镜对照 <span aria-hidden="true">↗</span></a></p>
-        </section>
-      </article>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <span>幕间 · Drama Canvas</span>
-      <nav aria-label="页脚导航">
-        <a href="../../">项目首页</a>
-        <a href="https://github.com/zhangtuo723/drama-canvas">GitHub</a>
-        <a href="https://www.npmjs.com/package/drama-canvas">npm</a>
-      </nav>
-    </div>
-  </footer>
+  <p>《如何做一个短剧》已并入项目说明。<a href="../../#short-drama">打开短剧实战</a> · <a href="../../#previs">直接查看 3D 预演</a></p>
 </body>
 </html>

@@ -2,48 +2,43 @@
 
 幕间（Drama Canvas）是面向短剧创作的本地无限画布。用节点组织角色参考、分镜、配音和视频，追踪素材依赖与生成历史。你可以在 3D 导演台排走位和运镜，在姿态编辑器调整人物动作，再导出图片或视频。
 
-**支持 Codex、WorkBuddy、豆包工作、Claude Code 等 Agent。** Agent 在能够访问本机工程并运行 `drama-canvas` 命令的环境中，可以导入素材、连接节点、操作导演台，并把生成结果回填画布。
+**支持 Codex、WorkBuddy、豆包工作、DeepSeek Harness、Claude Code 等 Agent。** 能访问本机工程并执行命令的 Agent 可以通过 CLI 导入素材、连接节点、操作导演台，并把生成结果回填画布。
 
 **关键词**　无限画布 · 短剧制作 · AI 分镜 · 节点式工作流 · 3D 运镜预演 · 人物姿态控制 · 音视频素材管理 · Agent CLI
 
-[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [如何做一个短剧](https://zhangtuo723.github.io/drama-canvas/guide/short-drama/)
+[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [交给 Agent 安装](https://zhangtuo723.github.io/drama-canvas/install.md) · [如何做一个短剧](#short-drama)
+
+## 画布支持的能力
+
+- **素材连线与生成历史**。在无限画布上组织图片、视频和音频，沿连线查看每个结果用过的角色、场景和片段。
+- **人物姿态编辑**。点选骨架关节，用 XYZ 三轴调整姿势和取景，导出人物图或透明背景骨架图。
+- **生图和视频参考**。把角色设定、场景图、姿态图或预演视频交给生成工具。让 Agent 把成图和视频放回画布，并连到参考素材。
+- **3D 预演台**。摆演员和道具、画走位路径、给摄影机打关键帧，再把构图或整段运镜导出为图片或视频。
 
 ![短剧《我不需要这份福气》的实际工程画布，左侧是人物和场景参考，中间是分镜片段与成片，右侧是等待回填的视频节点](docs/images/short-drama-production-canvas.png)
 
 上图是短剧《我不需要这份福气》的实际工程，共 24 个节点、53 条连线。沿线从左往右看，可以追到每个分镜用过哪些人物和场景参考，以及哪些片段汇入了成片。
 
-[安装并打开画布](#安装并打开画布) · [在 Codex 中使用画布](#在-codex-中使用画布) · [操作素材节点](#操作素材节点) · [编辑人物姿态](#编辑人物姿态) · [看姿态迁移示例](#姿态迁移示例) · [在导演台排一段戏](#在导演台排一段戏) · [看五秒运镜示例](#五秒运镜示例) · [让 Agent 导出图片和视频](#让-agent-导出图片和视频) · [CLI 命令参考](#cli-命令参考)
+[交给 Agent 安装](#安装并打开画布) · [如何做一个短剧](#short-drama) · [操作素材节点](#操作素材节点) · [编辑人物姿态](#编辑人物姿态) · [看姿态迁移示例](#姿态迁移示例) · [高阶玩法 · 3D 预演台](#previs) · [看五秒运镜示例](#五秒运镜示例) · [CLI 命令参考](#cli-命令参考)
 
 ## 安装并打开画布
 
-本机需要 Node.js 22.12 或更高版本。Codex 插件提供操作指引，CLI 提供画布服务和渲染器。使用 3D 预演时，本机还需要支持 WebGL 2 的 Chrome 或 Edge，视频导出会用到 WebCodecs。
+把下面这条链接丢给你的 **Codex、WorkBuddy、豆包工作、DeepSeek Harness 或 Claude Code**。让能运行本机命令的 Agent 按说明安装、启动和验证，再把画布地址发给你。
 
-**安装 Codex 插件。** 在支持插件命令的 Codex CLI 中执行：
+> 请按这份说明在本机安装并打开幕间画布。
+>
+> <https://zhangtuo723.github.io/drama-canvas/install.md>
 
-```bash
-codex plugin marketplace add zhangtuo723/drama-canvas --ref main
-codex plugin add drama-canvas@drama-canvas-plugins
-```
+<a id="short-drama"></a>
 
-**安装配套 CLI。** 在终端中通过 npm 安装或升级全局命令。
+## 如何做一个短剧
 
-```bash
-npm install -g drama-canvas@latest
-drama-canvas --version
-drama-canvas --project ./我的画布 start
-```
+拿「两个人在咖啡店见面」做练习。先拆三段：落座、对话、其中一人离开。每段写清景别、动作、对白和大概时长，再把分镜挂到画布上。
 
-打开 `start` 返回的 `url` 就能看到工程。升级已有安装时，更新插件与 CLI 后运行 `drama-canvas server restart`，再刷新已打开的工程页面。用户目录安装和插件更新方式见[安装说明](docs/PUBLISHING.md)。
-
-画布顶部的 **设置** 会显示当前正在生成的任务。任务列表会自动刷新，点击 **查看画布** 可打开对应画布并定位到任务节点。
-
-## 在 Codex 中使用画布
-
-在 Codex 的应用内浏览器打开 `drama-canvas start` 返回的工程链接，就可以边对话边检查画布。以短剧《相亲奇遇》为例，左侧是提交剧本和查看结果的对话，右侧是实际工程。画布左列是角色和场景参考，中间是分段视频，右侧是由 22 个片段合成的 2 分 56 秒成片。点击视频节点即可播放，沿连线能追溯每段用过的参考和成片用到的片段。
-
-![Codex 左侧显示《相亲奇遇》的剧本和完成反馈，右侧的 Drama Canvas 将角色与场景参考、分段视频和最终成片连在一起](docs/images/codex-production-canvas.png)
-
-可以对 Codex 说：“把这两张角色设定图和场景参考放进画布。分段视频生成后回填到对应节点，合成后把成片也放到画布上，并连到用过的片段。”
+1. **准备角色和场景。** 导入人物设定图和咖啡店空景，定好服装、座位和常用机位。为需要精确肢体动作的分镜摆一张人台姿态图。
+2. **做分镜和生成参考。** 给每段连接角色、空景与姿态图。让 Agent 把这些参考交给可用的图像或视频生成工具，生成后回填到对应节点。
+3. **核对片段。** 逐段播放，检查连续镜头的造型、人物朝向、对白和动作。画布顶部的 **设置** 可以查看正在生成的任务。
+4. **剪辑并回填成片。** 把选定片段交给剪辑工具，处理对白衔接和停顿。回填最终视频，并连到成片实际使用的片段。
 
 ## 操作素材节点
 
@@ -75,7 +70,11 @@ drama-canvas --project ./我的画布 start
 | 侧身前倾 | ![白模侧身前倾，双臂交抱，后脚抬起](docs/images/pose-transfer/side-reference.webp) | ![靛蓝衣旅人朝左侧身前倾，双臂交抱，后脚抬起](docs/images/pose-transfer/side-result.webp) |
 | 撑地坐姿 | ![白模双手撑地，一腿斜伸向前，另一腿屈膝后折](docs/images/pose-transfer/seated-reference.webp) | ![赤衣女子双手撑地，一腿斜伸向前，另一腿屈膝后折](docs/images/pose-transfer/seated-result.webp) |
 
+<a id="previs"></a>
+
 ## 在导演台排一段戏
+
+**高阶玩法**。当走位、视线或运镜需要提前确认时，在 3D 预演台试拍一遍。导出的图片可用于分镜构图，视频可作为视频生成的动作和运镜参考。
 
 **进入片场。** 在画布上点 **添加节点 → 3D 预演台**，再点节点的 **打开导演台**，或双击节点进入全屏。在 **导演视角** 打开 **素材库**，添加演员和道具。选中物体后，可以移动、旋转或缩放。选中演员还可以在右侧调整体型、身高和动作。
 
@@ -146,7 +145,7 @@ drama-canvas --project ./走位练习 director export set-01 --shot side --forma
 
 可以继续对 Codex 说：“用刚导出的构图作机位参考，结合画布上选中的角色设定图生成分镜，并连接输入素材。”画布保存文件和生成依赖，实际的图像、视频或音频生成由 Codex 调用相应工具完成。
 
-<details>
+<details markdown="1">
 <summary>查看短剧素材与分镜协作示例</summary>
 
 ![Codex 对话与短剧画布，包含角色设定、咖啡店场景和分镜参考](docs/images/codex-short-drama-canvas.png)

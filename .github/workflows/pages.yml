@@ -4,10 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "README.md"
       - "site/**"
-      - "docs/examples/short-camera-moves.json"
-      - "docs/media/camera-moves/hero-orbit-h3.mp4"
-      - "docs/media/camera-moves/hero-orbit-previs.webm"
+      - "docs/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -33,13 +32,32 @@ jobs:
         uses: actions/checkout@v6
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Assemble site
+      - name: Prepare README and its linked files
         run: |
-          mkdir -p _site/assets
-          cp -R site/. _site/
-          cp docs/examples/short-camera-moves.json _site/assets/
-          cp docs/media/camera-moves/hero-orbit-h3.mp4 _site/assets/
-          cp docs/media/camera-moves/hero-orbit-previs.webm _site/assets/
+          mkdir -p _pages-source
+          cp -R site/. _pages-source/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          from shutil import copy2
+
+          source = Path("README.md").read_text(encoding="utf-8")
+          output = Path("_pages-source")
+          (output / "index.md").write_text("---\nlayout: readme\n---\n" + source, encoding="utf-8")
+          docs = Path("docs").resolve()
+          for target in set(re.findall(r"\]\((docs/[^\s)]+)\)", source)):
+              path = Path(target).resolve()
+              if not path.is_relative_to(docs) or not path.is_file():
+                  raise SystemExit(f"README link does not name a file in docs: {target}")
+              destination = output / path.relative_to(docs.parent)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              copy2(path, destination)
+          PY
+      - name: Render README with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: _pages-source
+          destination: _site
       - name: Upload site
         uses: actions/upload-pages-artifact@v4
         with:

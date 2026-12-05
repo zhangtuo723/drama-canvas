@@ -1,0 +1,6 @@
+url: "https://zhangtuo723.github.io"
+baseurl: "/drama-canvas"
+markdown: kramdown
+kramdown:
+  input: GFM
+  auto_ids: true
