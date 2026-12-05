@@ -53,13 +53,13 @@ drama-canvas --project ./我的画布 start
 
 ### 姿态迁移示例
 
-把姿态编辑器里的人台图和一张角色设定图一起输入 ComfyUI 的 MiniMax H3 Image 图生图工作流。人台图作为 `<Picture 1>`，提供动作和取景。角色设定图作为 `<Picture 2>`，提供面容、发型和服装。下面三组使用同一位女主的角色设定。
+将姿态编辑器导出的人台图作为 ImageGen 的参考图，在提示词中描述要复现的机位和手脚位置，并指定角色的发型和服装。下面三张古装全身照分别使用对应行的人台图作为参考。
 
-| 动作 | 人台姿态参考 | MiniMax H3 Image 成图 |
+| 动作 | 人台姿态参考 | ImageGen 成图 |
 | --- | --- | --- |
-| 举手跪姿 | ![白模双膝分开跪下，左手高举，右手横在腹前](docs/images/pose-transfer/raised-reference.webp) | ![女主按略俯拍机位复现举手跪姿](docs/images/pose-transfer/raised-result.webp) |
-| 侧身前倾 | ![白模侧身前倾，双臂交抱，后脚抬起](docs/images/pose-transfer/side-reference.webp) | ![女主从同一侧面机位复现前倾和抬脚](docs/images/pose-transfer/side-result.webp) |
-| 撑地坐姿 | ![白模双手撑地，一腿斜伸向前，另一腿屈膝后折](docs/images/pose-transfer/seated-reference.webp) | ![女主按俯拍构图复现不对称坐姿](docs/images/pose-transfer/seated-result.webp) |
+| 举手跪姿 | ![白模双膝分开跪下，左手高举，右手横在腹前](docs/images/pose-transfer/raised-reference.webp) | ![青衣女舞者双膝跪地，左手高举，右手横在腹前](docs/images/pose-transfer/raised-result.webp) |
+| 侧身前倾 | ![白模侧身前倾，双臂交抱，后脚抬起](docs/images/pose-transfer/side-reference.webp) | ![靛蓝衣旅人朝左侧身前倾，双臂交抱，后脚抬起](docs/images/pose-transfer/side-result.webp) |
+| 撑地坐姿 | ![白模双手撑地，一腿斜伸向前，另一腿屈膝后折](docs/images/pose-transfer/seated-reference.webp) | ![赤衣女子双手撑地，一腿斜伸向前，另一腿屈膝后折](docs/images/pose-transfer/seated-result.webp) |
 
 ## 在导演台排一段戏
 
