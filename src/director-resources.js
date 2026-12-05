@@ -149,7 +149,7 @@ export const directorElementCatalogEntry = (kind) => catalog[kind];
 export const DIRECTOR_ACTOR_MODELS = [
   {
     id: "director-rig-v1",
-    label: "UE 骨骼人物",
+    label: "原创骨骼白模",
     description: "真实蒙皮骨架，支持自然站坐、交谈与阅读姿态",
   },
 ];

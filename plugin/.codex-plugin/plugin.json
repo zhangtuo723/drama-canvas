@@ -1,7 +1,7 @@
 {
   "name": "drama-canvas",
-  "version": "0.4.5",
-  "description": "通过本地 CLI 管理短剧素材画布，在 3D 导演台中布景、排练走位和预演镜头。",
+  "version": "0.5.0",
+  "description": "管理短剧素材画布、在 3D 导演台安排走位和机位，并用姿态编辑器制作人物参考图。需要 Drama Canvas CLI。",
   "author": {
     "name": "Drama Canvas"
   },

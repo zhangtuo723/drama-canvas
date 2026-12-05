@@ -1,9 +1,14 @@
-UE Mannequin (Retopology)
+Historical asset credit — UE Mannequin (Retopology)
 
-Model supplied by the user from:
+Drama Canvas 0.4.5 included this model. Its rendered likeness appears in that
+release's director screenshots, node-workspace screenshot, CLI still frame
+and platform-arrival GIF and WebM. The original model README and license
+notice from that release are preserved together in legacy-mannequin/.
+
+Model source used by that release:
 https://github.com/zhangtuo723/aigc_line/blob/main/public/models/ue-mannequin-retopology.glb
 
-Embedded glTF attribution (retained without modification in the binary):
+Attribution embedded in the 0.4.5 GLB:
 Author: William Luque (https://sketchfab.com/luquewilliam230)
 Source: https://sketchfab.com/3d-models/ue-mannequin-retopology-5394d9f894374a2ab7c57a21929ce4c2
 License label: SKETCHFAB Standard (https://sketchfab.com/licenses)

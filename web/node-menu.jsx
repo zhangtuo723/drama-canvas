@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Film,
   Image,
+  PersonStanding,
   Plus,
   Upload,
 } from "lucide-react";
@@ -14,6 +15,7 @@ export const nodeLabels = {
   video: "视频",
   audio: "音频",
   director: "3D 预演台",
+  pose: "姿态控制",
 };
 
 export const mediaExtensions = {
@@ -22,7 +24,13 @@ export const mediaExtensions = {
   audio: [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac"],
 };
 export const mediaAccept = Object.values(mediaExtensions).flat().join(",");
-const icons = { image: Image, video: Film, audio: AudioLines, director: Box };
+const icons = {
+  director: Box,
+  pose: PersonStanding,
+  image: Image,
+  video: Film,
+  audio: AudioLines,
+};
 
 export function NodeMenu({ disabled, onAdd, onChooseFile }) {
   const [open, setOpen] = useState(false);
@@ -63,8 +71,7 @@ export function NodeMenu({ disabled, onAdd, onChooseFile }) {
           id="canvas-node-options"
           aria-label="节点类型"
         >
-          {["director", "image", "video", "audio"].map((type) => {
-            const Icon = icons[type];
+          {Object.entries(icons).map(([type, Icon]) => {
             return (
               <button
                 key={type}

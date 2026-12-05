@@ -15,7 +15,7 @@ import {
 } from "./runtime.js";
 import { Store } from "./store.js";
 import { registerCanvasUploads } from "./canvas-uploads.js";
-import { queryState } from "./queries.js";
+import { projectOverview, queryState } from "./queries.js";
 import { SelectionRegistry } from "./selection.js";
 const fail = (message, code, status = 409) =>
   Object.assign(new Error(message), { code, status });
@@ -132,20 +132,23 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   app.get("/api/state", (req, res) =>
     res.json(queryState(store.get(), store.assets(), store.dir, req.query)),
   );
-  app.get("/api/nodes/:id/director/scene", (req, res) =>
-    res
-      .set("Cache-Control", "no-store")
-      .json(store.directorScene(req.params.id)),
-  );
-  app.put("/api/nodes/:id/director/scene", (req, res) => {
-    const scene = store.saveDirectorScene(req.params.id, req.body);
-    emit();
-    for (const client of clients)
-      client.write(
-        `event: director\ndata: ${JSON.stringify({ nodeId: req.params.id, revision: scene.revision })}\n\n`,
-      );
-    res.json(scene);
-  });
+  for (const type of ["director", "pose"]) {
+    const route = `/api/nodes/:id/${type}/scene`;
+    app.get(route, (req, res) =>
+      res
+        .set("Cache-Control", "no-store")
+        .json(store.scene(req.params.id, type)),
+    );
+    app.put(route, (req, res) => {
+      const scene = store.saveScene(req.params.id, type, req.body);
+      emit();
+      for (const client of clients)
+        client.write(
+          `event: ${type}\ndata: ${JSON.stringify({ nodeId: req.params.id, revision: scene.revision })}\n\n`,
+        );
+      res.json(scene);
+    });
+  }
   app.get("/api/health", (_, res) =>
     res.json({
       ok: true,
@@ -426,7 +429,7 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
     closePromise;
   const previouslyOpen = readJson(files.projects)?.projects || [];
   const restoredFailures = [];
-  const summary = (entry) => {
+  const summary = (entry, overview) => {
     const result = {
       id: entry.id,
       project: entry.project,
@@ -436,7 +439,9 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
       pending: entry.service.pending,
     };
     try {
-      result.name = entry.service.store.get().name;
+      const state = entry.service.store.get();
+      result.name = state.name;
+      if (overview) Object.assign(result, projectOverview(state));
     } catch (error) {
       result.error = error.message;
       result.code = error.code || "PROJECT_UNAVAILABLE";
@@ -581,9 +586,12 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
   app.get("/api/session", (_, res) =>
     res.set("Cache-Control", "no-store").json({ token }),
   );
-  app.get("/api/projects", (_, res) =>
-    res.json({ projects: [...projects.values()].map(summary) }),
-  );
+  app.get("/api/projects", (req, res) => {
+    const overview = req.query.overview === "1";
+    res.set("Cache-Control", "no-store").json({
+      projects: [...projects.values()].map((entry) => summary(entry, overview)),
+    });
+  });
   app.use("/api", (req, res, next) => {
     if (
       !["GET", "HEAD"].includes(req.method) &&
@@ -621,6 +629,7 @@ export async function serveShared(port, { runtimeDir, restore = true } = {}) {
         .json({ error: "工程未打开或已关闭", code: "PROJECT_NOT_OPEN" });
     entry.service.app(req, res, next);
   });
+  app.get("/settings", (_, res) => res.sendFile("index.html", { root: dist }));
   app.get("/", (_, res) => {
     const first = projects.values().next().value;
     if (first) return res.redirect(`/p/${first.id}/`);

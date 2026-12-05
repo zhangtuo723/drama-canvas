@@ -1,9 +1,12 @@
-# Director-stage character asset
+# 幕间基础人台 · Drama Mannequin
 
-`ue-mannequin-retopology.glb` is the **UE Mannequin (Retopology)** model by William Luque.
+`drama-mannequin.glb` 是导演台和姿态控制编辑器共用的分节人台。每段外壳随对应骨骼刚性转动，肩、肘、髋、膝和踝由独立的深色关节件连接。在导演台调整演员颜色时，深色关节保留本身的颜色。
 
-- Source: https://sketchfab.com/3d-models/ue-mannequin-retopology-5394d9f894374a2ab7c57a21929ce4c2
-- Upstream implementation reference: https://github.com/jiguang132/storyai-3d-director-desk
-- Asset license: Sketchfab Standard License. See `ue-mannequin-retopology.license.txt` in this directory.
+形体、骨架和材质均由项目中的 Python 生成器创建。在仓库根目录运行以下命令可以重新生成模型和步态校准数据。
 
-The upstream application's source code is MIT licensed, but that MIT license does not replace the model's separate asset license. Preserve this notice and the adjacent license file when redistributing builds that contain the model.
+```bash
+python scripts/generate-director-mannequin.py
+node web/director/lib/actor-gait-calibrate.mjs
+```
+
+已有场景继续使用 `director-rig-v1` 作为演员模型 ID。

@@ -47,9 +47,10 @@ function ActorInstance({ description }: { description: DirectorActorRigDescripti
     return { root, scene, materials, skeletons, rest: captureDirectorActorRestPose(scene) }
   }, [gltf.scene])
   useLayoutEffect(() => {
+    const actorColor = new Color(description.material.color)
     for (const material of instance.materials) {
-      if (!(material instanceof MeshStandardMaterial)) continue
-      material.color.copy(new Color(description.material.color))
+      if (!(material instanceof MeshStandardMaterial) || material.userData.actorTint === false) continue
+      material.color.copy(actorColor)
       material.roughness = description.material.roughness
       material.metalness = description.material.metalness
     }

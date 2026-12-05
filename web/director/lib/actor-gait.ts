@@ -2,14 +2,14 @@ import { Euler, Matrix3, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
 import calibration from './actor-gait-calibration.json'
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
 
-export const DIRECTOR_GAIT_VERSION = 'distance-contact-gait-v4'
+export const DIRECTOR_GAIT_VERSION = 'distance-contact-gait-v5'
 export const DIRECTOR_GAIT_DEFINITION = {
   version: DIRECTOR_GAIT_VERSION,
   phaseUnit: 'complete-left-right-cycle',
   phaseRule: 'cumulative-local-path-distance-meters / strideM',
   referenceHeightM: calibration.referenceHeightM,
   calibrationAssetSha256: calibration.assetSha256,
-  bodyLegFactors: { standard: 1, heavy: 1, slim: 0.90, short: 0.84, tall: 1.06 },
+  bodyLegFactors: calibration.bodyLegFactors,
   walk: { stanceFraction: 0.60, liftHeightRatio: 0.045, baseStrideHeightRatio: 0.60, nominalSpeedMps: 1.05,
     strideExponent: .55, minStrideRatio: .35, maxStrideRatio: 1.32, heelStrikeDeg: 13, toeOffDeg: 28,
     nominalTrunkLeanDeg: 3.5, maxTrunkLeanDeg: 6, trunkOscillationDeg: .4 },
@@ -203,6 +203,15 @@ export function sampleDirectorRelaxedArms(bodyType: DirectorBodyType = 'standard
     arm.parent.matrix.copy(arm.baseParentMatrix)
     arm.bones.forEach((bone, index) => bone.quaternion.copy(arm.neutral[index]))
     arm.parent.updateMatrixWorld(true)
+    if (bodyType === 'heavy') {
+      // A broad clavicle moves the hands out as well as the shoulders. Let
+      // the resting elbows hang nearer the ribs without rolling either palm.
+      const shoulder = arm.bones[0].getWorldPosition(new Vector3())
+      const elbow = arm.bones[1].getWorldPosition(new Vector3())
+      const adduction = (side === 'left' ? -5 : 5) * Math.PI / 180
+      const direction = elbow.sub(shoulder).applyAxisAngle(new Vector3(0, 0, 1), adduction)
+      aim(arm, 0, direction.add(shoulder))
+    }
     orientRelaxedHand(arm, 2 * Math.PI / 180)
     adjustments.push(...boneAdjustments(arm))
   }
@@ -296,8 +305,8 @@ export function sampleDirectorGait({ bodyType = 'standard', heightM = 1.72, moti
   const legFactor = DIRECTOR_GAIT_DEFINITION.bodyLegFactors[bodyType]
   const strideRatio = clamp(strideReferenceM / (1.72 * .64 * legFactor), .45, 1.3)
   const wave = Math.cos(phase * Math.PI * 2), sway = Math.sin(phase * Math.PI * 2)
-  // A zero joint angle leaves the bind-pose shoulders behind the hips. Measure
-  // that offset from both sides of this body profile before aiming the trunk.
+  // Measure the authored shoulder-to-hip line for each set of proportions
+  // before adding the requested forward lean in world space.
   const restTrunk = tmp.a.copy(profile.leftArm.positions[0]).add(profile.rightArm.positions[0])
     .sub(profile.leftLeg.positions[0]).sub(profile.rightLeg.positions[0])
   const restLean = Math.atan2(restTrunk.z, restTrunk.y) * 180 / Math.PI

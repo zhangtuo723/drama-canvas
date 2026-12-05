@@ -142,6 +142,27 @@ button:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.settings-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid #36373b;
+  border-radius: 7px;
+  color: #c8c6c1;
+  font-size: 12px;
+  text-decoration: none;
+}
+.settings-link:hover:not([aria-disabled]),
+.settings-link[aria-current="page"] {
+  border-color: #735a36;
+  background: #ffc46710;
+  color: var(--canvas-amber);
+}
+.settings-link[aria-disabled] {
+  opacity: 0.48;
+}
 .header-actions {
   margin-left: auto;
   gap: 20px;
@@ -220,6 +241,9 @@ button:disabled {
 }
 .menu-icon-director {
   color: #ffc467;
+}
+.menu-icon-pose {
+  color: #9cc7f7;
 }
 .menu-icon-image {
   color: #beaef3;
@@ -621,6 +645,10 @@ button:disabled {
   }
   .header-actions {
     gap: 11px;
+  }
+  .settings-link {
+    gap: 4px;
+    padding-inline: 6px;
   }
   .connection > span {
     display: none;

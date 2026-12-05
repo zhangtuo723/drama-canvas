@@ -5,6 +5,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { serializeDirectorDocument } from "./director-scene.js";
 import { createDefaultDirectorProject } from "./director-default.js";
+import { serializePoseDocument } from "./pose-scene.js";
+import { isSceneType, nodeTypes } from "./node-types.js";
 
 const idSchema = z.string().min(1).max(120);
 const mediaExpectationSchema = z.object({
@@ -46,7 +48,7 @@ const generationSchema = z.object({
 });
 const nodeSchema = z.object({
   id: idSchema,
-  type: z.enum(["image", "video", "audio", "director"]),
+  type: z.enum(nodeTypes),
   position: positionSchema,
   data: z.object({
     title: z.string().max(500),
@@ -58,6 +60,13 @@ const nodeSchema = z.object({
         sceneRevision: z.number().int().positive(),
         shotId: idSchema,
         frame: z.number().int().nonnegative().optional(),
+      })
+      .optional(),
+    poseOutput: z
+      .object({
+        sourceId: idSchema,
+        sceneRevision: z.number().int().positive(),
+        mode: z.enum(["mannequin", "skeleton"]),
       })
       .optional(),
     generation: generationSchema.optional(),
@@ -87,7 +96,8 @@ const dependencyId = (source, target) =>
   "dependency:" + JSON.stringify([source, target]);
 const fail = (code, message, status = 400) =>
   Object.assign(new Error(message), { code, status });
-function initialDirectorScene(node) {
+function initialScene(node) {
+  if (node.type === "pose") return { version: 1, rotations: {} };
   return createDefaultDirectorProject(
     node.data.title.trim().slice(0, 120) || "导演台",
   );
@@ -109,6 +119,7 @@ function completeGeneration(node, assetId) {
   node.data.generation.completedAt = new Date().toISOString();
   node.data.status = "ready";
   delete node.data.directorOutput;
+  delete node.data.poseOutput;
 }
 // Key order is insignificant; operation order and every supplied semantic field
 // remain significant. The envelope deliberately excludes revision/requestId.
@@ -344,38 +355,47 @@ export class Store {
   get() {
     return this.read("state", () => decorate(this.raw()));
   }
-  directorNode(state, id) {
+  sceneNode(state, id, type) {
     const node = this.node(state, id);
-    if (node.type !== "director")
+    if (node.type !== type) {
+      if (type === "pose")
+        throw fail("NOT_POSE_NODE", "此节点不是姿态控制节点");
       throw fail("NOT_DIRECTOR_NODE", "此节点不是导演台");
+    }
     return node;
   }
-  checkDirectorRevision(state, id, revision) {
-    const node = this.directorNode(state, id);
+  checkSceneRevision(state, id, type, revision) {
+    const node = this.sceneNode(state, id, type);
     if (!Number.isSafeInteger(revision) || revision < 1)
       throw fail("VALIDATION_ERROR", "需要有效的场景修订号");
     if (node.data.sceneRevision !== revision)
-      throw fail("REVISION_CONFLICT", "导演台场景已更新，请重新读取", 409);
+      throw fail("REVISION_CONFLICT", "场景已更新，请重新读取", 409);
     return node;
   }
   directorScene(id) {
-    return this.read("director_scene", () =>
+    return this.scene(id, "director");
+  }
+  scene(id, type) {
+    return this.read(type + "_scene", () =>
       this.db.transaction(() => {
-        const { sceneRevision: revision } = this.directorNode(
+        const { sceneRevision: revision } = this.sceneNode(
           this.raw(),
           id,
+          type,
         ).data;
         const row = this.db
           .prepare("SELECT document FROM director_scenes WHERE revision=?")
           .get(revision);
-        if (!row)
-          throw fail("SCENE_UNAVAILABLE", "缺少已保存的导演台场景", 503);
+        if (!row) throw fail("SCENE_UNAVAILABLE", "缺少已保存的场景", 503);
         return { revision, document: JSON.parse(row.document) };
       })(),
     );
   }
-  insertDirectorScene(document) {
-    const data = serializeDirectorDocument(document);
+  insertScene(type, document) {
+    const data =
+      type === "pose"
+        ? serializePoseDocument(document)
+        : serializeDirectorDocument(document);
     return Number(
       this.db
         .prepare("INSERT INTO director_scenes(document) VALUES (?)")
@@ -383,14 +403,17 @@ export class Store {
     );
   }
   saveDirectorScene(id, body) {
+    return this.saveScene(id, "director", body);
+  }
+  saveScene(id, type, body) {
     return this.db
       .transaction(() => {
         const state = this.raw();
-        const node = this.checkDirectorRevision(state, id, body?.revision);
-        node.data.sceneRevision = this.insertDirectorScene(body.document);
+        const node = this.checkSceneRevision(state, id, type, body?.revision);
+        node.data.sceneRevision = this.insertScene(type, body.document);
         state.revision++;
         this.save(state);
-        this.remember(state, "director.save");
+        this.remember(state, type + ".save");
         return { revision: node.data.sceneRevision, document: body.document };
       })
       .immediate();
@@ -460,12 +483,12 @@ export class Store {
         throw fail("NODE_EXISTS", "节点 ID 已存在: " + node.id, 409);
       nodes.set(node.id, node);
       if (
-        node.type === "director" &&
+        isSceneType(node.type) &&
         (node.data.assetId || node.data.generation || node.data.status)
       )
         throw fail(
-          "INVALID_DIRECTOR_NODE",
-          "导演台节点使用场景文档，媒体输出请放在单独的节点中",
+          node.type === "pose" ? "INVALID_POSE_NODE" : "INVALID_DIRECTOR_NODE",
+          "场景节点使用独立文档，媒体输出请放在单独的节点中",
         );
       if (node.data.assetId) {
         const asset = assets.get(node.data.assetId);
@@ -513,7 +536,7 @@ export class Store {
       .filter((edge) => edge.target === id)
       .map((edge) => {
         const node = this.node(state, edge.source);
-        if (node.type !== "director" && !node.data.assetId)
+        if (!isSceneType(node.type) && !node.data.assetId)
           throw fail("INPUT_NOT_READY", "输入节点尚无素材: " + node.id, 409);
         if (
           ["running", "failed"].includes(node.data.status) ||
@@ -524,7 +547,7 @@ export class Store {
             "输入节点正在生成、生成失败或结果已过期: " + node.id,
             409,
           );
-        if (node.type === "director")
+        if (isSceneType(node.type))
           return { nodeId: node.id, sceneRevision: node.data.sceneRevision };
         return {
           nodeId: node.id,
@@ -565,7 +588,7 @@ export class Store {
         `DELETE FROM director_scenes WHERE revision NOT IN (
       SELECT DISTINCT node.value ->> '$.data.sceneRevision'
       FROM canvas_history, json_each(canvas_history.snapshot, '$.nodes') AS node
-      WHERE node.value ->> '$.type' = 'director'
+      WHERE node.value ->> '$.type' IN ('director','pose')
     )`,
       )
       .run();
@@ -644,37 +667,47 @@ export class Store {
             if (o.op === "node.create" && index >= 0)
               throw fail("NODE_EXISTS", "节点 ID 已存在: " + node.id, 409);
             delete node.data.sceneRevision; // Scene references belong to the store.
-            if (node.type === "director") {
+            if (isSceneType(node.type)) {
               const previous = state.nodes[index];
-              if (previous?.type === "director" && o.document !== undefined)
+              if (previous?.type === node.type && o.document !== undefined)
                 throw fail(
                   "INVALID_ARGUMENT",
-                  "已有导演台请使用带修订号的场景保存接口",
+                  "已有场景请使用带修订号的保存接口",
                 );
               node.data.sceneRevision =
-                previous?.type === "director"
+                previous?.type === node.type
                   ? previous.data.sceneRevision
-                  : this.insertDirectorScene(
+                  : this.insertScene(
+                      node.type,
                       o.document === undefined
-                        ? initialDirectorScene(node)
+                        ? initialScene(node)
                         : o.document,
                     );
             } else if (o.document !== undefined)
-              throw fail("NOT_DIRECTOR_NODE", "仅导演台节点支持场景文档");
+              throw fail(
+                "NOT_DIRECTOR_NODE",
+                "仅导演台和姿态控制节点支持场景文档",
+              );
             if (index >= 0) state.nodes[index] = node;
             else state.nodes.push(node);
           } else if (o.op === "node.patch") {
             const node = this.node(state, o.id),
               patch = patchSchema.parse(o.patch);
             if (patch.title !== undefined) node.data.title = patch.title;
+            if (
+              patch.assetId !== undefined &&
+              node.data.assetId !== patch.assetId
+            )
+              delete node.data.poseOutput;
             if (patch.assetId === null) delete node.data.assetId;
             else if (patch.assetId !== undefined)
               node.data.assetId = patch.assetId;
             if (patch.type !== undefined && node.type !== patch.type) {
               node.type = patch.type;
-              if (node.type === "director")
-                node.data.sceneRevision = this.insertDirectorScene(
-                  initialDirectorScene(node),
+              if (isSceneType(node.type))
+                node.data.sceneRevision = this.insertScene(
+                  node.type,
+                  initialScene(node),
                 );
               else delete node.data.sceneRevision;
             }
@@ -719,12 +752,18 @@ export class Store {
               ) {
                 delete node.data.generation;
                 delete node.data.directorOutput;
+                delete node.data.poseOutput;
               }
               node.data.assetId = assetId;
               node.data.status = "ready";
             }
-          } else if (o.op === "director.check") {
-            this.checkDirectorRevision(state, o.id, o.revision);
+          } else if (o.op === "director.check" || o.op === "pose.check") {
+            this.checkSceneRevision(
+              state,
+              o.id,
+              o.op === "pose.check" ? "pose" : "director",
+              o.revision,
+            );
           } else if (o.op === "node.inputs") {
             this.node(state, o.id);
             const inputs = z.array(idSchema).parse(o.inputs);

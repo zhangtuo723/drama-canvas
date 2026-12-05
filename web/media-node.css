@@ -30,6 +30,10 @@
   --node-accent: #ffc467;
   --node-wash: #423629;
 }
+.media-node--pose {
+  --node-accent: #9cc7f7;
+  --node-wash: #28384f;
+}
 .react-flow__node.selected .media-node {
   outline: 1px solid var(--node-accent);
   outline-offset: 2px;
@@ -352,6 +356,24 @@
   place-self: end;
   margin: 0 12px 12px 0;
 }
+.media-node--pose .stage-node-open {
+  background: radial-gradient(ellipse at 50% 43%, #25374a, #1a2029 77%);
+}
+.pose-node-silhouette {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding-bottom: 17px;
+  background-image: radial-gradient(#a5c6ed2e 1px, transparent 1px);
+  background-size: 19px 19px;
+  color: #abcdf2;
+}
+.pose-node-silhouette ~ .stage-node-cta {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
 .stage-node-framing {
   --corner: #ffcf8e91;
   position: absolute;
@@ -386,6 +408,18 @@
   border-color: #ffc467;
   background: #493823;
   color: #fff1d7;
+}
+.media-node--pose .stage-node-framing {
+  --corner: #a5c9f27a;
+}
+.media-node--pose .stage-node-cta {
+  border-color: #5a7796;
+  background: #212a36eb;
+  color: #d2e7ff;
+}
+.media-node--pose .stage-node-open:is(:hover, :focus-visible) .stage-node-cta {
+  border-color: #9cc7f7;
+  background: #2a3f58;
 }
 @media (hover: none) {
   .media-node-action {

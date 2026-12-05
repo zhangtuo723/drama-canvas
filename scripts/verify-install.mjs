@@ -37,6 +37,8 @@ try {
     "安装验证",
   );
   assert.equal(result.node.id, "install-smoke");
+  const pose = await run("node", "add", "--id", "pose-smoke", "--type", "pose");
+  assert.equal(pose.node.type, "pose");
   const page = await fetch(service.url, { signal: AbortSignal.timeout(5000) });
   assert.equal(page.status, 200, "Installed viewer must serve HTML");
   const script = (await page.text()).match(/src="([^"]+\.js)"/)?.[1];
@@ -47,6 +49,24 @@ try {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /javascript/);
   assert.ok((await response.text()).length > 0);
+  const origin = new URL(service.url).origin;
+  const [settings, model, oldModel] = await Promise.all(
+    [
+      "/settings",
+      "/models/director/drama-mannequin.glb",
+      "/models/director/ue-mannequin-retopology.glb",
+    ].map((route) =>
+      fetch(origin + route, { signal: AbortSignal.timeout(5000) }),
+    ),
+  );
+  assert.equal(settings.status, 200);
+  assert.match(settings.headers.get("content-type"), /text\/html/);
+  assert.equal(model.status, 200);
+  assert.equal(
+    Buffer.from(await model.arrayBuffer()).toString("ascii", 0, 4),
+    "glTF",
+  );
+  assert.equal(oldModel.status, 404);
   console.log(
     "Installed CLI, SQLite writes, background service, and viewer assets passed.",
   );

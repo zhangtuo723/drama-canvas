@@ -15,6 +15,7 @@ import {
   Expand,
   Image as ImageIcon,
   LoaderCircle,
+  PersonStanding,
   Plus,
   RotateCcw,
   Trash2,
@@ -25,14 +26,15 @@ import { imageSource } from "./canvas-client.js";
 import { mediaExtensions } from "./node-menu.jsx";
 import "./media-node.css";
 
-export const DirectorContext = createContext(null);
+export const SceneEditorContext = createContext(null);
 export const MediaNodeActionsContext = createContext(null);
 
 const mediaTypes = {
   image: { Icon: ImageIcon, label: "图片" },
   video: { Icon: Clapperboard, label: "视频" },
   audio: { Icon: AudioLines, label: "音频" },
-  director: { Icon: Box, label: "3D 预演台" },
+  director: { Icon: Box, label: "3D 预演台", editorLabel: "打开导演台" },
+  pose: { Icon: PersonStanding, label: "姿态控制", editorLabel: "编辑姿态" },
 };
 
 function MediaImage({ asset, title, width, height }) {
@@ -188,10 +190,10 @@ function useNodeFileUpload(target, attachFile) {
 
 function MediaNode({ id, type, data, width, height }) {
   const { deleteElements } = useReactFlow();
-  const openDirector = useContext(DirectorContext);
+  const openEditor = useContext(SceneEditorContext);
   const actions = useContext(MediaNodeActionsContext);
   const [mediaReloadCount, setMediaReloadCount] = useState(0);
-  const { Icon, label } = mediaTypes[type];
+  const { Icon, label, editorLabel } = mediaTypes[type];
   const { asset, title } = data;
   const target = useMemo(
     () => ({
@@ -303,12 +305,12 @@ function MediaNode({ id, type, data, width, height }) {
         onDoubleClick={canPreview ? viewOriginal : undefined}
         aria-busy={upload.uploading}
       >
-        {type === "director" ? (
+        {editorLabel ? (
           <button
             className="stage-node-open nodrag nopan"
             type="button"
-            aria-label={`打开导演台 ${title}`}
-            onClick={() => openDirector(id)}
+            aria-label={`${editorLabel} ${title}`}
+            onClick={() => openEditor(id, type)}
           >
             {data.preview ? (
               <img
@@ -317,12 +319,16 @@ function MediaNode({ id, type, data, width, height }) {
                 alt=""
                 draggable={false}
               />
+            ) : type === "pose" ? (
+              <span className="pose-node-silhouette" aria-hidden="true">
+                <PersonStanding size={62} strokeWidth={1.35} />
+              </span>
             ) : (
               <span className="stage-node-floor" aria-hidden="true" />
             )}
             <span className="stage-node-framing" aria-hidden="true" />
             <span className="stage-node-cta">
-              打开导演台 <ArrowUpRight size={15} />
+              {editorLabel} <ArrowUpRight size={15} />
             </span>
           </button>
         ) : !asset ? (
@@ -387,7 +393,11 @@ function MediaNode({ id, type, data, width, height }) {
             {data.stale && (
               <span
                 className="media-node-state is-stale"
-                title="输入素材或依赖已变化，可让 Codex 重新生成"
+                title={
+                  data.poseOutput
+                    ? "姿态或取景已变化，可打开姿态编辑器重新导出"
+                    : "输入素材或依赖已变化，可让 Codex 重新生成"
+                }
               >
                 输入已变化
               </span>
@@ -442,4 +452,5 @@ export const nodeTypes = {
   video: MediaNode,
   audio: MediaNode,
   director: MediaNode,
+  pose: MediaNode,
 };

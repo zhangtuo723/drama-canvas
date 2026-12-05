@@ -1,7 +1,52 @@
 import path from "node:path";
+import { nodeTypes } from "./node-types.js";
 
 const invalid = (message, code = "INVALID_ARGUMENT", status = 400) =>
   Object.assign(new Error(message), { code, status });
+
+// Each media node retains its latest generation. Keep prompts, input snapshots
+// and asset paths out of the cross-project settings response.
+export function projectOverview(state) {
+  const tasks = [];
+  let running = 0;
+  for (const { id, type, data } of state.nodes) {
+    if (data.status === "running") running++;
+    const generation = data.generation;
+    if (!generation?.id) continue;
+    tasks.push({
+      nodeId: id,
+      type,
+      title: data.title,
+      generationId: generation.id,
+      status:
+        data.status ??
+        (generation.failedAt
+          ? "failed"
+          : generation.completedAt
+            ? "ready"
+            : "unknown"),
+      tool: generation.tool,
+      startedAt: generation.startedAt,
+      completedAt: generation.completedAt,
+      failedAt: generation.failedAt,
+      error: generation.error,
+    });
+  }
+  const lastActivity = (task) =>
+    Date.parse(task.failedAt || task.completedAt || task.startedAt) || 0;
+  tasks.sort(
+    (a, b) =>
+      Number(b.status === "running") - Number(a.status === "running") ||
+      lastActivity(b) - lastActivity(a),
+  );
+  return {
+    revision: state.revision,
+    nodes: state.nodes.length,
+    edges: state.edges.length,
+    running,
+    tasks,
+  };
+}
 
 export function queryState(state, assets, dir, query = {}) {
   if (query.node) {
@@ -56,11 +101,8 @@ export function queryState(state, assets, dir, query = {}) {
     query.limit !== undefined ||
     query.offset !== undefined
   ) {
-    if (
-      query.type &&
-      !["image", "video", "audio", "director"].includes(query.type)
-    )
-      throw invalid("type应为image、video、audio或director");
+    if (query.type && !nodeTypes.includes(query.type))
+      throw invalid("type应为image、video、audio、director或pose");
     const offset = Number(query.offset ?? 0),
       limit = Number(query.limit ?? 50);
     if (

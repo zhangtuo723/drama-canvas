@@ -18,7 +18,7 @@ export async function loadDirectorRig() {
     "/web/director/lib/actor-rig.ts",
     "/web/director/lib/actor-rig-runtime.ts",
   ]);
-  const bytes = await readFile(new URL("../public/models/director/ue-mannequin-retopology.glb", import.meta.url));
+  const bytes = await readFile(path.join(root, "public", rig.DIRECTOR_ACTOR_ASSET_URL));
   const loader = new GLTFLoader();
   loader.register(() => ({
     name: "offline-rig-textures",

@@ -1,8 +1,53 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { Vector3 } from "three";
 import { DIRECTOR_BODY_PROFILES } from "../src/director-resources.js";
 import { loadDirectorRig } from "../test-support/director-rig.js";
+
+test("gait calibration was measured from the packaged Drama mannequin", async () => {
+  const [calibration, asset] = await Promise.all([
+    readFile(
+      new URL(
+        "../web/director/lib/actor-gait-calibration.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ).then(JSON.parse),
+    readFile(
+      new URL("../public/models/director/drama-mannequin.glb", import.meta.url),
+    ),
+  ]);
+  assert.equal(
+    calibration.assetSha256,
+    createHash("sha256").update(asset).digest("hex"),
+  );
+  for (const { id } of DIRECTOR_BODY_PROFILES) {
+    for (const side of ["left", "right"]) {
+      const chain = calibration.profiles[id].chains[side + "Leg"];
+      assert.ok(
+        chain.solePoints.length >= 4,
+        id + "/" + side + ": measured shoe envelope",
+      );
+    }
+  }
+});
+
+test("all static pose support offsets stay in sync with the fitted mesh", async () => {
+  const { scene, runtime, apply, placementGroup } = await loadDirectorRig();
+  const data = JSON.parse(await readFile(new URL("../web/director/lib/actor-gait-calibration.json", import.meta.url), "utf8"));
+  for (const [bodyType, profile] of Object.entries(data.profiles)) {
+    for (const [poseId, measured] of Object.entries(profile.poseGroundOffsetsM)) {
+      // The walk preset is the first moving frame; start/stop uses the stand
+      // pose for its reference, just like the runtime's grounding contract.
+      const reference = poseId === "walk" ? "stand" : poseId;
+      apply({ bodyType, poseId: reference, heightM: data.referenceHeightM });
+      const actual = -runtime.directorActorLocalBounds(scene).min.y * placementGroup.scale.y;
+      assert.ok(Math.abs(actual - measured) < 0.0001, bodyType + "/" + poseId + ": rebuild the motion calibration after fitting a static pose");
+    }
+  }
+});
 
 const world = (object) => object.getWorldPosition(new Vector3());
 const degrees = (rad) => (rad * 180) / Math.PI;

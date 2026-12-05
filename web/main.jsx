@@ -13,6 +13,8 @@ import {
   GitFork,
   Layers2,
   PanelRight,
+  PersonStanding,
+  Settings,
   Upload,
   X,
 } from "lucide-react";
@@ -40,13 +42,14 @@ import { createCanvasSync } from "./sync-client.js";
 import { freePosition } from "../src/layout.js";
 import { NodeMenu, nodeLabels, mediaAccept } from "./node-menu.jsx";
 import {
-  DirectorContext,
+  SceneEditorContext,
   MediaNodeActionsContext,
   nodeTypes,
 } from "./media-node.jsx";
 import { ImagePreview } from "./media-lightbox.jsx";
 import { CanvasNavigator } from "./canvas-navigator.jsx";
 import { CanvasTools, CanvasRulers } from "./canvas-tools.jsx";
+import { CanvasBrand } from "./canvas-brand.jsx";
 
 import {
   createSelectionPublisher,
@@ -54,14 +57,21 @@ import {
 } from "./selection-client.js";
 
 const LocalDirector = React.lazy(() => import("./director/LocalDirector.jsx"));
+const PoseEditor = React.lazy(() => import("./pose/PoseEditor.jsx"));
+const SettingsPage = React.lazy(() => import("./settings-page.jsx"));
+const sceneEditors = { director: LocalDirector, pose: PoseEditor };
+const initialFitView = { padding: 0.24, maxZoom: 1.25 };
 
-function DirectorNotice({ error, onClose }) {
+const currentProject = window.location.pathname.match(/^\/p\/([^/]+)\/?$/)?.[1];
+const linkedNode = new URLSearchParams(window.location.search).get("node");
+
+function EditorNotice({ title = "3D 导演台", error, onClose }) {
   return (
     <main className="director-notice">
       <p role={error ? "alert" : "status"}>
         {error
-          ? `导演台打开失败：${error.message}。请检查浏览器的 WebGL 支持，或刷新页面后重试。`
-          : "正在加载 3D 导演台…"}
+          ? `${title}打开失败：${error.message}。请检查浏览器的 WebGL 支持，或刷新页面后重试。`
+          : `正在加载${title}…`}
       </p>
       <button type="button" onClick={onClose}>
         返回画布
@@ -70,7 +80,7 @@ function DirectorNotice({ error, onClose }) {
   );
 }
 
-class DirectorBoundary extends React.Component {
+class EditorBoundary extends React.Component {
   state = { error: null };
   static getDerivedStateFromError(error) {
     return { error };
@@ -80,7 +90,11 @@ class DirectorBoundary extends React.Component {
   }
   render() {
     return this.state.error ? (
-      <DirectorNotice error={this.state.error} onClose={this.props.onClose} />
+      <EditorNotice
+        title={this.props.title}
+        error={this.state.error}
+        onClose={this.props.onClose}
+      />
     ) : (
       this.props.children
     );
@@ -93,15 +107,16 @@ function App() {
   const desk = useRef(null);
   const filePicker = useRef(null);
   const navToggle = useRef(null);
-  const [directorId, setDirectorId] = useState(null);
-  const directorOpen = directorId !== null;
+  const [editing, setEditing] = useState(null);
+  const Editor = editing && sceneEditors[editing.type];
+  const editorLabel = editing && nodeLabels[editing.type];
   const previousFocus = useRef(null);
-  const openDirector = useCallback((id) => {
+  const openEditor = useCallback((id, type) => {
     previousFocus.current = document.activeElement;
-    setDirectorId(id);
+    setEditing({ id, type });
   }, []);
-  const closeDirector = useCallback(() => {
-    setDirectorId(null);
+  const closeEditor = useCallback(() => {
+    setEditing(null);
     requestAnimationFrame(() => previousFocus.current?.focus());
   }, []);
   const [state, setState] = useState({
@@ -111,6 +126,7 @@ function App() {
     name: "画布",
   });
   const [nodes, setNodes] = useState([]);
+  const editingNode = editing && nodes.find(({ id }) => id === editing.id);
   const [imagePreviewId, setImagePreviewId] = useState(null);
   const previewNode =
     imagePreviewId &&
@@ -120,7 +136,7 @@ function App() {
         node.type === "image" &&
         node.data.asset?.url,
     );
-  const overlayOpen = directorOpen || Boolean(previewNode);
+  const overlayOpen = Boolean(Editor || previewNode);
   const closeImagePreview = useCallback(() => setImagePreviewId(null), []);
   useEffect(() => {
     if (imagePreviewId && !previewNode) setImagePreviewId(null);
@@ -139,6 +155,7 @@ function App() {
   const pendingMoves = useRef(new Map());
   const pendingDeletes = useRef(new Set());
   const viewSequence = useRef(0);
+  const followedLink = useRef(false);
   const [selectionPublisher] = useState(() => createSelectionPublisher());
   const [selectionStatus, setSelectionStatus] = useState("");
   const selectedIds = nodes
@@ -216,20 +233,20 @@ function App() {
     setNodes((old) => {
       const previousNodes = new Map(old.map((node) => [node.id, node]));
       const assets = new Map(data.assets.map((asset) => [asset.id, asset]));
-      const directorPreviews = new Map();
+      const previews = new Map();
       const outputLinks = new Set(
         data.edges.map((edge) => JSON.stringify([edge.source, edge.target])),
       );
       for (const node of data.nodes) {
-        const source = node.data.directorOutput?.sourceId;
+        const source = (node.data.directorOutput ?? node.data.poseOutput)
+          ?.sourceId;
         if (
           node.type === "image" &&
           source &&
           outputLinks.has(JSON.stringify([source, node.id]))
         ) {
           const asset = assets.get(node.data.assetId);
-          if (asset)
-            directorPreviews.set(source, asset.thumbnailUrl || asset.url);
+          if (asset) previews.set(source, asset.thumbnailUrl || asset.url);
         }
       }
       return data.nodes
@@ -251,7 +268,7 @@ function App() {
             data: {
               ...n.data,
               asset: assets.get(n.data.assetId),
-              preview: directorPreviews.get(n.id),
+              preview: previews.get(n.id),
             },
           };
         });
@@ -340,6 +357,18 @@ function App() {
     },
     [flow, refresh],
   );
+  useEffect(() => {
+    if (followedLink.current || !linkedNode || !state.nodes.length) return;
+    followedLink.current = true;
+    const target = state.nodes.some(({ id }) => id === linkedNode);
+    followView({
+      action: target ? "focus" : "fit",
+      ids: target ? [linkedNode] : undefined,
+      requestId: "link",
+    }).catch((error) => {
+      if (mounted.current) setError("定位失败：" + error.message);
+    });
+  }, [followView, state.nodes]);
   useEffect(() => {
     mounted.current = true;
     let syncError = "";
@@ -461,7 +490,7 @@ function App() {
   };
   const addNode = (type) => {
     const width = 320,
-      height = type === "audio" ? 136 : type === "director" ? 210 : 260;
+      height = type === "audio" ? 136 : sceneEditors[type] ? 210 : 260;
     const rect = desk.current.getBoundingClientRect();
     const center = flow.screenToFlowPosition({
       x: rect.left + rect.width / 2,
@@ -584,30 +613,35 @@ function App() {
       }));
   }, [nodes, state.edges]);
   return (
-    <DirectorContext.Provider value={openDirector}>
+    <SceneEditorContext.Provider value={openEditor}>
       <MediaNodeActionsContext.Provider value={mediaActions}>
         <main
-          className={directorOpen ? "viewer viewer-inactive" : "viewer"}
+          className={Editor ? "viewer viewer-inactive" : "viewer"}
           inert={overlayOpen}
         >
           <header className="canvas-header">
-            <div className="app-brand" aria-label="幕间 Drama Canvas">
-              <span aria-hidden="true" className="brand-mark">
-                <i />
-                <i />
-                <i />
-              </span>
-              <div className="brand-type">
-                <b>幕间</b>
-                <span lang="en">Drama Canvas</span>
-              </div>
-            </div>
+            <CanvasBrand />
             <div className="project-crumb">
               <Folder size={16} />
               <span>工程</span>
               <ChevronRight size={12} />
               <h1 title={state.name}>{state.name}</h1>
             </div>
+            {currentProject && (
+              <a
+                className="settings-link"
+                href={
+                  saving
+                    ? undefined
+                    : `/settings?from=${encodeURIComponent(currentProject)}`
+                }
+                aria-disabled={saving ? true : undefined}
+                title={saving ? "保存完成后可打开设置" : "设置"}
+              >
+                <Settings size={15} aria-hidden="true" />
+                设置
+              </a>
+            )}
             <div className="header-actions">
               <span className="connection" title={saving ? "保存中" : status}>
                 <i className={!saving && status === "已同步" ? "live" : ""} />
@@ -678,7 +712,7 @@ function App() {
                   }
                   onNodeDragStop={finishDrag}
                   onNodeDoubleClick={(_, node) => {
-                    if (node.type === "director") openDirector(node.id);
+                    if (sceneEditors[node.type]) openEditor(node.id, node.type);
                   }}
                   onNodesDelete={deleteNodes}
                   edges={edges}
@@ -696,8 +730,8 @@ function App() {
                   zoomOnDoubleClick={false}
                   minZoom={0.05}
                   maxZoom={8}
-                  fitView
-                  fitViewOptions={{ padding: 0.24, maxZoom: 1.25 }}
+                  fitView={!linkedNode}
+                  fitViewOptions={linkedNode ? undefined : initialFitView}
                   defaultEdgeOptions={{
                     type: "default",
                     selectable: false,
@@ -723,7 +757,7 @@ function App() {
                       draggable={false}
                     />
                     <h2>创建第一个节点</h2>
-                    <p>用预演台编排镜头，或导入已有的影像和声音。</p>
+                    <p>编排镜头、设计人物姿态，或导入已有的影像和声音。</p>
                     <div className="empty-actions">
                       <button
                         type="button"
@@ -733,6 +767,14 @@ function App() {
                       >
                         <Box size={16} />
                         新建预演台
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving > 0}
+                        onClick={() => addNode("pose")}
+                      >
+                        <PersonStanding size={16} />
+                        新建姿态控制
                       </button>
                       <button
                         type="button"
@@ -809,32 +851,33 @@ function App() {
           <ImagePreview node={previewNode} onClose={closeImagePreview} />
         )}
       </MediaNodeActionsContext.Provider>
-      {directorOpen && (
-        <DirectorBoundary onClose={closeDirector}>
-          <React.Suspense fallback={<DirectorNotice onClose={closeDirector} />}>
-            <LocalDirector
-              key={directorId}
-              nodeId={directorId}
-              projectTitle={
-                nodes.find((n) => n.id === directorId)?.data.title ||
-                nodeLabels.director
-              }
-              sceneRevision={
-                nodes.find((n) => n.id === directorId)?.data.sceneRevision ??
-                null
-              }
-              onClose={closeDirector}
+      {Editor && (
+        <EditorBoundary
+          key={editing.id}
+          title={editorLabel}
+          onClose={closeEditor}
+        >
+          <React.Suspense
+            fallback={
+              <EditorNotice title={editorLabel} onClose={closeEditor} />
+            }
+          >
+            <Editor
+              nodeId={editing.id}
+              projectTitle={editingNode?.data.title || editorLabel}
+              sceneRevision={editingNode?.data.sceneRevision ?? null}
+              onClose={closeEditor}
             />
           </React.Suspense>
-        </DirectorBoundary>
+        </EditorBoundary>
       )}
-    </DirectorContext.Provider>
+    </SceneEditorContext.Provider>
   );
 }
 const renderRequest = window.dramaDirectorRender;
 createRoot(document.getElementById("root")).render(
   renderRequest ? (
-    <DirectorBoundary
+    <EditorBoundary
       onError={renderRequest.onError}
       onClose={() => renderRequest.onError("渲染已中止")}
     >
@@ -846,7 +889,11 @@ createRoot(document.getElementById("root")).render(
           onClose={() => renderRequest.onError("渲染已中止")}
         />
       </React.Suspense>
-    </DirectorBoundary>
+    </EditorBoundary>
+  ) : /^\/settings\/?$/.test(window.location.pathname) ? (
+    <React.Suspense fallback={<p role="status">正在读取生成任务…</p>}>
+      <SettingsPage />
+    </React.Suspense>
   ) : (
     <ReactFlowProvider>
       <App />

@@ -1,10 +1,10 @@
 # 发布 CLI 和 Codex 插件
 
-源码仓库：<https://github.com/zhangtuo723/drama-canvas>。CLI 与插件共用版本，目前是 `0.4.5`。当前仓库发布不代表 npm 或官方插件目录已经上架。
+CLI 与插件共用版本，目前是 `0.5.0`。[源码仓库](https://github.com/zhangtuo723/drama-canvas)
 
 ## 安装或升级 CLI
 
-需要 Node.js 22.12+ 和 npm。先运行 `npm view drama-canvas version` 核对 registry 版本。若要安装本仓库的 0.4.5，请使用下方的 GitHub 安装方式或同版 `.tgz`。当 registry 已提供所需版本时，可用以下命令安装或升级：
+需要 Node.js 22.12+ 和 npm。运行 `npm view drama-canvas version` 可以查看 registry 当前版本。
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
@@ -18,7 +18,7 @@ npm install -g drama-canvas@latest
 drama-canvas --version
 ```
 
-共享服务需要 CLI **0.3.0 或更高版本**，3D 导演台需要 CLI **0.4.0 或更高版本**。插件与 CLI 独立安装和更新；刷新插件后，应检查实际调用的 CLI 版本，旧版需要执行安装或升级命令。插件 Skill 包含这些检查步骤，但插件被加载时不会自行运行安装命令。
+共享服务需要 CLI **0.3.0 或更高版本**，3D 导演台需要 **0.4.0 或更高版本**，姿态节点和生成任务设置页需要 **0.5.0 或更高版本**。插件与 CLI 独立安装和更新。刷新插件后，运行 `drama-canvas --version` 核对实际调用的 CLI。
 
 ### 直接从 GitHub 安装
 
@@ -37,7 +37,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.c
 
 ```bash
 npm pack 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
-npm install -g ./drama-canvas-0.4.5.tgz
+npm install -g ./drama-canvas-0.5.0.tgz
 ```
 
 ## 从 GitHub 源码开发
@@ -59,6 +59,8 @@ drama-canvas --version
 
 共享服务版本把运行状态放到用户级 `~/.local/state/drama-canvas/`，工程数据库和媒体仍留在各自目录。升级 CLI 后，对已有工程执行 `drama-canvas --project /绝对/工程路径 start`，会通过认证接口正常关闭旧版单工程服务并迁移；打开命令返回的 `/p/<工程ID>/` URL。多个工程的 `start` 应返回同一个服务端口。
 
+含姿态节点的工程应使用 0.5.0 或更新版本写入。0.4.x 的场景清理逻辑可能移除姿态数据。需要回退时，使用创建姿态节点之前的工程备份。
+
 发布前的手动联调应使用独立的绝对路径 `DRAMA_CANVAS_RUNTIME_DIR`，避免影响用户正在查看的工程。检查两个工程能共享一个进程、各自读写及页面同步互不混淆、关闭一个工程不影响另一个，以及全局重启后恢复已打开工程。所有使用该测试服务的命令都须携带同一个环境变量。
 
 `drama-canvas --project <目录> stop` 仅关闭该工程；`drama-canvas server stop` 会停止这套 runtime 中所有工程的服务。不要用全局停止命令清理仍供用户使用的共享服务。运行状态、访问令牌和日志不属于发布包，也不需要随工程备份。
@@ -78,15 +80,15 @@ npm run build
 npm test
 npm pack --dry-run
 npm publish --access public --registry=https://registry.npmjs.org
-# 将 0.4.5 替换为本次发布的实际版本
-npm view drama-canvas@0.4.5 version dist.tarball --registry=https://registry.npmjs.org
+# 将 0.5.0 替换为本次发布的实际版本
+npm view drama-canvas@0.5.0 version dist.tarball --registry=https://registry.npmjs.org
 ```
 
 `npm view` 返回 404 表示当时查不到该包，并不保证发布时名称一定可用。若名称已被占用，使用自己拥有的 npm scope，并同步修改 package.json、lockfile 与安装说明。发布成功后，用户才可运行 `npm install -g drama-canvas`。
 
 项目已配置 `prepublishOnly`，发布前自动执行构建及测试。不要上传 demo、个人照片、数据库和令牌。CLI 的 `files` 白名单包含运行代码、构建产物、插件、README 及公开文档和展示截图。
 
-也可以先运行 `npm pack`，把 `drama-canvas-0.4.5.tgz` 作为 GitHub Release 附件分发；接收者执行 `npm install -g ./drama-canvas-0.4.5.tgz`。原生依赖会按接收者的平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
+也可以运行 `npm pack`，把 `drama-canvas-0.5.0.tgz` 作为 GitHub Release 附件分发。接收者执行 `npm install -g ./drama-canvas-0.5.0.tgz`，原生依赖会按平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
 
 npm 账户及发布认证要求以 [npm 官方发布文档](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/) 为准。后续自动发布可使用 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)，此仓库 CI 目前只测试，不会自动发布。
 
@@ -121,7 +123,7 @@ GitHub marketplace 分发与官方目录审核是两个流程。当前插件是�
 
 ```bash
 mkdir -p release
-(cd plugin && zip -r ../release/drama-canvas-plugin-0.4.5.zip plugin.json .codex-plugin skills)
+(cd plugin && zip -r ../release/drama-canvas-plugin-0.5.0.zip plugin.json .codex-plugin skills)
 ```
 
 使用已验证的开发者身份，在 OpenAI Plugins 页面上传 ZIP，处理自动检查结果后提交审核，获批后再发布。提交资格与审核结果尚未在本项目上验证，不能保证通过。[官方提交说明](https://developers.openai.com/plugins/deploy/submission)

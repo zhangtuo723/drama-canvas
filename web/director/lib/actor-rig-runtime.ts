@@ -80,7 +80,7 @@ export function resolveDirectorActorPlacement(scene: Object3D, rest: DirectorAct
   if (standingHeight === undefined) {
     applyDirectorActorRig(scene, rest, describeDirectorActor({ bodyType: description.bodyType, poseId: 'stand' }))
     standingHeight = directorActorLocalBounds(scene).getSize(new Vector3()).y
-    standingHeight = Number.isFinite(standingHeight) && standingHeight > 0.001 ? standingHeight : 1.821247
+    standingHeight = Number.isFinite(standingHeight) && standingHeight > 0.001 ? standingHeight : 1.75
     standingHeights.set(bodyKey, standingHeight)
   }
   const offsetFor = (poseId: DirectorActorRigDescription['poseId']) => {

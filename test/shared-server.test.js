@@ -7,6 +7,7 @@ import {
   symlinkSync,
   existsSync,
   readdirSync,
+  readFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +19,7 @@ import { connect } from "node:net";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { serve, serveShared } from "../src/server.js";
+import { projectOverview } from "../src/queries.js";
 import {
   canonicalProject,
   projectId,
@@ -57,6 +59,191 @@ async function picture(dir) {
     .toFile(file);
   return file;
 }
+test("settings serves the built app with zero canvases and keeps the root project link", async (t) => {
+  const { service, dir } = await fixture(t);
+  const index = readFileSync(
+    new URL("../dist/index.html", import.meta.url),
+    "utf8",
+  );
+  for (const pathname of ["/settings", "/settings/"]) {
+    const page = await fetch(service.url + pathname, { redirect: "error" });
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /text\/html/);
+    assert.equal(await page.text(), index);
+  }
+  assert.deepEqual(
+    await (await fetch(service.url + "/api/projects?overview=1")).json(),
+    { projects: [] },
+  );
+  const a = service.openProject(path.join(dir, "a"));
+  assert.equal(
+    (await fetch(service.url, { redirect: "manual" })).headers.get("location"),
+    "/p/" + a.id + "/",
+  );
+  assert.equal(await (await fetch(service.url + "/settings")).text(), index);
+});
+
+test("settings recognizes saved end times when a generation has no explicit status", () => {
+  const old = (id, timestamps) => ({
+    ...node(id),
+    data: {
+      title: id,
+      generation: { id, startedAt: "2024-01-01T01:00:00Z", ...timestamps },
+    },
+  });
+  const { tasks, running } = projectOverview({
+    revision: 1,
+    edges: [],
+    nodes: [
+      old("unknown", {}),
+      old("earlier", { completedAt: "2024-01-02T02:00:00+08:00" }),
+      old("later", { failedAt: "2024-01-01T22:00:00Z" }),
+    ],
+  });
+  assert.deepEqual(
+    tasks.map(({ nodeId, status }) => [nodeId, status]),
+    [
+      ["later", "failed"],
+      ["earlier", "ready"],
+      ["unknown", "unknown"],
+    ],
+  );
+  assert.equal(running, 0);
+});
+
+test("settings lists only the stored generation for each node and preserves project-scoped writes", async (t) => {
+  const { service, dir } = await fixture(t);
+  const a = service.openProject(path.join(dir, "a"));
+  const b = service.openProject(path.join(dir, "b"));
+  const store = service.projects.get(a.id).service.store;
+  const asset = await store.import(await picture(dir));
+  const result = node("result");
+  result.data.assetId = asset.id;
+  const prompt = "private worksheet instructions";
+  const start = (id) => ({
+    op: "generation.start",
+    id,
+    tool: "imagegen",
+    prompt,
+  });
+  const clock = t.mock.method(
+    Date.prototype,
+    "toISOString",
+    () => "2025-01-01T00:00:00.000Z",
+  );
+  store.apply({
+    operations: [
+      ...[node("active"), node("retry"), result, node("blank")].map((n) => ({
+        op: "node.create",
+        node: n,
+      })),
+      start("active"),
+      start("retry"),
+    ],
+  });
+  const activeId = store.node(store.get(), "active").data.generation.id;
+  const oldId = store.node(store.get(), "retry").data.generation.id;
+  const failed = {
+    op: "generation.fail",
+    id: "retry",
+    generationId: oldId,
+    error: "worker offline",
+  };
+  store.apply({ operations: [failed] });
+  clock.mock.restore();
+  store.apply({
+    operations: [
+      { op: "generation.record", id: "result", tool: "imagegen", prompt },
+    ],
+  });
+  const url = service.url + "/api/projects?overview=1";
+  assert.equal(
+    (await fetch(url, { headers: { Origin: "https://untrusted.example" } }))
+      .status,
+    403,
+  );
+  const response = await fetch(url);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const { projects } = await response.json();
+  const current = projects.find((p) => p.id === a.id);
+  const other = projects.find((p) => p.id === b.id);
+  assert.deepEqual(
+    [current.nodes, current.edges, current.running, current.revision],
+    [4, 0, 1, store.get().revision],
+  );
+  assert.deepEqual([other.nodes, other.running, other.tasks], [0, 0, []]);
+  assert.deepEqual(
+    current.tasks.map((row) => [row.nodeId, row.status]),
+    [
+      ["active", "running"],
+      ["result", "ready"],
+      ["retry", "failed"],
+    ],
+  );
+  const [active, ready, failure] = current.tasks;
+  assert.deepEqual(active, {
+    nodeId: "active",
+    type: "image",
+    title: "active",
+    generationId: activeId,
+    status: "running",
+    tool: "imagegen",
+    startedAt: store.node(store.get(), "active").data.generation.startedAt,
+  });
+  assert.ok(ready.completedAt);
+  assert.ok(failure.failedAt);
+  assert.equal(failure.error, failed.error);
+  for (const privateValue of [
+    service.token,
+    a.token,
+    b.token,
+    prompt,
+    asset.id,
+  ])
+    assert.ok(!JSON.stringify(projects).includes(privateValue));
+  const oldList = await (await fetch(service.url + "/api/projects")).json();
+  assert.ok(
+    oldList.projects.every((p) => !("tasks" in p) && !("revision" in p)),
+  );
+
+  // The worker retried the same node since the settings page was read.
+  store.apply({ operations: [start("retry")] });
+  const body = { revision: store.get().revision, operations: [failed] };
+  assert.equal(
+    (await post(a.url + "/api/operations", b.token, body)).status,
+    403,
+  );
+  const stale = await post(a.url + "/api/operations", a.token, body);
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, "GENERATION_CONFLICT");
+  const afterRetry = (await (await fetch(url)).json()).projects.find(
+    (p) => p.id === a.id,
+  );
+  const retried = afterRetry.tasks.find((row) => row.nodeId === "retry");
+  assert.equal(retried.status, "running");
+  assert.equal(afterRetry.running, 2);
+  assert.notEqual(retried.generationId, oldId);
+  const stopped = await post(a.url + "/api/operations", a.token, {
+    revision: afterRetry.revision,
+    operations: [
+      {
+        ...failed,
+        generationId: retried.generationId,
+        error: "已在画布中结束追踪",
+      },
+    ],
+  });
+  assert.equal(stopped.status, 200);
+  assert.equal(store.node(store.get(), "retry").data.status, "failed");
+  assert.equal(store.node(store.get(), "active").data.status, "running");
+  assert.equal((await post(a.url + "/api/shutdown", b.token)).status, 403);
+  assert.equal((await post(a.url + "/api/shutdown", a.token)).status, 200);
+  assert.deepEqual(
+    (await (await fetch(url)).json()).projects.map((p) => p.id),
+    [b.id],
+  );
+});
+
 test("an unavailable project does not break project listing or other canvases", async (t) => {
   const { dir, service } = await fixture(t);
   const a = service.openProject(path.join(dir, "unavailable"));
@@ -73,6 +260,14 @@ test("an unavailable project does not break project listing or other canvases", 
   assert.equal(list.length, 2);
   assert.equal(list.find((p) => p.id === a.id).code, "SQLITE_IOERR_READ");
   assert.equal(list.find((p) => p.id === b.id).name, "healthy");
+  const overview = await (
+    await fetch(service.url + "/api/projects?overview=1")
+  ).json();
+  assert.equal(
+    overview.projects.find((p) => p.id === a.id).code,
+    "SQLITE_IOERR_READ",
+  );
+  assert.deepEqual(overview.projects.find((p) => p.id === b.id).tasks, []);
   assert.equal((await fetch(b.url + "/api/state")).status, 200);
   const failed = await fetch(a.url + "/api/state");
   assert.equal(failed.status, 503);
@@ -328,6 +523,13 @@ test("busy projects reject close and global shutdown drains an in-flight media i
   );
   assert.equal(rejected.status, 409);
   assert.equal((await rejected.json()).code, "PROJECT_BUSY");
+  const overview = await (
+    await fetch(service.url + "/api/projects?overview=1")
+  ).json();
+  assert.equal(overview.projects.find((p) => p.id === a.id).pending, 1);
+  const scopedClose = await post(a.url + "/api/shutdown", a.token);
+  assert.equal(scopedClose.status, 409);
+  assert.equal((await scopedClose.json()).code, "PROJECT_BUSY");
   assert.equal((await fetch(a.url + "/api/state")).status, 200);
   const closing = service.close();
   try {

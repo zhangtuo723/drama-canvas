@@ -1,0 +1,674 @@
+.pose-editor {
+  --pose-accent: #9cc7f7;
+  --pose-line: #34383f;
+  --pose-dim: #a2a8b1;
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: #15171a;
+  color: #f0eee9;
+  color-scheme: dark;
+  outline: none;
+  font-family: "Inter", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+.pose-editor button,
+.pose-editor a,
+.pose-editor select {
+  touch-action: manipulation;
+}
+.pose-editor button:focus-visible,
+.pose-editor :is(input, select, a):focus-visible {
+  outline: 2px solid var(--pose-accent);
+  outline-offset: 3px;
+}
+.pose-editor button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pose-editor h1,
+.pose-editor h2,
+.pose-editor h3,
+.pose-editor p {
+  margin: 0;
+}
+.pose-header {
+  min-height: 65px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #36383d;
+  background: #1a1c20;
+}
+.pose-emblem {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--pose-accent);
+  color: #1d2e42;
+}
+.pose-header h1 {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+.pose-title {
+  min-width: 0;
+  max-width: min(42vw, 380px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-left: 16px;
+  margin-left: 4px;
+  border-left: 1px solid #44474e;
+  color: #b5b7bd;
+  font-size: 13px;
+}
+.pose-header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.pose-status,
+.pose-back,
+.pose-stage-bar h2,
+.pose-mode,
+.pose-mode button,
+.pose-view-tools,
+.pose-reset-group button,
+.pose-inspector h2,
+.pose-export,
+.pose-note,
+.pose-actions,
+.pose-view-hint,
+.pose-output-detail,
+.pose-rotation-title {
+  display: flex;
+  align-items: center;
+}
+.pose-status {
+  gap: 6px;
+  color: #a9cdb9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pose-status svg,
+.pose-mode svg,
+.pose-reset-group svg {
+  width: 15px;
+  height: 15px;
+}
+.pose-status[data-dirty] {
+  color: #e0bc82;
+}
+.pose-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pose-back {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #535861;
+  border-radius: 7px;
+  background: #2a2d33;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pose-back:hover:not(:disabled),
+.pose-fit:hover:not(:disabled),
+.pose-save:hover:not(:disabled),
+.pose-reset-group button:hover:not(:disabled) {
+  background: #373c44;
+}
+.pose-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 24vw, 334px);
+  flex: 1;
+  min-height: 0;
+}
+.pose-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #16191e;
+}
+.pose-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #2c3037;
+  background: #202328;
+}
+.pose-stage-bar h2,
+.pose-inspector h2 {
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pose-stage-bar h2 svg {
+  color: #abb6c4;
+}
+.pose-view-tools {
+  gap: 9px;
+}
+.pose-mode {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 8px;
+  background: #17191d;
+  border: 1px solid #363a42;
+}
+.pose-mode button {
+  gap: 5px;
+  justify-content: center;
+  min-height: 27px;
+  padding: 0 10px;
+  border-radius: 5px;
+  color: #b1b5be;
+  font-size: 12px;
+}
+.pose-mode [aria-pressed="true"] {
+  color: #e6f1ff;
+  background: #344151;
+}
+.pose-fit,
+.pose-save {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid #424750;
+  color: #c7ccd3;
+}
+.pose-fit svg,
+.pose-export svg {
+  width: 16px;
+  height: 16px;
+}
+.pose-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.pose-view-hint {
+  min-height: 35px;
+  gap: 9px;
+  padding: 0 16px;
+  border-top: 1px solid #2d3036;
+  color: #a4aab4;
+  background: #1c1f24;
+  font-size: 11px;
+}
+.pose-view-hint i {
+  width: 3px;
+  height: 3px;
+  background: #737984;
+  border-radius: 50%;
+}
+.pose-aspect {
+  margin-left: auto;
+  color: #abb0b8;
+  font: 11px/1 var(--canvas-mono, monospace);
+}
+.pose-inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #212429;
+  border-left: 1px solid var(--pose-line);
+}
+.pose-inspector-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 22px 18px;
+}
+.pose-inspector h2 {
+  font-size: 15px;
+}
+.pose-inspector h2 svg {
+  color: var(--pose-accent);
+}
+.pose-inspector .pose-description {
+  margin: 9px 0 22px;
+  color: var(--pose-dim);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.pose-inspector fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.pose-field-title,
+.pose-rotation-title h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: #d4d7dc;
+}
+.pose-select {
+  position: relative;
+  margin-top: 8px;
+}
+.pose-select select {
+  appearance: none;
+  width: 100%;
+  height: 38px;
+  padding: 0 30px 0 11px;
+  background: #191c21;
+  color: #e5e7ea;
+  border: 1px solid #40454e;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pose-select svg {
+  position: absolute;
+  right: 11px;
+  top: 12px;
+  pointer-events: none;
+  color: var(--pose-dim);
+}
+.pose-rotation-title {
+  justify-content: space-between;
+  margin: 24px 0 13px;
+}
+.pose-rotation-title span,
+.pose-output-detail span {
+  color: var(--pose-dim);
+  font-size: 11px;
+}
+.pose-angle-row {
+  display: grid;
+  grid-template-columns: 28px minmax(45px, 1fr) 59px;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.axis-x {
+  --axis: #ff4961;
+}
+.axis-y {
+  --axis: #53fa68;
+}
+.axis-z {
+  --axis: #3da6ff;
+}
+.pose-axis {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 5px;
+  color: var(--axis);
+  border: 1px solid color-mix(in srgb, var(--axis) 54%, #42464e);
+  background: #272a30;
+  font: 600 12px/1 var(--canvas-mono, monospace);
+}
+.pose-angle-row:focus-within .pose-axis {
+  border-color: var(--axis);
+}
+.pose-angle-row input[type="range"] {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--axis);
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+.pose-angle-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: #525863;
+}
+.pose-angle-row input[type="range"]::-webkit-slider-thumb {
+  margin-top: -4px;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--axis);
+}
+.pose-angle-row input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: #525863;
+}
+.pose-angle-row input[type="range"]::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  background: var(--axis);
+}
+.pose-degrees {
+  display: flex;
+  align-items: center;
+  height: 31px;
+  padding: 0 7px;
+  color: #a4abb7;
+  border: 1px solid #3e434c;
+  border-radius: 5px;
+  background: #191c21;
+}
+.pose-degrees input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  color: #e2e3e7;
+  background: transparent;
+  border: 0;
+  font: 12px/1.2 var(--canvas-mono, monospace);
+}
+.pose-degrees input::-webkit-inner-spin-button,
+.pose-degrees input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+.pose-degrees span {
+  font-size: 12px;
+  margin-left: 2px;
+}
+.pose-reset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 18px;
+  margin-top: 19px;
+  border-top: 1px solid var(--pose-line);
+}
+.pose-reset-group button {
+  flex: 1;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  border-radius: 6px;
+  color: #c8ccd2;
+  background: #282c32;
+  border: 1px solid #3b414a;
+  font-size: 12px;
+}
+.pose-output {
+  flex-shrink: 0;
+  max-height: 61%;
+  overflow-y: auto;
+  padding: 15px 18px 19px;
+  border-top: 1px solid var(--pose-line);
+  background: #25282e;
+}
+.pose-output-detail {
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.pose-output-detail strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pose-export-actions {
+  display: flex;
+  gap: 8px;
+}
+.pose-save {
+  width: 40px;
+  height: 38px;
+}
+.pose-export,
+.pose-actions .pose-primary {
+  background: var(--pose-accent);
+  color: #152637;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.pose-export {
+  gap: 7px;
+  flex: 1;
+  justify-content: center;
+  min-height: 38px;
+}
+.pose-export:hover:not(:disabled),
+.pose-actions .pose-primary:hover {
+  background: #b6d7ff;
+}
+.pose-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #ffceac;
+}
+.pose-alert > svg {
+  margin-top: 2px;
+  flex: none;
+}
+.pose-resolution {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin-top: 4px;
+}
+.pose-resolution button,
+.pose-note a {
+  color: #d3e5fb;
+  padding: 0;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pose-leave {
+  padding: 0;
+  margin-bottom: 9px;
+  color: #c8cdd5;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pose-note {
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #c0dbc9;
+  line-height: 1.55;
+  gap: 5px;
+  margin-bottom: 12px !important;
+  overflow-wrap: anywhere;
+}
+.pose-note svg {
+  flex-shrink: 0;
+}
+.pose-error-text {
+  color: #ffbfaf;
+  margin-top: 10px !important;
+  font-size: 12px;
+}
+.pose-wait,
+.pose-view-failure {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  padding: 24px;
+  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pose-wait h2,
+.pose-view-failure h2,
+.pose-confirm h2 {
+  font-size: 17px;
+}
+.pose-wait p,
+.pose-view-failure p,
+.pose-confirm p {
+  line-height: 1.6;
+  color: var(--pose-dim);
+  font-size: 13px;
+}
+.pose-confirm-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #101115b3;
+}
+.pose-confirm {
+  position: relative;
+  padding: 24px 21px 20px;
+  border: 1px solid #454b55;
+  border-radius: 12px;
+  width: min(100%, 390px);
+  background: #25292f;
+  box-shadow: 0 18px 65px #0006;
+}
+.pose-confirm p {
+  margin: 10px 0 20px;
+}
+.pose-dismiss {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: #abb1bb;
+}
+.pose-actions {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.pose-actions button,
+.pose-view-failure button {
+  padding: 7px 11px;
+  border: 1px solid #4c525c;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #e2e4e7;
+}
+.pose-spin {
+  animation: pose-spin 1.2s linear infinite;
+}
+@keyframes pose-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 680px) {
+  .pose-header {
+    min-height: 52px;
+    padding: 0 11px;
+    gap: 7px;
+  }
+  .pose-emblem {
+    width: 27px;
+    height: 27px;
+    border-radius: 6px;
+  }
+  .pose-emblem svg {
+    width: 19px;
+  }
+  .pose-header h1 {
+    font-size: 14px;
+  }
+  .pose-title {
+    display: none;
+  }
+  .pose-header-actions {
+    gap: 8px;
+  }
+  .pose-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pose-stage {
+    flex: 0 0 auto;
+  }
+  .pose-stage-bar {
+    padding: 6px 11px;
+  }
+  .pose-canvas {
+    flex: initial;
+    height: clamp(165px, 55vw, 35dvh);
+  }
+  .pose-view-hint {
+    min-height: 27px;
+  }
+  .pose-inspector {
+    display: flex;
+    flex: 1;
+    border-left: 0;
+  }
+  .pose-inspector-scroll {
+    padding: 15px 16px;
+    overflow-y: auto;
+  }
+  .pose-inspector .pose-description {
+    margin: 4px 0 12px;
+  }
+  .pose-rotation-title {
+    margin-top: 14px;
+  }
+  .pose-reset-group {
+    margin-top: 11px;
+    padding-top: 11px;
+  }
+  .pose-output {
+    max-height: none;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 680px) and (max-height: 550px) {
+  .pose-workspace {
+    overflow-y: auto;
+  }
+  .pose-inspector {
+    flex: 0 0 auto;
+  }
+  .pose-inspector-scroll {
+    overflow: visible;
+  }
+}
+@media (max-height: 520px) and (min-width: 681px) {
+  .pose-header {
+    min-height: 46px;
+  }
+  .pose-stage-bar {
+    padding: 4px 12px;
+  }
+  .pose-inspector-scroll,
+  .pose-output {
+    padding: 10px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pose-spin {
+    animation: none;
+  }
+}

@@ -1,0 +1,170 @@
+.settings-page {
+  min-height: 100dvh;
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 50% 0, #202022 0, #17181a 42rem);
+}
+
+.settings-page .canvas-header {
+  min-height: 62px;
+}
+
+.settings-content {
+  width: min(960px, 100%);
+  margin: 0 auto;
+  padding: 44px 24px 64px;
+}
+
+.settings-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.settings-page-heading h1 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 32px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.settings-button {
+  display: inline-flex;
+  min-height: 33px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #45454a;
+  border-radius: 6px;
+  background: #2a2b2f;
+  color: var(--canvas-ink);
+  text-decoration: none;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.settings-button:hover:not(:disabled) {
+  border-color: #80613a;
+  background: #342b22;
+  color: #ffce84;
+}
+
+.settings-button:disabled {
+  opacity: 0.46;
+}
+
+.settings-back {
+  margin-left: auto;
+}
+
+.settings-panel {
+  margin-top: 21px;
+  border: 1px solid #343539;
+  border-radius: 10px;
+  background: #202124;
+}
+
+.settings-task-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 69px;
+  padding: 13px 16px;
+}
+
+.settings-task + .settings-task {
+  border-top: 1px solid #323337;
+}
+
+.settings-task-info strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 5px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.settings-task-meta,
+.settings-task-time {
+  color: var(--canvas-muted);
+}
+
+.settings-task-time {
+  grid-column: 2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-view {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.settings-empty,
+.settings-partial {
+  margin: 0;
+  color: var(--canvas-muted);
+  font-size: 13px;
+}
+
+.settings-empty {
+  padding: 24px 16px;
+}
+
+.settings-partial {
+  margin-top: 16px;
+  color: #ffd399;
+}
+
+.settings-feedback {
+  margin: 16px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #673e39;
+  border-radius: 7px;
+  background: #3a2828;
+  color: #ffc1b9;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .settings-page .canvas-header {
+    min-height: 52px;
+  }
+
+  .settings-content {
+    padding: 25px 12px 40px;
+  }
+
+  .settings-task {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .settings-task-time {
+    grid-area: 2 / 1;
+  }
+
+  .settings-view {
+    grid-area: 1 / 2;
+  }
+}

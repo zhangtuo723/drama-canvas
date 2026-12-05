@@ -4,6 +4,7 @@ import path from "node:path";
 import { readFileSync, existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { Store } from "./store.js";
+import { isSceneType, nodeTypes } from "./node-types.js";
 import { serveShared } from "./server.js";
 import { canonicalProject } from "./runtime.js";
 import {
@@ -278,7 +279,7 @@ cli
   .command("inspect")
   .option("--node <id>", "只查询某节点、输入和真实文件路径")
   .option("--summary", "只查询统计")
-  .option("--type <type>", "image/video/audio/director")
+  .option("--type <type>", "image/video/audio/director/pose")
   .option("--limit <number>", "节点数量")
   .option("--offset <number>", "偏移")
   .action(async (o) => out(await state(o)));
@@ -329,9 +330,9 @@ node.command("get <id>").action(async (id) => out(await state({ node: id })));
 node
   .command("add")
   .option("--id <id>", "默认自动生成")
-  .option("--type <type>", "image/video/audio/director；可从文件识别")
+  .option("--type <type>", "image/video/audio/director/pose；可从文件识别")
   .option("--file <path>", "导入并添加图片、视频或音频")
-  .option("--scene <file>", "导演节点的初始场景 JSON；- 表示标准输入")
+  .option("--scene <file>", "导演或姿态节点的初始文档 JSON；- 表示标准输入")
   .option("--asset <id>")
   .option("--title <text>")
   .option("--x <number>")
@@ -346,18 +347,18 @@ node
     if (s.nodes.some((n) => n.id === id) && !o.replace)
       throw fail("节点已存在，请使用 update 或明确 --replace", "NODE_EXISTS");
     if (o.file && o.asset) throw fail("--file 与 --asset 不能同时使用");
-    const director = o.type === "director" || (o.scene && !o.type);
-    if (director && (o.asset || o.file))
-      throw fail("导演台节点不能绑定媒体文件");
-    if (o.scene && !director) throw fail("--scene 只能用于导演台节点");
+    const sceneType = o.type || (o.scene ? "director" : undefined);
+    if (isSceneType(sceneType) && (o.asset || o.file))
+      throw fail("导演和姿态节点不能绑定媒体文件");
+    if (o.scene && !isSceneType(sceneType))
+      throw fail("--scene 只能用于导演或姿态控制节点");
     const a = o.file
       ? await api("/api/import", { path: path.resolve(o.file) })
       : s.assets.find((a) => a.id === o.asset);
     if (o.asset && !a) throw fail("素材不存在", "ASSET_NOT_FOUND");
-    const type =
-      o.type || (director ? "director" : a?.mime.split("/")[0] || "image");
-    if (!["image", "video", "audio", "director"].includes(type))
-      throw fail("type应为image、video、audio或director");
+    const type = sceneType || a?.mime.split("/")[0] || "image";
+    if (!nodeTypes.includes(type))
+      throw fail("type应为image、video、audio、director或pose");
     id ||= type + "-" + randomUUID().slice(0, 8);
     const width = o.width === undefined ? 320 : number(o.width, "width"),
       height =
@@ -388,6 +389,7 @@ node
             video: "视频",
             audio: "音频",
             director: "3D 预演台",
+            pose: "姿态控制",
           }[type],
         ...(a ? { assetId: a.id } : {}),
       },
@@ -430,7 +432,7 @@ node
         }
     }
     if (o.file) {
-      if (n.type === "director") throw fail("导演台节点不能绑定媒体文件");
+      if (isSceneType(n.type)) throw fail("导演和姿态节点不能绑定媒体文件");
       const a = await api("/api/import", { path: path.resolve(o.file) });
       if (n.data.status === "running")
         ops.push({

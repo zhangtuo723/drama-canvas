@@ -79,10 +79,31 @@ function exportInfo(store, req) {
   };
 }
 
+function poseExportInfo(req) {
+  if (req.get("content-type")?.split(";")[0] !== "image/png")
+    throw invalid("姿态只支持 PNG 输出", 415);
+  const { revision, mode } = req.query;
+  if (
+    typeof revision !== "string" ||
+    !/^[1-9]\d*$/.test(revision) ||
+    !Number.isSafeInteger(Number(revision))
+  )
+    throw invalid("需要有效的姿态修订号");
+  if (mode !== "mannequin" && mode !== "skeleton")
+    throw invalid("姿态输出模式无效");
+  return {
+    sourceId: req.params.id,
+    sceneRevision: Number(revision),
+    mode,
+    name: mode === "skeleton" ? "姿态骨架.png" : "姿态人物.png",
+  };
+}
+
 function createUploadedNode(store, asset, { name, requestId, output }) {
   const type = asset.mime.split("/")[0];
   const state = store.get();
-  const source = output && store.node(state, output.sourceId);
+  const source =
+    output && state.nodes.find((node) => node.id === output.sourceId);
   const origin = source
     ? {
         x: source.position.x + (source.style?.width || 320) + 100,
@@ -101,16 +122,26 @@ function createUploadedNode(store, asset, { name, requestId, output }) {
   };
   const operations = [];
   if (output) {
-    data.title += type === "image" ? " · 构图" : " · 预演";
-    data.directorOutput = {
-      sourceId: source.id,
+    const provenance = {
+      sourceId: output.sourceId,
       sceneRevision: output.sceneRevision,
-      shotId: output.shotId,
-      ...(output.frame === undefined ? {} : { frame: output.frame }),
     };
+    if (output.mode) {
+      data.title =
+        (source?.data.title || "姿态控制").slice(0, 480) +
+        (output.mode === "skeleton" ? " · 骨架" : " · 人物");
+      data.poseOutput = { ...provenance, mode: output.mode };
+    } else {
+      data.title += type === "image" ? " · 构图" : " · 预演";
+      data.directorOutput = {
+        ...provenance,
+        shotId: output.shotId,
+        ...(output.frame === undefined ? {} : { frame: output.frame }),
+      };
+    }
     operations.push({
-      op: "director.check",
-      id: source.id,
+      op: output.mode ? "pose.check" : "director.check",
+      id: output.sourceId,
       revision: output.sceneRevision,
     });
   }
@@ -132,8 +163,13 @@ function createUploadedNode(store, asset, { name, requestId, output }) {
   });
   if (output)
     operations.push(
-      { op: "edge.put", edge: { source: source.id, target: id } },
-      { op: "generation.record", id, tool: "3D 预演台", prompt: data.title },
+      { op: "edge.put", edge: { source: output.sourceId, target: id } },
+      {
+        op: "generation.record",
+        id,
+        tool: output.mode ? "姿态控制" : "3D 预演台",
+        prompt: data.title,
+      },
     );
   const saved = store.apply(
     { requestId: "upload:" + requestId, operations },
@@ -143,7 +179,12 @@ function createUploadedNode(store, asset, { name, requestId, output }) {
     node: store.node(saved, id),
     asset,
     revision: saved.revision,
-    ...(output ? { sourceId: output.sourceId, shotId: output.shotId } : {}),
+    ...(output
+      ? {
+          sourceId: output.sourceId,
+          ...(output.mode ? { mode: output.mode } : { shotId: output.shotId }),
+        }
+      : {}),
   };
 }
 
@@ -192,6 +233,10 @@ export function registerCanvasUploads(app, { store, track, emit }) {
   app.post(
     "/api/nodes/:id/director/outputs",
     track((req, res) => upload(req, res, { output: exportInfo(store, req) })),
+  );
+  app.post(
+    "/api/nodes/:id/pose/outputs",
+    track((req, res) => upload(req, res, { output: poseExportInfo(req) })),
   );
   app.post(
     "/api/nodes/:id/media",

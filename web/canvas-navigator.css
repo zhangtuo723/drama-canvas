@@ -124,6 +124,9 @@
 .cn-director {
   --cn-accent: #ffc467;
 }
+.cn-pose {
+  --cn-accent: #9cc7f7;
+}
 .cn-image {
   --cn-accent: #c1b1e3;
 }

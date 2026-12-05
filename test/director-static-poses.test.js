@@ -69,7 +69,7 @@ function observeHand(bone, side) {
 test("all catalogued static poses on the production skeleton in five body profiles", async (t) => {
   const { rig, runtime, scene, rest, placementGroup, apply } = await loadDirectorRig();
   const bone = (name) => rest.get(rig.DIRECTOR_ACTOR_BONES[name]).object;
-  const skin = skinProbes(scene.getObjectByName("Object_6"), bone);
+  const skin = skinProbes(scene.getObjectByProperty("isSkinnedMesh", true), bone);
   for (const { id: poseId, label } of DIRECTOR_ACTOR_POSES) {
     await t.test(label, () => {
       for (const { id: bodyType } of DIRECTOR_BODY_PROFILES) {

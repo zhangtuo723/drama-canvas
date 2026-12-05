@@ -1,11 +1,11 @@
 // Pose control conventions adapted from aigc_line. MIT notice:
-// docs/third-party/aigc-line-LICENSE.txt. The GLB has its own asset license.
+// docs/third-party/aigc-line-LICENSE.txt.
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
 import { Euler, Quaternion } from 'three'
 import { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorRelaxedArms } from './actor-gait'
 
-export const DIRECTOR_ACTOR_RIG_VERSION = 'ue-mannequin-poses-v5'
-export const DIRECTOR_ACTOR_ASSET_URL = '/models/director/ue-mannequin-retopology.glb'
+export const DIRECTOR_ACTOR_RIG_VERSION = 'drama-mannequin-v4'
+export const DIRECTOR_ACTOR_ASSET_URL = '/models/director/drama-mannequin.glb'
 
 export type DirectorRigVector = [number, number, number]
 export type DirectorRigControls = Record<string, number>
@@ -33,20 +33,13 @@ export const DIRECTOR_ACTOR_BONES = {
 
 
 
-// These are offsets from this asset's authored rest pose, not absolute joint
-// angles. In particular its elbows already have approximately 32 degrees flex.
-// Neutral shoulders were fitted against the actual hierarchy to lower the
-// source A-pose without pushing the hands through the thighs.
-const NEUTRAL: DirectorRigControls = {
-  'leftShoulder.twist': 88, 'leftShoulder.spread': 2, 'leftShoulder.pitch': 28,
-  'rightShoulder.twist': -88, 'rightShoulder.spread': -2, 'rightShoulder.pitch': 28,
-  'leftElbow.bend': -17, 'rightElbow.bend': -17,
-  'leftFingers.curl': 10, 'rightFingers.curl': 10,
-}
+// The mannequin is bound in a relaxed, upright stance. Presets are offsets
+// relative to that stance, including the stand-to-locomotion blends.
+const NEUTRAL: DirectorRigControls = {}
 const SEATED: DirectorRigControls = {
-  'leftHip.pitch': 80, 'rightHip.pitch': 80,
-  'leftKnee.bend': 90, 'rightKnee.bend': 90,
-  'leftFoot.pitch': 10, 'rightFoot.pitch': 10,
+  'leftHip.pitch': 81, 'rightHip.pitch': 81,
+  'leftKnee.bend': 88, 'rightKnee.bend': 88,
+  'leftFoot.pitch': 7, 'rightFoot.pitch': 7,
 }
 type ArmPose = { shoulder: DirectorRigVector; elbow: number; pronation: number; wrist: DirectorRigVector }
 function armControls(side: 'left' | 'right', { shoulder, elbow, pronation, wrist }: ArmPose): DirectorRigControls {
@@ -58,30 +51,28 @@ function armControls(side: 'left' | 'right', { shoulder, elbow, pronation, wrist
   }
 }
 function bothArms(pose: ArmPose) { return { ...armControls('left', pose), ...armControls('right', pose) } }
-// The cloned GLB changes shoulder reach and thigh thickness independently in
-// each profile. Fit the hand to the upper thigh surface with palm down.
+
+// Fit relaxed palms against the skinned thigh surfaces of each seated profile.
 const LAP: Record<DirectorBodyType, ArmPose> = {
-  standard: { shoulder: [55, 29, 13], elbow: 53.8, pronation: 61, wrist: [2, -20, -29] },
-  heavy: { shoulder: [66, 28, -2], elbow: 78.25, pronation: 62, wrist: [2, -22, -22] },
-  slim: { shoulder: [37, 39, 13], elbow: 32.17, pronation: 69, wrist: [7, -7, -38] },
-  short: { shoulder: [44, 41, -3], elbow: 44.83, pronation: 69, wrist: [6, -9, -41] },
-  tall: { shoulder: [57, 25, 16], elbow: 61.84, pronation: 61, wrist: [1, -25, -20] },
+  standard: { shoulder: [34.19, -13.04, 14.27], elbow: 38.41, pronation: 89.92, wrist: [-4.77, -21.49, -0.36] },
+  heavy: { shoulder: [43.19, -3.44, -6.06], elbow: 70.78, pronation: 95.81, wrist: [-0.93, 0, 19.02] },
+  slim: { shoulder: [19.41, 6.95, 10.48], elbow: 41.11, pronation: 105.93, wrist: [-10.4, -31.19, 1.98] },
+  short: { shoulder: [54.04, -3.97, 3.53], elbow: 32.31, pronation: 83.74, wrist: [-1.01, -32.01, 1.42] },
+  tall: { shoulder: [45.76, -13, 5.45], elbow: 62.13, pronation: 80.36, wrist: [-5.31, -8.93, 3.41] },
 }
-// Front hip and knee flex together to keep the sole planted while the opposite
-// knee and the top of its foot meet the floor. Angles fitted on the skinned GLB.
+// Angles fit the front sole, rear knee, and rear foot to one support plane.
 const KNEEL: Record<DirectorBodyType, { frontHip: number; rearKnee: number }> = {
-  standard: { frontHip: 99.9, rearKnee: 85.65 }, heavy: { frontHip: 111.46, rearKnee: 84.15 },
-  slim: { frontHip: 87.34, rearKnee: 87.13 }, short: { frontHip: 100.35, rearKnee: 85.34 },
-  tall: { frontHip: 97.52, rearKnee: 85.20 },
+  standard: { frontHip: 93.079, rearKnee: 87.472 }, heavy: { frontHip: 103.738, rearKnee: 86.192 },
+  slim: { frontHip: 81.605, rearKnee: 88.743 }, short: { frontHip: 93.688, rearKnee: 87.839 },
+  tall: { frontHip: 90.728, rearKnee: 86.890 },
 }
 const READING: DirectorRigControls = {
   'head.pitch': 24,
-  ...bothArms({ shoulder: [45, 18, 16], elbow: 66, pronation: -52, wrist: [-32, 20, -2] }),
+  ...bothArms({ shoulder: [26.18, -16.75, 18.83], elbow: 70.23, pronation: -104.97, wrist: [-0.45, -1.38, -18.5] }),
   'leftFingers.curl': 6, 'rightFingers.curl': 6,
 }
 const TALKING: DirectorRigControls = {
-  'leftShoulder.twist': 3, 'leftShoulder.spread': 26, 'leftShoulder.pitch': 13,
-  'leftElbow.bend': 57, 'leftHand.roll': -12, 'leftHand.pitch': -8,
+  ...armControls('left', { shoulder: [15.24, -25.51, 18.59], elbow: 79.28, pronation: -37.03, wrist: [-0.74, -8.21, -8.4] }),
   'leftFingers.curl': 3, 'head.yaw': -8,
 }
 
@@ -94,52 +85,44 @@ export const DIRECTOR_ACTOR_POSE_CONTROLS: Record<DirectorPoseId, DirectorRigCon
   'sit-talk': { ...SEATED, ...armControls('right', LAP.standard), ...TALKING },
   'sit-read': { ...SEATED, ...READING, 'head.pitch': 26 },
   'arms-crossed': {
-    'leftShoulder.twist': 58, 'leftShoulder.spread': -16, 'leftShoulder.pitch': 50,
-    'rightShoulder.twist': -58, 'rightShoulder.spread': 16, 'rightShoulder.pitch': 63,
-    'leftElbow.bend': 58, 'rightElbow.bend': 78,
-    'leftHand.twist': -51, 'leftHand.roll': 6, 'leftHand.pitch': 20,
-    'rightHand.twist': 53, 'rightHand.roll': 2, 'rightHand.pitch': 13,
+    ...armControls('left', { shoulder: [60.05, -4.86, 33.83], elbow: 73.05, pronation: -8.56, wrist: [1.8, 27.29, 21.26] }),
+    ...armControls('right', { shoulder: [54.5, -12.61, 46.59], elbow: 78.87, pronation: -25.39, wrist: [1, 19.9, 38.46] }),
     'leftFingers.curl': 20, 'rightFingers.curl': 20,
   },
   point: {
-    'rightShoulder.twist': -20, 'rightShoulder.spread': -12, 'rightShoulder.pitch': 83,
-    'rightElbow.bend': -15, 'rightHand.pitch': -6,
+    ...armControls('right', { shoulder: [0.97, 14.67, 72.75], elbow: 12.05, pronation: 5.53, wrist: [-0.79, -9.88, 5.98] }),
     'rightFingers.curl': 52, 'rightIndex.curl': -8,
   },
   kneel: {
     'body.pitch': -6, 'head.pitch': 6,
     'leftHip.pitch': KNEEL.standard.frontHip, 'leftKnee.bend': KNEEL.standard.frontHip - 8, 'leftFoot.pitch': -2,
     'rightHip.pitch': 0, 'rightKnee.bend': KNEEL.standard.rearKnee, 'rightFoot.pitch': -34,
-    'leftShoulder.twist': 64, 'leftShoulder.spread': 6, 'leftShoulder.pitch': 30,
-    'leftElbow.bend': -3,
+    ...armControls('left', { shoulder: [18, -9, 14], elbow: 24, pronation: 22, wrist: [0, -6, 4] }),
   },
   'hands-on-hips': {
-    ...bothArms({ shoulder: [85, 0, -17], elbow: 76, pronation: -36, wrist: [-33, -8, -31] }),
+    ...bothArms({ shoulder: [36.81, 12.07, -26.8], elbow: 82.45, pronation: -7.1, wrist: [-2.77, -32.3, 37.8] }),
     'leftFingers.curl': 4, 'rightFingers.curl': 4,
   },
   wave: {
-    ...armControls('right', { shoulder: [-24, 20, 43], elbow: 88, pronation: 39, wrist: [-1, -23, -10] }),
+    ...armControls('right', { shoulder: [-39.8, -7.27, 40.32], elbow: 115.4, pronation: 54.83, wrist: [-0.93, -14.88, 5.43] }),
     'rightFingers.curl': -3,
   },
   'hands-up': {
-    'leftShoulder.twist': -61, 'leftShoulder.spread': 3, 'leftShoulder.pitch': 106,
-    'rightShoulder.twist': 61, 'rightShoulder.spread': -3, 'rightShoulder.pitch': 106,
-    'leftElbow.bend': 20, 'rightElbow.bend': 20,
+    ...bothArms({ shoulder: [-159.4, -15.32, 153.93], elbow: 57.47, pronation: -55.37, wrist: [-4.24, -50.41, 14.43] }),
     'leftFingers.curl': -3, 'rightFingers.curl': -3,
   },
   crouch: {
     'body.pitch': -22, 'torso.pitch': -12, 'head.pitch': -21,
-    'leftHip.pitch': 92, 'rightHip.pitch': 92,
+    'leftHip.pitch': 90, 'rightHip.pitch': 90,
     'leftKnee.bend': 112, 'rightKnee.bend': 112,
-    'leftFoot.pitch': 42, 'rightFoot.pitch': 42,
-    ...bothArms({ shoulder: [27, 38, 47], elbow: 18, pronation: 28, wrist: [7, 11, -31] }),
+    'leftFoot.pitch': 44, 'rightFoot.pitch': 44,
+    ...bothArms({ shoulder: [7.18, -10.87, 51.63], elbow: 105.23, pronation: 86.82, wrist: [2.93, 37.08, 22.58] }),
   },
   lean: { 'body.pitch': -10, 'torso.pitch': -8, 'head.pitch': -20,
     'leftHip.pitch': 16, 'rightHip.pitch': 16, 'leftKnee.bend': 10, 'rightKnee.bend': 10,
     'leftFoot.pitch': 4, 'rightFoot.pitch': 4 },
   'look-back': { 'torso.yaw': 27, 'neck.yaw': 12, 'head.yaw': 57 },
 }
-
 /** Multipliers in the GLB bone's LOCAL axes: X runs along each limb. */
 export function directorActorBoneScales(bodyType: DirectorBodyType): Record<string, DirectorRigVector> {
   const b = DIRECTOR_ACTOR_BONES
@@ -213,10 +196,8 @@ export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard',
       controls[channel] = (controls[channel] ?? 0) * (1 - weight) + (NEUTRAL[channel] ?? 0) * weight
     }
     for (const [channel, value] of Object.entries(gait.bodyControls)) controls[channel] = (controls[channel] ?? 0) + value * weight
-    // The asset already has flexed interphalangeal joints. A small additional
-    // curl gives a relaxed hand; a large offset closes the tips into the thigh.
-    controls['leftFingers.curl'] = (controls['leftFingers.curl'] ?? 10) * (1 - weight) + 8 * weight
-    controls['rightFingers.curl'] = (controls['rightFingers.curl'] ?? 10) * (1 - weight) + 8 * weight
+    controls['leftFingers.curl'] = (controls['leftFingers.curl'] ?? 0) * (1 - weight) + 8 * weight
+    controls['rightFingers.curl'] = (controls['rightFingers.curl'] ?? 0) * (1 - weight) + 8 * weight
   }
   const b = DIRECTOR_ACTOR_BONES
   const spine = (prefix: string): DirectorRigVector => [rad(controls[`${prefix}.yaw`]), rad(controls[`${prefix}.roll`]), -rad(controls[`${prefix}.pitch`])]

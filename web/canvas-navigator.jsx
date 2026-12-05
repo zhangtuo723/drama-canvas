@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   Layers,
   PanelRightClose,
+  PersonStanding,
   Search,
   X,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import "./canvas-navigator.css";
 
 const groups = [
   { type: "director", label: "3D 预演台", icon: Clapperboard },
+  { type: "pose", label: "姿态控制", icon: PersonStanding },
   { type: "image", label: "图片", icon: ImageIcon },
   { type: "video", label: "视频", icon: Film },
   { type: "audio", label: "音频", icon: AudioLines },

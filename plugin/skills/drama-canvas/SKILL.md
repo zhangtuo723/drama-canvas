@@ -1,17 +1,17 @@
 ---
 name: drama-canvas
-description: Manage a local Drama Canvas of images, video, audio, 3D director scenes and their dependencies through its CLI. Use to add, arrange, inspect, or recover media on an existing or requested canvas and record results from separate generation tools.
+description: Manage a local Drama Canvas of images, video, audio, 3D director scenes, pose references and their dependencies. Use the CLI to add, arrange, inspect or recover canvas nodes and record results from separate generation tools.
 ---
 
 # Drama Canvas
 
 Use `drama-canvas`, or `node /absolute/repository/src/cli.js` in a source checkout. Pass `--project /absolute/project/path` before the subcommand. Keep the project, generated originals and prompt files in the user's working directory. Plugin installation does not install the CLI or its Node.js 22.12+ dependencies.
 
-The browser is a media canvas with image, video, audio and 3D director nodes connected by input-to-result arrows. Do not create text/group nodes or “下一步” sequence labels. Use separate available tools for generation: this CLI never calls a model or executes a dependency graph.
+The browser is a media canvas with image, video, audio, 3D director and pose nodes connected by input-to-result arrows. Do not create text/group nodes or “下一步” sequence labels. Run model generation in the appropriate tool, then record its output on the canvas.
 
 ## Ensure the CLI is available
 
-Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and the in-place walk and revised path gait require 0.4.4+. Refreshing the Codex plugin and upgrading the CLI are separate operations.
+Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, the revised gait requires 0.4.4+, and pose nodes and the active-task settings page require 0.5.0+. Refreshing the Codex plugin and upgrading the CLI are separate operations.
 
 If the executable is missing or too old for the requested feature, check `npm view drama-canvas version`. When the registry offers a sufficient version, install the package in a writable user directory:
 
@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-If the registry version is too old (for example, 0.3.0 for a director task), use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.4.5.tgz`, or install from the project's GitHub main branch:
+If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.5.0.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
@@ -140,7 +140,15 @@ In the viewer, **构图生成图片节点** captures the current frame as PNG an
 
 Each export imports the asset and connects a new image or video node to its director. Use `node.id` from the CLI response for downstream inputs and `filePath` for the absolute exported file path. The output node records the source scene revision, shot and, for PNG, frame in `node.data.directorOutput`. Subsequent scene edits mark the previous outputs stale.
 
+## Create a pose reference
+
+Use `drama-canvas --project /work/project node add --id pose-a --type pose` to create a pose node. Use `--scene pose.json` to supply an initial document with `version: 1`, a `rotations` object keyed by joint ID, and optional `view` settings. `inspect --type pose` lists existing pose nodes.
+
+Open **编辑姿态** in the browser to edit individual joints. Select **人物** or **骨架** and click **生成图片节点** to export a 1280 × 720 PNG linked to the pose node. The result stores its source in `node.data.poseOutput`. Editing the saved pose or camera marks previous outputs stale.
+
 ## Record actual generation
+
+The canvas **设置** page lists active generation records across open projects on the shared service. **查看画布** opens the canvas at the task node.
 
 `node inputs <resultID> [inputIDs...]` replaces all incoming dependencies; omit input IDs to clear them. `edge add --from <input> --to <result>` appends a dependency. Duplicate pairs are deduplicated; self-dependencies, cycles and missing endpoints fail.
 
