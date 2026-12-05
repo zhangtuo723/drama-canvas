@@ -1,0 +1,560 @@
+{
+  "version": 2,
+  "fps": 24,
+  "name": "石廊 · 五秒运镜练习",
+  "backgroundColor": "#536b7e",
+  "groundColor": "#697274",
+  "showGround": true,
+  "showGrid": false,
+  "elements": [
+    {
+      "id": "lead",
+      "kind": "actor",
+      "name": "演员白模",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "color": "#e9e5dc",
+      "visible": true,
+      "locked": false,
+      "poseId": "stand",
+      "actorModelId": "director-rig-v1",
+      "bodyType": "standard",
+      "heightM": 1.78
+    },
+    {
+      "id": "rear-wall",
+      "kind": "wall",
+      "name": "石廊后墙",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -7.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 20,
+          "y": 3.5,
+          "z": 0.24
+        }
+      },
+      "color": "#667d88",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "left-pillar",
+      "kind": "box",
+      "name": "左石柱",
+      "transform": {
+        "position": {
+          "x": -3.25,
+          "y": 0,
+          "z": -3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.54,
+          "y": 3.55,
+          "z": 0.56
+        }
+      },
+      "color": "#acaaa1",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "right-pillar",
+      "kind": "box",
+      "name": "右石柱",
+      "transform": {
+        "position": {
+          "x": 3.25,
+          "y": 0,
+          "z": -3.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.54,
+          "y": 3.55,
+          "z": 0.56
+        }
+      },
+      "color": "#acaaa1",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "left-jamb",
+      "kind": "box",
+      "name": "左侧门墩",
+      "transform": {
+        "position": {
+          "x": -0.96,
+          "y": 0,
+          "z": -5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.42,
+          "y": 2.65,
+          "z": 0.5
+        }
+      },
+      "color": "#a8a9a3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "right-jamb",
+      "kind": "box",
+      "name": "右侧门墩",
+      "transform": {
+        "position": {
+          "x": 0.96,
+          "y": 0,
+          "z": -5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.42,
+          "y": 2.65,
+          "z": 0.5
+        }
+      },
+      "color": "#a8a9a3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "lintel",
+      "kind": "box",
+      "name": "门洞横梁",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 2.65,
+          "z": -5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 2.35,
+          "y": 0.44,
+          "z": 0.55
+        }
+      },
+      "color": "#a8a9a3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "terrace",
+      "kind": "platform",
+      "name": "后方石阶",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -4.8
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 12.5,
+          "y": 0.2,
+          "z": 2.3
+        }
+      },
+      "color": "#898b84",
+      "visible": true,
+      "locked": false
+    }
+  ],
+  "shots": [
+    {
+      "id": "hero-orbit",
+      "name": "低机位英雄环绕",
+      "durationSec": 5,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": -3.0744,
+        "y": 0.52,
+        "z": 1.775
+      },
+      "target": {
+        "x": 0,
+        "y": 0.91,
+        "z": 0
+      },
+      "fov": 46,
+      "rollDeg": 0,
+      "cameraMove": "orbit",
+      "cameraKeyframes": [
+        {
+          "id": "hero-orbit-1",
+          "frame": 0,
+          "position": {
+            "x": -3.0744,
+            "y": 0.52,
+            "z": 1.775
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-2",
+          "frame": 18,
+          "position": {
+            "x": -2.6812,
+            "y": 0.53,
+            "z": 2.2498
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-3",
+          "frame": 38,
+          "position": {
+            "x": -1.6056,
+            "y": 0.56,
+            "z": 3.0197
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-4",
+          "frame": 60,
+          "position": {
+            "x": 0,
+            "y": 0.61,
+            "z": 3.34
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-5",
+          "frame": 82,
+          "position": {
+            "x": 1.5305,
+            "y": 0.67,
+            "z": 2.8784
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-6",
+          "frame": 103,
+          "position": {
+            "x": 2.4075,
+            "y": 0.73,
+            "z": 2.0928
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        },
+        {
+          "id": "hero-orbit-7",
+          "frame": 119,
+          "position": {
+            "x": 2.7001,
+            "y": 0.76,
+            "z": 1.6224
+          },
+          "target": {
+            "x": 0,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 46,
+          "interpolation": "linear"
+        }
+      ],
+      "actorTracks": [],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false,
+      "notes": "以白模为圆心，镜头从画面左前方滑到右前方，低机位略升、轻微收紧，人物原地站立。"
+    },
+    {
+      "id": "slow-push",
+      "name": "正面缓推",
+      "durationSec": 5,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": 0,
+        "y": 1.4,
+        "z": 4.6
+      },
+      "target": {
+        "x": 0,
+        "y": 0.94,
+        "z": 0
+      },
+      "fov": 43,
+      "rollDeg": 0,
+      "cameraMove": "push",
+      "cameraKeyframes": [
+        {
+          "id": "slow-push-1",
+          "frame": 0,
+          "position": {
+            "x": 0,
+            "y": 1.4,
+            "z": 4.6
+          },
+          "target": {
+            "x": 0,
+            "y": 0.94,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        },
+        {
+          "id": "slow-push-2",
+          "frame": 20,
+          "position": {
+            "x": 0,
+            "y": 1.38,
+            "z": 4.42
+          },
+          "target": {
+            "x": 0,
+            "y": 0.98,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        },
+        {
+          "id": "slow-push-3",
+          "frame": 95,
+          "position": {
+            "x": 0,
+            "y": 1.28,
+            "z": 2.5
+          },
+          "target": {
+            "x": 0,
+            "y": 1.16,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        },
+        {
+          "id": "slow-push-4",
+          "frame": 119,
+          "position": {
+            "x": 0,
+            "y": 1.26,
+            "z": 2.32
+          },
+          "target": {
+            "x": 0,
+            "y": 1.18,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        }
+      ],
+      "actorTracks": [],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false,
+      "notes": "正面沿同一轴线缓慢靠近，焦距固定，从全身收到中景。"
+    },
+    {
+      "id": "side-track",
+      "name": "横向跟拍",
+      "durationSec": 5,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": -1.52,
+        "y": 1.2,
+        "z": 3.35
+      },
+      "target": {
+        "x": -2.05,
+        "y": 0.91,
+        "z": 0
+      },
+      "fov": 43,
+      "rollDeg": 0,
+      "cameraMove": "follow",
+      "cameraKeyframes": [
+        {
+          "id": "side-track-1",
+          "frame": 0,
+          "position": {
+            "x": -1.52,
+            "y": 1.2,
+            "z": 3.35
+          },
+          "target": {
+            "x": -2.05,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        },
+        {
+          "id": "side-track-2",
+          "frame": 119,
+          "position": {
+            "x": 2.58,
+            "y": 1.2,
+            "z": 3.35
+          },
+          "target": {
+            "x": 2.05,
+            "y": 0.91,
+            "z": 0
+          },
+          "fov": 43,
+          "interpolation": "linear"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "lead-crosses",
+          "elementId": "lead",
+          "startFrame": 0,
+          "endFrame": 119,
+          "points": [
+            {
+              "x": -2.05,
+              "y": 0,
+              "z": 0
+            },
+            {
+              "x": 2.05,
+              "y": 0,
+              "z": 0
+            }
+          ],
+          "interpolation": "linear",
+          "orientToPath": true,
+          "motion": "walk"
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false,
+      "notes": "人物向右匀速行走，摄影机平行横移，让石柱和后墙产生视差。"
+    }
+  ],
+  "activeShotId": "hero-orbit",
+  "updatedAt": 1796458798044
+}

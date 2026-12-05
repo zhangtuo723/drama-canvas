@@ -6,7 +6,7 @@ Drama Canvas 是一款给短剧创作用的本地画布。你可以把角色参�
 
 上图是短剧《我不需要这份福气》的实际工程，共 24 个节点、53 条连线。沿线从左往右看，可以追到每个分镜用过哪些人物和场景参考，以及哪些片段汇入了成片。
 
-[安装并打开画布](#安装并打开画布) · [操作素材节点](#操作素材节点) · [编辑人物姿态](#编辑人物姿态) · [看姿态迁移示例](#姿态迁移示例) · [在导演台排一段戏](#在导演台排一段戏) · [看运镜示例](#高级示例末班站台) · [让 Agent 导出图片和视频](#让-agent-导出图片和视频) · [CLI 命令参考](#cli-命令参考)
+[安装并打开画布](#安装并打开画布) · [操作素材节点](#操作素材节点) · [编辑人物姿态](#编辑人物姿态) · [看姿态迁移示例](#姿态迁移示例) · [在导演台排一段戏](#在导演台排一段戏) · [看五秒运镜示例](#五秒运镜示例) · [让 Agent 导出图片和视频](#让-agent-导出图片和视频) · [CLI 命令参考](#cli-命令参考)
 
 ## 安装并打开画布
 
@@ -76,6 +76,23 @@ drama-canvas --project ./我的画布 start
 **把结果放回画布。** 停在要保留的一帧，点 **构图生成图片节点** 导出该帧 PNG。点 **预演生成视频节点** 导出当前镜头的 WebM。点 **保存并返回** 后，图片、视频都在独立节点中，并与来源导演台相连。再次修改场景时，之前的输出会标为 **输入已变化**。
 
 ![导演台导出的构图图片和预演视频通过连线回到画布，展开右侧导航可以定位这些节点](docs/images/node-workspace.webp)
+
+### 五秒运镜示例
+
+同一个石廊布景、一位演员、三个约 5 秒的一镜到底。左列是导演台导出的白模预演，右列是以对应的**整段白模视频**作为运镜和动作参考，由 MiniMax H3（Pika H3 Flex Ref2VA 6 步）生成的古装成片。点击预览图打开对应的原始视频。
+
+| 镜头 | 导演台白模预演（WebM） | MiniMax H3 成片（MP4） |
+| --- | --- | --- |
+| **低机位英雄环绕** · 迈克尔·贝式弧线，从左前方掠过正面，落到右前方 | [![白模站定，摄影机以低机位绕向另一侧](docs/media/camera-moves/hero-orbit-previs.gif)](docs/media/camera-moves/hero-orbit-previs.webm) | [![石廊里，低机位镜头环绕古装旅人](docs/media/camera-moves/hero-orbit-h3.gif)](docs/media/camera-moves/hero-orbit-h3.mp4) |
+| **正面缓推** · 沿同一轴线前移，从全身收至中景 | [![镜头从白模全身缓慢推近](docs/media/camera-moves/slow-push-previs.gif)](docs/media/camera-moves/slow-push-previs.webm) | [![镜头沿正面缓慢推近古装旅人](docs/media/camera-moves/slow-push-h3.gif)](docs/media/camera-moves/slow-push-h3.mp4) |
+| **横向跟拍** · 人物向右行走，摄影机同速平移 | [![白模向右走，镜头平行跟拍](docs/media/camera-moves/side-track-previs.gif)](docs/media/camera-moves/side-track-previs.webm) | [![古装旅人向右穿过石廊，摄影机同步横移](docs/media/camera-moves/side-track-h3.gif)](docs/media/camera-moves/side-track-h3.mp4) |
+
+三个镜头都在同一个[可编辑导演台场景](docs/examples/short-camera-moves.json)里。在仓库根目录把场景载入画布并导出英雄环绕。把第二条命令里的 `hero-orbit` 换成 `slow-push` 或 `side-track`，即可导出另外两个镜头。
+
+```bash
+drama-canvas --project ./五秒运镜 node add --type director --id stone-gallery --title "石廊 · 五秒运镜练习" --scene ./docs/examples/short-camera-moves.json
+drama-canvas --project ./五秒运镜 director export stone-gallery --format webm --shot hero-orbit
+```
 
 ### 高级示例：末班站台
 
