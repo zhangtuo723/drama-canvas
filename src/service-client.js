@@ -216,12 +216,12 @@ export async function openProject(dir, { port = 4317, migrate = false } = {}) {
   };
 }
 
-export async function listProjects() {
+export async function listProjects({ overview = false } = {}) {
   const server = await serverHealth();
   if (!server) return { ok: true, running: false, projects: [] };
   const data = await request(
     readEndpoint(runtimeFiles().endpoint),
-    "/api/projects",
+    overview ? "/api/projects?overview=1" : "/api/projects",
   );
   return { ok: true, running: true, pid: server.pid, url: server.url, ...data };
 }

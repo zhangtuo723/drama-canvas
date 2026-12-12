@@ -58,7 +58,7 @@ test("CLI imports audio, infers types, filters, serves ranges and updates existi
       "generated",
     );
     assert.equal(placeholder.node.data.title, "音频");
-    await run(
+    const started = await run(
       "generation",
       "start",
       "generated",
@@ -71,6 +71,8 @@ test("CLI imports audio, infers types, filters, serves ranges and updates existi
       "generation",
       "complete",
       "generated",
+      "--generation-id",
+      started.node.data.generation.id,
       "--file",
       fixture("tone.mp3"),
     );

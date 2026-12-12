@@ -91,6 +91,19 @@ test("deleted selection is all-or-nothing; details use current generation metada
   rejects(() => registry.get(), "SELECTION_EMPTY");
 });
 
+test("an oversized selection invalidates the previous target and blocks late arrivals", () => {
+  const { registry, update } = fixture();
+  update({});
+  rejects(
+    () => update({ sequence: 3, selectedIds: Array(1001).fill("b") }),
+    "INVALID_ARGUMENT",
+  );
+  rejects(() => registry.get(), "SELECTION_STALE");
+  rejects(() => update({ sequence: 2 }), "SELECTION_OUT_OF_ORDER");
+  update({ sequence: 4, selectedIds: ["b"] });
+  assert.deepEqual(registry.get().selectedIds, ["b"]);
+});
+
 test("invalid selection input is rejected without changing the registry", () => {
   const { registry, update } = fixture();
   for (const overrides of [

@@ -10,11 +10,11 @@ import { applyDirectorActorRig, captureDirectorActorRestPose, resolveDirectorAct
 
 /** Each actor gets its own bones/materials; geometry/textures remain GLTF cached. */
 export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand', heightM = 1.72, motionPhase,
-  motionSpeedMps, motionStrideM, motionWeight, motion, rows = 1, columns = 1, spacing = 1.25
+  motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion, rows = 1, columns = 1, spacing = 1.25
 }: DirectorActorRigOptions & { rows?: number; columns?: number; spacing?: number }) {
   const description = useMemo(() => describeDirectorActor({ color, bodyType, poseId, heightM, motionPhase,
-    motionSpeedMps, motionStrideM, motionWeight, motion }),
-  [bodyType, color, heightM, motionPhase, poseId, motionSpeedMps, motionStrideM, motionWeight, motion])
+    motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion }),
+  [bodyType, color, heightM, motionPhase, poseId, motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion])
   if (rows === 1 && columns === 1) return <ActorInstance description={description} />
   return <group>
     {Array.from({ length: rows * columns }, (_, index) => (

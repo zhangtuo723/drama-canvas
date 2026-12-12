@@ -338,6 +338,27 @@ button:disabled {
 .flow-desk .react-flow__pane {
   cursor: default;
 }
+.select-tool .react-flow__edge:is(:hover, .selected) .react-flow__edge-path {
+  stroke: var(--canvas-amber) !important;
+  stroke-width: 2.6 !important;
+}
+.select-tool .react-flow__edgeupdater {
+  cursor: crosshair;
+}
+.work-bar .unlink-action {
+  color: #ffc994;
+}
+.work-bar h2 {
+  flex-shrink: 0;
+}
+@media (max-width: 550px) {
+  .work-bar:has(.unlink-action) h2 {
+    display: none;
+  }
+  .viewer .project-crumb {
+    display: none;
+  }
+}
 .pan-tool .react-flow__pane,
 .pan-tool .react-flow__node {
   cursor: grab;

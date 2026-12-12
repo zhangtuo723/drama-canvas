@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 import { request } from "./service-client.js";
 import { directorMaxFrame } from "./director-default.js";
 
-function browserPath(explicit) {
+export function browserPath(explicit) {
   const candidates = explicit
     ? [path.resolve(explicit)]
     : [
@@ -41,6 +41,13 @@ function browserPath(explicit) {
       { code: "BROWSER_NOT_FOUND" },
     );
   return executablePath;
+}
+
+// Keep the full vertical camera field of view for portrait shots.
+export function directorRenderViewport(aspectRatio) {
+  return aspectRatio === "9:16"
+    ? { width: 720, height: 1280 }
+    : { width: 1280, height: 720 };
 }
 
 export async function renderDirector({
@@ -83,7 +90,7 @@ export async function renderDirector({
   });
   try {
     const page = await instance.newPage({
-      viewport: { width: 1280, height: 720 },
+      viewport: directorRenderViewport(shot.aspectRatio),
       deviceScaleFactor: 1,
     });
     await page.addInitScript(

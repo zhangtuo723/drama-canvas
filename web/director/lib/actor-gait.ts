@@ -2,32 +2,38 @@ import { Euler, Matrix3, Matrix4, Object3D, Quaternion, Vector3 } from 'three'
 import calibration from './actor-gait-calibration.json'
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
 
-export const DIRECTOR_GAIT_VERSION = 'distance-contact-gait-v5'
+export const DIRECTOR_GAIT_VERSION = 'distance-contact-gait-v6'
 export const DIRECTOR_GAIT_DEFINITION = {
   version: DIRECTOR_GAIT_VERSION,
   phaseUnit: 'complete-left-right-cycle',
-  phaseRule: 'cumulative-local-path-distance-meters / strideM',
+  phaseRule: 'cumulative-local-path-distance-meters / strideM + stance-lead-on-tracks',
   referenceHeightM: calibration.referenceHeightM,
   calibrationAssetSha256: calibration.assetSha256,
   bodyLegFactors: calibration.bodyLegFactors,
-  walk: { stanceFraction: 0.60, liftHeightRatio: 0.045, baseStrideHeightRatio: 0.60, nominalSpeedMps: 1.05,
+  walk: { stanceFraction: 0.60, strikeShare: .5, liftHeightRatio: 0.045, baseStrideHeightRatio: 0.60, nominalSpeedMps: 1.05,
     strideExponent: .55, minStrideRatio: .35, maxStrideRatio: 1.32, heelStrikeDeg: 13, toeOffDeg: 28,
     nominalTrunkLeanDeg: 3.5, maxTrunkLeanDeg: 6, trunkOscillationDeg: .4 },
-  run: { stanceFraction: 0.36, liftHeightRatio: 0.12, baseStrideHeightRatio: 1.05, nominalSpeedMps: 2.7,
+  run: { stanceFraction: 0.36, strikeShare: .41, liftHeightRatio: 0.12, baseStrideHeightRatio: 1.05, nominalSpeedMps: 2.7,
     strideExponent: .72, minStrideRatio: .45, maxStrideRatio: 1.50, heelStrikeDeg: 8, toeOffDeg: 37,
     nominalTrunkLeanDeg: 10, maxTrunkLeanDeg: 14, trunkOscillationDeg: 1 },
   solver: 'calibrated-two-bone-parent-space-pole-and-scaled-calf-reach',
-  contactRule: 'stance-foot-local-Z-decreases-by-strideM-per-cycle; swing-returns-with-C1-endpoint-velocity',
+  contactRule: 'path-anchored-footprint-and-heading; smooth-swing-between-contacts',
   interpolation: 'cubic-Hermite-stance-to-swing; smooth-contact; quaternion-slerp-base-pose',
   footOrientation: 'heel-strike-flat-support-toe-off; calibrated-sagittal-roll-and-contact-pivot',
   handOrientation: 'anatomical-thumb-forward-palm-inward; forearm-axial-roll; wrist-follows-forearm',
-  armMotion: 'contralateral-sagittal-upper-arm-arc; reachable-phase-dependent-elbow-flex',
-  rootMotion: 'path-only-XZ; support-leg-reach-aware-pelvis-height-in-meters',
-  startStop: 'caller-supplied-motionWeight; absolute-phase-remains-seek-safe',
+  armMotion: 'contralateral-speed-dependent-arm-arc; delayed-elbow-and-wrist; inward-forward-swing',
+  rootMotion: 'support-leg-weight-transfer; ballistic-run-flight',
+  startStop: 'whole-steps-with-stationary-endpoint-footprints',
   blendGrounding: 'resolved-blended-leg-support-hull; calibrated-base-pose-ground-offset',
 } as const
 
 type Motion = 'walk' | 'run'
+/** Foot position in actor-local metres, yaw in radians and swing progress. */
+export interface DirectorFootprint {
+  x: number; z: number; yaw: number
+  swing: number; first: boolean; last: boolean; rest: number
+}
+export type DirectorFootprints = readonly [DirectorFootprint, DirectorFootprint]
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 const finite = (n: number | undefined, fallback: number) => Number.isFinite(n) ? n! : fallback
 export function resolveDirectorGaitMetrics({ bodyType = 'standard', heightM = 1.72, speedMps, motion = 'walk' }: {
@@ -89,7 +95,8 @@ function getChains(bodyType: DirectorBodyType) {
       const foot = bones[2]
       const neutral = chain.solePoints.map(point => point.clone().applyMatrix4(foot.matrixWorld))
       const floor = Math.min(...neutral.map(point => point.y))
-      const bottom = neutral.map((point, index) => ({ point, index })).filter(({ point }) => point.y < floor + .018)
+      // Anchor the roll on the outsole, excluding the upturned shoe tips.
+      const bottom = neutral.map((point, index) => ({ point, index })).filter(({ point }) => point.y < floor + .005)
       const heel = bottom.reduce((a, b) => a.point.z < b.point.z ? a : b).index
       const toe = bottom.reduce((a, b) => a.point.z > b.point.z ? a : b).index
       const up = new Vector3(0, 1, 0).applyMatrix3(new Matrix3().setFromMatrix4(foot.matrixWorld).transpose()).divide(foot.scale).normalize()
@@ -153,7 +160,7 @@ function frameRotation(up: Vector3, forward: Vector3) {
   return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, right.clone().cross(up)))
 }
 
-function solveLeg(chain: Chain, target: Vector3, pole: Vector3, pitch: number) {
+function solveLeg(chain: Chain, target: Vector3, pole: Vector3, pitch: number, yaw: number) {
   const [upper, lower, end] = chain.bones
   chain.bones.forEach((bone, index) => bone.quaternion.copy(chain.neutral[index]))
   const inverse = tmp.inverse.copy(chain.parent.matrixWorld).invert()
@@ -185,9 +192,10 @@ function solveLeg(chain: Chain, target: Vector3, pole: Vector3, pitch: number) {
   aim(chain, 1, target)
   // A normal and a tangent use different transforms under nonuniform scale.
   // Constrain both; correcting only the normal lets the planted shoe twist.
-  const normal = new Vector3(0, Math.cos(pitch), Math.sin(pitch))
+  const normal = new Vector3(0, Math.cos(pitch), Math.sin(pitch)).applyAxisAngle(verticalAxis, yaw)
     .applyMatrix3(new Matrix3().setFromMatrix4(lower.matrixWorld).transpose()).normalize()
-  const forward = new Vector3(0, -Math.sin(pitch), Math.cos(pitch)).transformDirection(tmp.inverse.copy(lower.matrixWorld).invert())
+  const forward = new Vector3(0, -Math.sin(pitch), Math.cos(pitch)).applyAxisAngle(verticalAxis, yaw)
+    .transformDirection(tmp.inverse.copy(lower.matrixWorld).invert())
   end.quaternion.copy(frameRotation(normal, forward).multiply(chain.sole!.frameInverse))
   chain.parent.updateMatrixWorld(true)
   return boneAdjustments(chain)
@@ -253,7 +261,7 @@ export function resolveDirectorGaitBlendRoot({ bodyType, heightM, basePoseId, we
   const offsets = calibration.profiles[bodyType].poseGroundOffsetsM
   const placementDeltaM = (offsets[basePoseId] - offsets.stand) * (1 - weight)
   const y = (-soleY - placementDeltaM) * heightM / calibration.referenceHeightM + weight * flightHeightM
-  return [0, Math.abs(y) < 1e-6 ? 0 : y, 0] as [number, number, number]
+  return [fallbackRootOffsetM[0] * weight, Math.abs(y) < 1e-6 ? 0 : y, 0] as [number, number, number]
 }
 
 /** Maximum supported pelvis height from the actual parent-space reach ellipsoid.
@@ -274,27 +282,31 @@ function supportPelvisHeight(chain: Chain, target: Vector3, kneeFlex: number) {
 
 /** Explicit contact/swing channels: a planted foot moves backward at root speed. */
 const smoothstep = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t) }
-function footAt(phase: number, strideM: number, stance: number, liftM: number, motion: Motion) {
+const verticalAxis = new Vector3(0, 1, 0)
+function footAt(phase: number, strideM: number, stance: number, liftM: number, motion: Motion, step?: DirectorFootprint) {
   const p = ((phase % 1) + 1) % 1
-  const { heelStrikeDeg, toeOffDeg } = DIRECTOR_GAIT_DEFINITION[motion]
+  const { heelStrikeDeg, toeOffDeg, strikeShare } = DIRECTOR_GAIT_DEFINITION[motion]
+  const lead = strideM * stance * strikeShare
   if (p <= stance) {
     const t = p / stance
-    return { z: strideM * (stance / 2 - p), y: 0, contact: 1, pivot: smoothstep((t - .24) / .38),
+    return { z: lead - strideM * p, y: 0, contact: 1, pivot: smoothstep((t - .24) / .38),
       pitch: (-heelStrikeDeg * (1 - smoothstep(t / .24)) + toeOffDeg * smoothstep((t - .62) / .38)) * Math.PI / 180,
       load: Math.sin(Math.PI * t) ** 2 }
   }
-  const u = (p - stance) / (1 - stance), u2 = u * u, u3 = u2 * u
-  const first = -strideM * stance / 2, last = -first, tangent = -strideM * (1 - stance)
-  return { z: (2 * u3 - 3 * u2 + 1) * first + (u3 - 2 * u2 + u) * tangent
-      + (-2 * u3 + 3 * u2) * last + (u3 - u2) * tangent,
-    y: liftM * Math.sin(Math.PI * u) ** 2, contact: 0, pivot: 1 - smoothstep((u - .22) / .5),
-    pitch: (toeOffDeg * (1 - smoothstep(u / .62)) - heelStrikeDeg * smoothstep((u - .63) / .37)) * Math.PI / 180,
+  const u = step?.swing ?? (p - stance) / (1 - stance)
+  const edge = step?.first || step?.last
+  // Fold the heel up early in recovery, then open the shin for landing.
+  const lift = Math.sin(Math.PI * u) ** 2 * (motion === 'run' && !edge ? 1.12 + .38 * Math.sin(2 * Math.PI * u) : 1)
+  return { z: lead + strideM * (smoothstep(u) - p),
+    y: liftM * lift * (edge ? .55 : 1), contact: edge && (u === 0 || u === 1) ? 1 : 0, pivot: 1 - smoothstep((u - .22) / .5),
+    pitch: ((step?.first ? 0 : toeOffDeg * (1 - smoothstep(u / .62))) - (step?.last ? 0 : heelStrikeDeg * smoothstep((u - .63) / .37))) * Math.PI / 180,
     load: 0 }
 }
 
 export function sampleDirectorGait({ bodyType = 'standard', heightM = 1.72, motionPhase = 0, motionSpeedMps,
-  motionStrideM, motion = 'walk' }: {
+  motionStrideM, motion = 'walk', motionSteps, supportWeight = 1 }: {
   bodyType?: DirectorBodyType; heightM?: number; motionPhase?: number; motionSpeedMps?: number; motionStrideM?: number; motion?: Motion
+  motionSteps?: DirectorFootprints; supportWeight?: number
 }) {
   const metrics = resolveDirectorGaitMetrics({ bodyType, heightM, speedMps: motionSpeedMps, motion })
   const strideM = Math.max(.01, finite(motionStrideM, metrics.strideM))
@@ -317,47 +329,99 @@ export function sampleDirectorGait({ bodyType = 'standard', heightM = 1.72, moti
   // The upper-spine pivot has a shorter lever to the shoulders than the hips.
   // Share the lean across both, and counter-rotate the head for a steady gaze.
   // The heavy profile's nonuniform trunk scale attenuates the head rotation.
+  // Arm drive keeps increasing after the leg reach limit caps stride length.
+  // The chest follows the hip turn slightly late, with the head compensating
+  // for the combined parent rotations so the face still points down the path.
+  const running = motion === 'run'
+  const effort = clamp(metrics.speedRatio, .25, 1.7)
+  const pelvisYaw = -3.2 * wave * strideRatio
+  const chestYaw = (running ? 1.1 + 2.2 * effort : 2.4 * strideRatio) * Math.cos(phase * Math.PI * 2 - .10)
+  const chestRoll = (running ? .38 : .22) * effort * sway
   const bodyControls: Record<string, number> = {
-    'body.yaw': -3.2 * wave * strideRatio, 'body.roll': .8 * sway * strideRatio, 'body.pitch': pitch * .65,
-    'torso.yaw': 5.2 * wave * strideRatio, 'torso.roll': -.6 * sway * strideRatio, 'torso.pitch': pitch * .70,
-    'head.yaw': -1.4 * wave * strideRatio, 'head.roll': -.15 * sway * strideRatio, 'head.pitch': pitch * (bodyType === 'heavy' ? 1.45 : 1.10),
+    'body.yaw': pelvisYaw, 'body.roll': .8 * sway * strideRatio, 'body.pitch': pitch * .65,
+    'torso.yaw': chestYaw - pelvisYaw, 'torso.roll': chestRoll - .8 * sway * strideRatio, 'torso.pitch': pitch * .70,
+    'head.yaw': -.82 * chestYaw, 'head.roll': -.8 * chestRoll, 'head.pitch': pitch * (bodyType === 'heavy' ? 1.45 : 1.10),
   }
   const radians = (prefix: string): [number, number, number] => [bodyControls[`${prefix}.yaw`] ?? 0,
     bodyControls[`${prefix}.roll`] ?? 0, -(bodyControls[`${prefix}.pitch`] ?? 0)].map(value => value * Math.PI / 180) as [number, number, number]
-  const pelvisDelta = pivotRotation(calibration.profiles[bodyType].pivots.pelvis, radians('body'))
+  const bodyRotation = radians('body')
+  const pelvisDelta = pivotRotation(calibration.profiles[bodyType].pivots.pelvis, bodyRotation.map(value => value * supportWeight) as [number, number, number])
   const torsoDelta = pelvisDelta.clone().multiply(pivotRotation(calibration.profiles[bodyType].pivots.torso, radians('torso')))
   for (const [name, chain] of Object.entries(profile)) {
     chain.parent.matrix.copy(name.endsWith('Arm') ? torsoDelta : pelvisDelta).multiply(chain.baseParentMatrix)
     chain.parent.updateMatrixWorld(true)
   }
-  const footChannels = [0, .5].map(offset => footAt(phase + offset, strideReferenceM, metrics.stanceFraction, metrics.liftHeightM / scale, motion))
+  const stance = metrics.stanceFraction
+  const footChannels = [0, .5].map((offset, i) => footAt(phase + offset, strideReferenceM, stance, metrics.liftHeightM / scale, motion, motionSteps?.[i]))
+  // Transfer the body's weight over the support leg. Subtract the exact same
+  // displacement from both foot targets so the path and planted soles stay put.
+  const pelvisX = Math.cos((phase - stance / 2) * 2 * Math.PI) * (running ? .012 : .026) * legFactor * supportWeight
   const steps = ['left', 'right'].map((side, index) => {
     const leg = profile[`${side}Leg`], foot = footChannels[index], sole = leg.sole!
+    const step = motionSteps?.[index], yaw = step?.yaw ?? 0
     const ankle = leg.positions[2]
     const pivot = leg.solePoints[sole.heel].clone().lerp(leg.solePoints[sole.toe], foot.pivot)
     const anchor = sole.neutral[sole.heel].clone().lerp(sole.neutral[sole.toe], foot.pivot)
     const pivotOffset = anchor.clone().sub(ankle)
-    anchor.z += foot.z + leg.positions[0].z - ankle.z
+    const moving = 1 - (step?.rest ?? 0)
+    anchor.x -= ankle.x * (running ? .41 : .25) * moving
+    anchor.z += (leg.positions[0].z - ankle.z) * moving
+    anchor.applyAxisAngle(verticalAxis, yaw)
+    anchor.x += (step ? step.x / scale : 0) - pelvisX
+    anchor.z += step ? step.z / scale : foot.z
     // Rotate about a stationary heel/forefoot during stance. Estimate the ankle
     // directly from the neutral support hull before the scaled-chain correction.
     const cs = Math.cos(foot.pitch), sn = Math.sin(foot.pitch)
     const bottom = Math.min(...sole.neutral.map(point => cs * (point.y - ankle.y) - sn * (point.z - ankle.z)))
-    const target = new Vector3(anchor.x - pivotOffset.x, foot.y - bottom, anchor.z - sn * pivotOffset.y - cs * pivotOffset.z)
-    return { pivot, anchor, target }
+    const target = new Vector3(-pivotOffset.x, foot.y - bottom, -sn * pivotOffset.y - cs * pivotOffset.z)
+      .applyAxisAngle(verticalAxis, yaw)
+    target.x += anchor.x
+    target.z += anchor.z
+    const flex = (running ? 14 : 12 + 8 * foot.load) * supportWeight
+    const reach = supportPelvisHeight(leg, target, flex * Math.PI / 180) - .004 * legFactor * supportWeight
+    return { pivot, anchor, target, yaw, reach }
   })
-  const supportHeights = ['left', 'right'].map((side, index) => supportPelvisHeight(profile[`${side}Leg`], steps[index].target,
-    ((motion === 'run' ? 20 : 12) + (motion === 'run' ? 24 : 8) * footChannels[index].load) * Math.PI / 180))
-  // Smooth minimum avoids a sharp vertical handover at double support.
-  const blend = Math.max(.008 - Math.abs(supportHeights[0] - supportHeights[1]), 0) / .008
-  const pelvisY = Math.min(...supportHeights) - blend * blend * .002 - .004 * legFactor
+  // Compress under load and follow a gravity arc between toe-off and the
+  // opposite heel strike. A recovering leg must flex, never pull the hips down.
+  const halfPhase = phase % .5
+  // A narrow pelvis scales the leg's fore-aft reach as well as the torso.
+  // Account for it before landing so contact does not snap the knees straight.
+  const basis = profile.leftLeg.baseParentMatrix
+  const reachRatio = Math.max(1, tmp.a.setFromMatrixColumn(basis, 0).length() / tmp.b.setFromMatrixColumn(basis, 1).length())
+  const supportSpan = strideReferenceM * stance / legFactor
+  let pelvisY: number
+  if (running) {
+    const flightSec = (.5 - stance) * strideM / Math.max(.01, finite(motionSpeedMps, gait.nominalSpeedMps))
+    const air = clamp((halfPhase - stance) / (.5 - stance), 0, 1)
+    const flight = Math.min(.12, flightSec) ** 2 * 4.905 * air * (1 - air) / scale
+    const compression = Math.sin(Math.PI * Math.min(1, halfPhase / stance))
+    const depth = .022 + (.038 + .066 * (reachRatio ** 2 - 1)) * (supportSpan / .65) ** 2
+    pelvisY = (flight - (depth + .036 * compression) * legFactor) * supportWeight
+  } else {
+    // Walk over the planted leg, easing down *before* the next heel strike.
+    // Estimate the vertical loss of reach at half the stance span.
+    const drop = Math.max(0, (supportSpan * reachRatio / 2) ** 2 / 1.6 - .012)
+    pelvisY = -(.018 + drop * Math.cos(2 * Math.PI * (halfPhase + .01)) ** 2) * legFactor * supportWeight
+  }
+  for (const [index, step] of steps.entries()) {
+    if (!footChannels[index].contact) continue
+    const reach = step.reach
+    const blend = Math.max(.008 - Math.abs(pelvisY - reach), 0) / .008
+    pelvisY = Math.min(pelvisY, reach) - blend * blend * .002 * supportWeight
+  }
   const targets: Record<string, { positionM: number[]; soleHeightM: number; targetWeight: 1; contact: number }> = {}
-  const adjustments: ReturnType<typeof solve> = []
+  const adjustments: ReturnType<typeof solveLeg> = []
   for (const [index, [side, phaseOffset, sign]] of ([['left', 0, 1], ['right', .5, -1]] as const).entries()) {
     const leg = profile[`${side}Leg`], arm = profile[`${side}Arm`]
     const foot = footChannels[index]
-    const { pivot, anchor, target } = steps[index]; target.y -= pelvisY
-    const pole = new Vector3(sign * .08, 0, 1)
-    let legAdjustments = solveLeg(leg, target, pole, foot.pitch)
+    const { pivot, anchor, target, yaw, reach } = steps[index]
+    if (!foot.contact && reach < pelvisY) {
+      foot.y += pelvisY - reach
+      target.y += pelvisY - reach
+    }
+    target.y -= pelvisY
+    const pole = new Vector3(sign * .08, 0, 1).applyAxisAngle(verticalAxis, clamp(yaw * .5, -.65, .65))
+    let legAdjustments = solveLeg(leg, target, pole, foot.pitch, yaw)
     for (let iteration = 0; iteration < 12; iteration += 1) {
       let soleY = Infinity
       for (const point of leg.solePoints) soleY = Math.min(soleY, tmp.a.copy(point).applyMatrix4(leg.bones[2].matrixWorld).y)
@@ -365,32 +429,48 @@ export function sampleDirectorGait({ bodyType = 'standard', heightM = 1.72, moti
       const correction = tmp.b.set(anchor.x - landed.x, foot.y - soleY - pelvisY, anchor.z - landed.z)
       if (correction.lengthSq() < 1e-9) break
       target.addScaledVector(correction, .60)
-      legAdjustments = solveLeg(leg, target, pole, foot.pitch)
+      legAdjustments = solveLeg(leg, target, pole, foot.pitch, yaw)
     }
     adjustments.push(...legAdjustments)
-    targets[side] = { positionM: [target.x * scale, (target.y + pelvisY) * scale, target.z * scale],
+    targets[side] = { positionM: [(target.x + pelvisX) * scale, (target.y + pelvisY) * scale, target.z * scale],
       soleHeightM: foot.y * scale, targetWeight: 1, contact: foot.contact }
     arm.bones.forEach((bone, joint) => bone.quaternion.copy(arm.neutral[joint]))
     arm.parent.updateMatrixWorld(true)
     const shoulder = arm.bones[0].getWorldPosition(new Vector3())
-    const swing = -Math.cos((phase + phaseOffset) * Math.PI * 2)
-    const upperAngle = swing * (motion === 'run' ? 30 : 19) * Math.PI / 180 * strideRatio
-    const elbowAngle = (motion === 'run' ? 70 + 12 * swing : 24 + 6 * swing) * Math.PI / 180
-    const outward = (bodyType === 'heavy' || bodyType === 'short' ? 18 : 14) * Math.PI / 180
-    const upperDirection = new Vector3(sign * Math.sin(outward), -Math.cos(upperAngle) * Math.cos(outward), Math.sin(upperAngle) * Math.cos(outward))
-    const lowerDirection = new Vector3(sign * Math.sin(outward * .35), -Math.cos(upperAngle + elbowAngle) * Math.cos(outward * .35),
-      Math.sin(upperAngle + elbowAngle) * Math.cos(outward * .35))
+    // Delay each joint by a fraction of the same distance-based cycle, so
+    // seeking backwards retains the follow-through without playback history.
+    const cycle = (phase + phaseOffset) * Math.PI * 2
+    const swing = -Math.cos(cycle - .14)
+    const elbowSwing = -Math.cos(cycle - .52)
+    const wristSwing = -Math.cos(cycle - .80)
+    const rad = Math.PI / 180
+    const upperAngle = (running ? (20 + 15 * effort) * swing - 6 : (10 + 8 * effort) * swing - 1.5) * rad
+    const elbowAngle = (running ? 52 + 18 * effort + (8 + 4 * effort) * elbowSwing
+      : 14 + 9 * effort + (4 + 2 * effort) * elbowSwing) * rad
+    // The elbow clears the waist as the arm travels back. The forearm sweeps
+    // in front of the chest only once the hand has passed the hip.
+    const clearance = bodyType === 'heavy' || bodyType === 'short' ? 18 : 14
+    const upperOut = (clearance - (running ? 4 : 2) * swing) * rad
+    // At a slow jog the elbow stays low, so the curled fingers pass the thigh
+    // later, especially on the widest profile.
+    const delay = running ? (bodyType === 'heavy' ? .80 : .40) * Math.max(0, 1 - effort) : 0
+    const forward = smoothstep((.55 + .5 * (swing + elbowSwing) - delay) / 1.55)
+    const lowerOut = (running ? 2 - (17 + 4 * effort) * forward : 6 - (8 + 3 * effort) * forward) * rad
+    const upperDirection = new Vector3(sign * Math.sin(upperOut), -Math.cos(upperAngle) * Math.cos(upperOut), Math.sin(upperAngle) * Math.cos(upperOut))
+    const lowerDirection = new Vector3(sign * Math.sin(lowerOut), -Math.cos(upperAngle + elbowAngle) * Math.cos(lowerOut),
+      Math.sin(upperAngle + elbowAngle) * Math.cos(lowerOut))
     // Author directions, not a low wrist position: this preserves the intended
     // elbow bend rather than saturating IK at full arm extension. Each aim uses
     // the actual scaled parent frame, so all five bodies follow the same arc.
     aim(arm, 0, shoulder.clone().addScaledVector(upperDirection, 10))
     const elbow = arm.bones[1].getWorldPosition(new Vector3())
     aim(arm, 1, elbow.clone().addScaledVector(lowerDirection, 10))
-    orientRelaxedHand(arm, (2 + 2 * swing) * Math.PI / 180)
+    orientRelaxedHand(arm, (2 + (running ? 3 : 2) * wristSwing) * rad)
+    bodyControls[`${side}Fingers.curl`] = running ? 32 + 10 * effort + 2 * wristSwing : 8 + 3 * effort + 1.5 * wristSwing
     adjustments.push(...boneAdjustments(arm))
   }
   return { version: DIRECTOR_GAIT_VERSION, phase, motion, strideM, speedMps: finite(motionSpeedMps, DIRECTOR_GAIT_DEFINITION[motion].nominalSpeedMps),
     stanceFraction: metrics.stanceFraction, feet: targets, bodyControls,
-    rootOffsetM: [0, pelvisY * scale, 0] as [number, number, number], adjustments,
+    rootOffsetM: [pelvisX * scale, pelvisY * scale, 0] as [number, number, number], adjustments,
     solver: DIRECTOR_GAIT_DEFINITION.solver }
 }

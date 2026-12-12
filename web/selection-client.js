@@ -18,7 +18,7 @@ export function createSelectionPublisher({
       const update = {
         sessionId,
         sequence: ++sequence,
-        selectedIds: [...selectedIds],
+        selectedIds: selectedIds.length > 1000 ? [] : [...selectedIds],
         revision,
         closed,
       };
@@ -29,7 +29,7 @@ export function createSelectionPublisher({
         ({ token } = await request("/api/session"));
         cachedToken = token;
       }
-      return request("/api/selection", {
+      const result = await request("/api/selection", {
         method: "POST",
         keepalive,
         headers: {
@@ -38,6 +38,9 @@ export function createSelectionPublisher({
         },
         body: JSON.stringify(update),
       });
+      if (!closed && selectedIds.length > 1000)
+        throw new Error("一次最多同步 1000 个节点，请缩小选区");
+      return result;
     },
   };
 }

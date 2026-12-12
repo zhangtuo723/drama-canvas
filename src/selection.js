@@ -1,4 +1,4 @@
-import { queryState } from "./queries.js";
+import { createNodeQuery } from "./queries.js";
 import { projectId } from "./runtime.js";
 
 const fail = (message, code, status = 409) =>
@@ -36,7 +36,6 @@ export class SelectionRegistry {
       !Number.isSafeInteger(sequence) ||
       sequence < 0 ||
       !Array.isArray(selectedIds) ||
-      selectedIds.length > 1000 ||
       !selectedIds.every(
         (id) => typeof id === "string" && id.length > 0 && id.length <= 1000,
       ) ||
@@ -47,6 +46,17 @@ export class SelectionRegistry {
     const previous = this.sessions.get(sessionId);
     if (previous && sequence <= previous.sequence)
       throw fail("忽略较早的选择更新", "SELECTION_OUT_OF_ORDER");
+    if (selectedIds.length > 1000) {
+      if (previous) {
+        this.sessions.set(sessionId, {
+          ...previous,
+          sequence,
+          selectedIds: [],
+          invalidCode: "SELECTION_STALE",
+        });
+      }
+      throw fail("一次最多同步 1000 个节点", "INVALID_ARGUMENT", 400);
+    }
     // Bound memory without evicting an active tab. Keep expired entries briefly
     // so references can explain expiry instead of silently selecting another tab.
     for (const [id, session] of this.sessions)
@@ -137,8 +147,8 @@ export class SelectionRegistry {
       ...this.summary(session),
       observedRevision: session.revision,
       revision: state.revision,
-      nodes: session.selectedIds.map((node) =>
-        queryState(state, assets, this.store.dir, { node }),
+      nodes: session.selectedIds.map(
+        createNodeQuery(state, assets, this.store.dir),
       ),
     };
   }

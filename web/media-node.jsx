@@ -13,6 +13,7 @@ import {
   Box,
   Clapperboard,
   Expand,
+  History,
   Image as ImageIcon,
   LoaderCircle,
   PersonStanding,
@@ -188,7 +189,7 @@ function useNodeFileUpload(target, attachFile) {
   };
 }
 
-function MediaNode({ id, type, data, width, height }) {
+function MediaNode({ id, type, data, width, height, isConnectable }) {
   const { deleteElements } = useReactFlow();
   const openEditor = useContext(SceneEditorContext);
   const actions = useContext(MediaNodeActionsContext);
@@ -240,7 +241,8 @@ function MediaNode({ id, type, data, width, height }) {
         className="media-node-port"
         type="target"
         position={Position.Left}
-        isConnectable={false}
+        isConnectable={isConnectable}
+        title="输入参考素材"
       />
       <header className="media-node-heading" title={details}>
         <span className="media-node-kind" role="img" aria-label={label}>
@@ -250,6 +252,20 @@ function MediaNode({ id, type, data, width, height }) {
           <strong>{title}</strong>
           {metadata && <small>{metadata}</small>}
         </div>
+        {canAttach && actions?.showVersions && (
+          <button
+            className="media-node-action nodrag nopan"
+            type="button"
+            title="素材版本"
+            aria-label={`素材版本 ${title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              actions.showVersions(id);
+            }}
+          >
+            <History size={14} />
+          </button>
+        )}
         {canPreview && (
           <button
             className="media-node-action media-node-visible nodrag nopan"
@@ -441,7 +457,8 @@ function MediaNode({ id, type, data, width, height }) {
         className="media-node-port"
         type="source"
         position={Position.Right}
-        isConnectable={false}
+        isConnectable={isConnectable}
+        title="拖到另一个节点的输入端建立依赖"
       />
     </article>
   );

@@ -62,6 +62,11 @@ test("CLI automatically opens multiple projects in one daemon and scopes close/r
   assert.equal((await run("a", "node", "get", "photo")).node.data.title, "A");
   assert.equal((await run("b", "node", "get", "photo")).node.data.title, "B");
   assert.equal((await run("a", "projects")).projects.length, 2);
+  const taskOverview = await run("a", "projects", "--tasks");
+  assert.deepEqual(
+    taskOverview.projects.map((project) => project.tasks),
+    [[], []],
+  );
   assert.equal((await run("a", "stop")).stopped, true);
   await assert.rejects(run("a", "status"), errorCode("PROJECT_NOT_OPEN"));
   assert.equal((await run("b", "status")).pid, b.pid);

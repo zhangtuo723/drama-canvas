@@ -21,6 +21,7 @@ jobs:
       - run: npm ci --registry=https://registry.npmjs.org
       - run: npm run build
       - run: npm test
+      - run: npm run test:canvas
       - run: npm pack --dry-run --ignore-scripts
       - name: Install the committed Git package in an isolated prefix
         run: npm install --prefix "$RUNNER_TEMP/drama-git-install" "git+file://$GITHUB_WORKSPACE#${GITHUB_SHA}" --no-audit --no-fund

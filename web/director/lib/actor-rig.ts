@@ -2,7 +2,7 @@
 // docs/third-party/aigc-line-LICENSE.txt.
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
 import { Euler, Quaternion } from 'three'
-import { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorRelaxedArms } from './actor-gait'
+import { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorRelaxedArms, type DirectorFootprints } from './actor-gait'
 
 export const DIRECTOR_ACTOR_RIG_VERSION = 'drama-mannequin-v4'
 export const DIRECTOR_ACTOR_ASSET_URL = '/models/director/drama-mannequin.glb'
@@ -159,6 +159,7 @@ export interface DirectorActorRigOptions {
   motionSpeedMps?: number
   motionStrideM?: number
   motionWeight?: number
+  motionSteps?: DirectorFootprints
   motion?: 'walk' | 'run'
 }
 export interface DirectorActorBoneAdjustment {
@@ -170,11 +171,15 @@ export interface DirectorActorBoneAdjustment {
   scale: DirectorRigVector
 }
 
+const legBones = new Set<string>([
+  DIRECTOR_ACTOR_BONES.leftThigh, DIRECTOR_ACTOR_BONES.leftCalf, DIRECTOR_ACTOR_BONES.leftFoot,
+  DIRECTOR_ACTOR_BONES.rightThigh, DIRECTOR_ACTOR_BONES.rightCalf, DIRECTOR_ACTOR_BONES.rightFoot,
+])
 const rad = (value = 0) => value * Math.PI / 180
 
 /** Shared by the browser renderer and server resource API; no DOM or I/O. */
 export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard', heightM = 1.72, color = '#38a0b3', motionPhase,
-  motionSpeedMps, motionStrideM, motionWeight = 1, motion = 'walk' }: DirectorActorRigOptions = {}) {
+  motionSpeedMps, motionStrideM, motionWeight = 1, motionSteps, motion = 'walk' }: DirectorActorRigOptions = {}) {
   const strideStill = poseId === 'walk' && motionPhase === undefined
   const basePoseId = poseId === 'walk' ? 'stand' : poseId
   const controls: DirectorRigControls = { ...NEUTRAL, ...DIRECTOR_ACTOR_POSE_CONTROLS[basePoseId] }
@@ -187,17 +192,25 @@ export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard',
       controls['rightKnee.bend'] = KNEEL[bodyType].rearKnee
     }
   }
+  // Upright starts and stops use actual endpoint footprints. Fading these
+  // solved legs a second time would slide the shoes across the floor.
+  const planted = !!motionSteps && !Object.keys(controls).some(key => /^(body|leftHip|rightHip|leftKnee|rightKnee)\./.test(key))
+  const weight = strideStill ? 1 : motionPhase !== undefined ? Math.min(1, Math.max(0, motionWeight)) : 0
+  const legWeight = planted && weight > 0 ? 1 : weight
   const gait = strideStill
     ? sampleDirectorGait({ bodyType, heightM, motionPhase: 0, motionSpeedMps: DIRECTOR_GAIT_DEFINITION.walk.nominalSpeedMps, motion: 'walk' })
-    : motionPhase !== undefined ? sampleDirectorGait({ bodyType, heightM, motionPhase, motionSpeedMps, motionStrideM, motion }) : null
-  const weight = strideStill ? 1 : gait ? Math.min(1, Math.max(0, motionWeight)) : 0
+    : motionPhase !== undefined ? sampleDirectorGait({ bodyType, heightM, motionPhase, motionSpeedMps, motionStrideM, motion,
+      motionSteps, supportWeight: planted ? weight : 1 }) : null
   if (gait) {
     for (const channel of Object.keys(controls)) {
       controls[channel] = (controls[channel] ?? 0) * (1 - weight) + (NEUTRAL[channel] ?? 0) * weight
     }
     for (const [channel, value] of Object.entries(gait.bodyControls)) controls[channel] = (controls[channel] ?? 0) + value * weight
-    controls['leftFingers.curl'] = (controls['leftFingers.curl'] ?? 0) * (1 - weight) + 8 * weight
-    controls['rightFingers.curl'] = (controls['rightFingers.curl'] ?? 0) * (1 - weight) + 8 * weight
+    // A pointing pose overrides the shared finger curl until the gesture fades.
+    for (const side of ['left', 'right']) {
+      const index = `${side}Index.curl`
+      if (controls[index] !== undefined) controls[index] += gait.bodyControls[`${side}Fingers.curl`] * weight
+    }
   }
   const b = DIRECTOR_ACTOR_BONES
   const spine = (prefix: string): DirectorRigVector => [rad(controls[`${prefix}.yaw`]), rad(controls[`${prefix}.roll`]), -rad(controls[`${prefix}.pitch`])]
@@ -255,13 +268,13 @@ export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard',
     for (const solved of gait.adjustments) {
       const adjustment = boneAdjustments.find(item => item.bone === solved.bone)!
       const quaternion = (adjustment.quaternion ? new Quaternion().fromArray(adjustment.quaternion) : new Quaternion().setFromEuler(new Euler(...adjustment.rotation, 'XYZ')))
-        .slerp(new Quaternion().fromArray(solved.quaternion), weight)
+        .slerp(new Quaternion().fromArray(solved.quaternion), legBones.has(solved.bone) ? legWeight : weight)
       adjustment.quaternion = quaternion.toArray()
       const euler = new Euler().setFromQuaternion(quaternion, 'XYZ')
       adjustment.rotation = [euler.x, euler.y, euler.z]
     }
   }
-  const motionOffsetM: DirectorRigVector = gait ? resolveDirectorGaitBlendRoot({ bodyType, heightM, basePoseId, weight, controls,
+  const motionOffsetM: DirectorRigVector = gait ? resolveDirectorGaitBlendRoot({ bodyType, heightM, basePoseId, weight: legWeight, controls,
     boneAdjustments, fallbackRootOffsetM: gait.rootOffsetM,
     flightHeightM: Math.min(gait.feet.left.soleHeightM, gait.feet.right.soleHeightM) }) : [0, 0, 0]
   const playingGait = strideStill ? null : gait

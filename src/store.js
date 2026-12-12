@@ -9,6 +9,10 @@ import { serializePoseDocument } from "./pose-scene.js";
 import { isSceneType, nodeTypes } from "./node-types.js";
 
 const idSchema = z.string().min(1).max(120);
+const groupSchema = z.object({
+  id: idSchema.refine((id) => id.trim().length > 0),
+  title: z.string().trim().min(1).max(60),
+});
 const mediaExpectationSchema = z.object({
   type: z.enum(["image", "video", "audio"]),
   assetId: z.string(),
@@ -52,6 +56,7 @@ const nodeSchema = z.object({
   position: positionSchema,
   data: z.object({
     title: z.string().max(500),
+    group: groupSchema.optional(),
     assetId: z.string().min(1).optional(),
     sceneRevision: z.number().int().positive().optional(),
     directorOutput: z
@@ -77,6 +82,7 @@ const nodeSchema = z.object({
 const patchSchema = z
   .object({
     title: nodeSchema.shape.data.shape.title.optional(),
+    group: groupSchema.nullable().optional(),
     assetId: z.string().min(1).nullable().optional(),
     type: nodeSchema.shape.type.optional(),
     position: positionSchema.partial().optional(),
@@ -86,6 +92,9 @@ const patchSchema = z
 const writeSchema = z.object({
   requestId: z.string().min(1).optional(),
   revision: z.number().int().nonnegative().optional(),
+});
+const restoreVersionSchema = writeSchema.required({ revision: true }).extend({
+  historyId: z.number().int().positive(),
 });
 const edgeSchema = z.object({
   id: z.string().min(1).optional(),
@@ -146,6 +155,16 @@ function normalizeEdges(edges) {
       byPair.set(id, { id, source: edge.source, target: edge.target });
   }
   return [...byPair.values()];
+}
+// Keep scene garbage collection independent of the size of past canvas snapshots.
+// A same-batch delete and re-create has no intervening snapshot with a missing ID.
+function historyMetadata(state, deleted = []) {
+  return JSON.stringify({
+    scenes: state.nodes
+      .filter((node) => isSceneType(node.type))
+      .map((node) => node.data.sceneRevision),
+    deleted,
+  });
 }
 // Computed flags never enter persisted snapshots or generation provenance.
 function decorate(state) {
@@ -224,7 +243,8 @@ export class Store {
         created_at TEXT NOT NULL,
         action TEXT NOT NULL,
         revision INTEGER NOT NULL,
-        snapshot TEXT NOT NULL
+        snapshot TEXT NOT NULL,
+        metadata TEXT
       );
       CREATE TABLE IF NOT EXISTS canvas_history_cursor (id INTEGER PRIMARY KEY, history_id INTEGER NOT NULL);
     `);
@@ -235,6 +255,20 @@ export class Store {
           .some((column) => column.name === "fingerprint")
       )
         this.db.exec("ALTER TABLE requests ADD COLUMN fingerprint TEXT");
+      if (
+        !this.db
+          .pragma("table_info(canvas_history)")
+          .some((column) => column.name === "metadata")
+      )
+        this.db.exec("ALTER TABLE canvas_history ADD COLUMN metadata TEXT");
+      // Older snapshots only record operation names, not the deleted node IDs.
+      this.db.exec(`
+        UPDATE canvas_history SET metadata = json_object('scenes', (
+          SELECT json_group_array(node.value ->> '$.data.sceneRevision')
+          FROM json_each(canvas_history.snapshot, '$.nodes') AS node
+          WHERE node.value ->> '$.type' IN ('director', 'pose')
+        )) WHERE metadata IS NULL
+      `);
       this.pruneRequests();
       if (!this.db.prepare("SELECT value FROM state WHERE id=1").get())
         this.db.prepare("INSERT INTO state VALUES (1,?)").run(
@@ -256,13 +290,14 @@ export class Store {
       ) {
         const row = this.db
           .prepare(
-            "INSERT INTO canvas_history(created_at,action,revision,snapshot) VALUES (?,?,?,?)",
+            "INSERT INTO canvas_history(created_at,action,revision,snapshot,metadata) VALUES (?,?,?,?,?)",
           )
           .run(
             new Date().toISOString(),
             "initial",
             s.revision,
             JSON.stringify(s),
+            historyMetadata(s),
           );
         this.db
           .prepare("INSERT INTO canvas_history_cursor VALUES (1,?)")
@@ -423,6 +458,14 @@ export class Store {
       .prepare("UPDATE state SET value=? WHERE id=1")
       .run(JSON.stringify(state));
   }
+  asset(id) {
+    return this.read("asset", () => {
+      const row = this.db
+        .prepare("SELECT value FROM assets WHERE id=?")
+        .get(id);
+      return row && JSON.parse(row.value);
+    });
+  }
   assets() {
     return this.read("assets", () =>
       this.db
@@ -558,20 +601,21 @@ export class Store {
         };
       });
   }
-  remember(state, action) {
+  remember(state, action, deleted) {
     const cursor = this.db
       .prepare("SELECT history_id FROM canvas_history_cursor WHERE id=1")
       .get().history_id;
     this.db.prepare("DELETE FROM canvas_history WHERE id>?").run(cursor);
     const row = this.db
       .prepare(
-        "INSERT INTO canvas_history(created_at,action,revision,snapshot) VALUES (?,?,?,?)",
+        "INSERT INTO canvas_history(created_at,action,revision,snapshot,metadata) VALUES (?,?,?,?,?)",
       )
       .run(
         new Date().toISOString(),
         action,
         state.revision,
         JSON.stringify(state),
+        historyMetadata(state, deleted),
       );
     this.db
       .prepare("UPDATE canvas_history_cursor SET history_id=? WHERE id=1")
@@ -586,10 +630,8 @@ export class Store {
     this.db
       .prepare(
         `DELETE FROM director_scenes WHERE revision NOT IN (
-      SELECT DISTINCT node.value ->> '$.data.sceneRevision'
-      FROM canvas_history, json_each(canvas_history.snapshot, '$.nodes') AS node
-      WHERE node.value ->> '$.type' IN ('director','pose')
-    )`,
+          SELECT ref.value FROM canvas_history, json_each(metadata, '$.scenes') AS ref
+        )`,
       )
       .run();
   }
@@ -631,10 +673,13 @@ export class Store {
         const state = this.raw();
         if (body.revision !== undefined && body.revision !== state.revision)
           throw fail("REVISION_CONFLICT", "画布已更新，请重新读取后重试", 409);
-        const next = mutate(state);
+        const history = {};
+        const next = mutate(state, history);
         this.validate(next);
         next.revision = state.revision + 1;
         this.save(next);
+        if (history.action)
+          this.remember(next, history.action, history.deleted);
         const result = decorate(next);
         if (body.requestId) {
           this.db
@@ -652,7 +697,7 @@ export class Store {
     return this.write(
       input,
       operation ?? { action: "apply", operations: input?.operations },
-      (state) => {
+      (state, history) => {
         const operations = z
           .array(z.record(z.string(), z.unknown()))
           .max(1000)
@@ -694,6 +739,8 @@ export class Store {
             const node = this.node(state, o.id),
               patch = patchSchema.parse(o.patch);
             if (patch.title !== undefined) node.data.title = patch.title;
+            if (patch.group === null) delete node.data.group;
+            else if (patch.group !== undefined) node.data.group = patch.group;
             if (
               patch.assetId !== undefined &&
               node.data.assetId !== patch.assetId
@@ -777,6 +824,8 @@ export class Store {
           } else if (o.op === "node.move") {
             this.node(state, o.id).position = positionSchema.parse(o.position);
           } else if (o.op === "node.delete") {
+            if (state.nodes.some((node) => node.id === o.id))
+              (history.deleted ??= []).push(o.id);
             state.nodes = state.nodes.filter((node) => node.id !== o.id);
             state.edges = state.edges.filter(
               (edge) => edge.source !== o.id && edge.target !== o.id,
@@ -847,16 +896,122 @@ export class Store {
             }
           } else throw fail("UNKNOWN_OPERATION", "未知操作: " + o.op);
         }
-        this.validate(state);
-        // The snapshot's revision is the revision of this write, not the previous state.
-        const snapshot = { ...state, revision: state.revision + 1 };
-        this.remember(
-          snapshot,
-          operations.map((o) => o.op).join(", ") || "apply",
-        );
+        history.action = operations.map((o) => o.op).join(", ") || "apply";
         return state;
       },
     );
+  }
+  // Only the retained undo branch belongs to this node. Group adjacent snapshots
+  // so a move or rename does not change the date of an asset replacement.
+  versionEntries(node) {
+    if (isSceneType(node.type))
+      throw fail("NOT_MEDIA_NODE", "仅媒体节点有素材版本");
+    const rows = this.db.prepare(`
+      SELECT id, created_at, action, metadata, snapshot FROM canvas_history
+      WHERE id <= (SELECT history_id FROM canvas_history_cursor WHERE id=1)
+      ORDER BY id DESC LIMIT 100
+    `);
+    const versions = new Map();
+    let span, restoredFrom;
+    for (const row of rows.iterate()) {
+      // A full canvas restore continues the identity of the restored snapshot.
+      if (restoredFrom) {
+        if (row.id > restoredFrom) continue;
+        if (row.id !== restoredFrom) break;
+        restoredFrom = undefined;
+      }
+      const previous = JSON.parse(row.snapshot).nodes.find(
+        (n) => n.id === node.id,
+      );
+      if (previous?.type !== node.type) break;
+      const { data } = previous;
+      if (data.assetId !== span?.data.assetId) {
+        span = undefined;
+        if (data.assetId && !versions.has(data.assetId)) {
+          span = { data, current: data.assetId === node.data.assetId };
+          versions.set(data.assetId, span);
+        }
+      }
+      if (span) {
+        span.historyId = row.id;
+        span.createdAt = row.created_at;
+        // Starting or failing a new task leaves the preceding file visible.
+        // Recover that file's actual completion, never the unfinished task.
+        if (["running", "failed", "pending"].includes(span.data.status))
+          span.data = data;
+      }
+      const { deleted } = JSON.parse(row.metadata);
+      if (
+        deleted
+          ? deleted.includes(node.id)
+          : row.action.includes("node.delete") &&
+            /node\.(create|put)/.test(row.action)
+      )
+        break;
+      if (row.action.startsWith("restore:"))
+        restoredFrom = Number(row.action.slice(8));
+    }
+    return [...versions.values()];
+  }
+  assetVersions(id) {
+    return this.read("asset_versions", () =>
+      this.db.transaction(() => {
+        const state = this.raw();
+        const versions = this.versionEntries(this.node(state, id))
+          .map(({ data, ...entry }) => ({
+            ...entry,
+            asset: this.asset(data.assetId),
+          }))
+          .filter((entry) => entry.asset);
+        return { nodeId: id, revision: state.revision, versions };
+      })(),
+    );
+  }
+  restoreAssetVersion(id, input) {
+    const body = guarded(() => restoreVersionSchema.parse(input));
+    const operation = {
+      action: "media.restore",
+      id,
+      historyId: body.historyId,
+    };
+    return this.write(body, operation, (state, history) => {
+      const node = this.node(state, id);
+      if (node.data.status === "running")
+        throw fail("GENERATION_ALREADY_RUNNING", "生成中不能切换素材版本", 409);
+      const entry = this.versionEntries(node).find(
+        (item) => item.historyId === body.historyId,
+      );
+      if (!entry)
+        throw fail("VERSION_NOT_FOUND", "该节点的素材版本不存在或已过期", 404);
+      if (entry.current)
+        throw fail("MEDIA_ALREADY_CURRENT", "已在使用这个素材版本", 409);
+      const { assetId, generation, status } = entry.data;
+      node.data.assetId = assetId;
+      node.data.status = "ready";
+      delete node.data.generation;
+      delete node.data.directorOutput;
+      delete node.data.poseOutput;
+      if (
+        generation?.outputAssetId === assetId &&
+        !["failed", "running", "pending"].includes(status)
+      ) {
+        node.data.generation = generation;
+        for (const key of ["directorOutput", "poseOutput"]) {
+          const output = entry.data[key];
+          if (
+            output &&
+            generation.inputs.some(
+              (input) =>
+                input.nodeId === output.sourceId &&
+                input.sceneRevision === output.sceneRevision,
+            )
+          )
+            node.data[key] = output;
+        }
+      }
+      history.action = "media.restore";
+      return state;
+    });
   }
   history({ limit = 20, offset = 0 } = {}) {
     return this.read("history", () =>
@@ -944,22 +1099,22 @@ export class Store {
     const id = guarded(() =>
       z.coerce.number().int().positive().parse(historyId),
     );
-    return this.write(input, { action: "restore", historyId: id }, (state) => {
-      const row = this.db
-        .prepare("SELECT snapshot FROM canvas_history WHERE id=?")
-        .get(id);
-      if (!row) throw fail("HISTORY_NOT_FOUND", "历史版本不存在: " + id, 404);
-      const restored = {
-        ...JSON.parse(row.snapshot),
-        revision: state.revision,
-      };
-      this.validate(restored);
-      this.remember(
-        { ...restored, revision: state.revision + 1 },
-        "restore:" + id,
-      );
-      return restored;
-    });
+    return this.write(
+      input,
+      { action: "restore", historyId: id },
+      (state, history) => {
+        const row = this.db
+          .prepare("SELECT snapshot FROM canvas_history WHERE id=?")
+          .get(id);
+        if (!row) throw fail("HISTORY_NOT_FOUND", "历史版本不存在: " + id, 404);
+        const restored = {
+          ...JSON.parse(row.snapshot),
+          revision: state.revision,
+        };
+        history.action = "restore:" + id;
+        return restored;
+      },
+    );
   }
   close() {
     this.db.close();

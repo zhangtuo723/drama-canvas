@@ -18,6 +18,7 @@ export function projectOverview(state) {
       type,
       title: data.title,
       generationId: generation.id,
+      ...(data.stale ? { stale: true } : {}),
       status:
         data.status ??
         (generation.failedAt
@@ -48,44 +49,49 @@ export function projectOverview(state) {
   };
 }
 
-export function queryState(state, assets, dir, query = {}) {
-  if (query.node) {
-    const nodes = new Map(state.nodes.map((n) => [n.id, n]));
-    const media = new Map(
-      assets.map((a) => [
-        a.id,
-        { ...a, path: path.join(dir, "assets", a.file) },
-      ]),
-    );
-    const node = nodes.get(query.node);
-    if (!node)
-      throw invalid("节点不存在: " + query.node, "NODE_NOT_FOUND", 404);
+// Share the indices for all nodes in a selection. Never cache across revisions.
+export function createNodeQuery(state, assets, dir) {
+  const nodes = new Map(state.nodes.map((n) => [n.id, n]));
+  const media = new Map(
+    assets.map((a) => [a.id, { ...a, path: path.join(dir, "assets", a.file) }]),
+  );
+  const inputs = new Map(),
+    outputs = new Map();
+  for (const { source, target } of state.edges) {
+    if (!inputs.has(target)) inputs.set(target, []);
+    if (!outputs.has(source)) outputs.set(source, []);
+    inputs.get(target).push(source);
+    outputs.get(source).push(target);
+  }
+  return (id) => {
+    const node = nodes.get(id);
+    if (!node) throw invalid("节点不存在: " + id, "NODE_NOT_FOUND", 404);
     return {
       revision: state.revision,
       node,
       asset: media.get(node.data.assetId) || null,
-      inputs: state.edges
-        .filter((e) => e.target === node.id)
-        .map((e) => {
-          const input = nodes.get(e.source);
-          return {
-            nodeId: e.source,
-            title: input?.data.title,
-            type: input?.type,
-            status: input?.data.status,
-            stale: input?.data.stale,
-            asset: media.get(input?.data.assetId) || null,
-          };
-        }),
-      outputs: state.edges
-        .filter((e) => e.source === node.id)
-        .map((e) => e.target),
+      inputs: (inputs.get(id) ?? []).map((source) => {
+        const input = nodes.get(source);
+        return {
+          nodeId: source,
+          title: input?.data.title,
+          type: input?.type,
+          status: input?.data.status,
+          stale: input?.data.stale,
+          asset: media.get(input?.data.assetId) || null,
+        };
+      }),
+      outputs: outputs.get(id) ?? [],
       generationInputs: (node.data.generation?.inputs || []).map((i) => ({
         ...i,
         asset: media.get(i.assetId) || null,
       })),
     };
-  }
+  };
+}
+
+export function queryState(state, assets, dir, query = {}) {
+  if (query.node) return createNodeQuery(state, assets, dir)(query.node);
   if (query.summary)
     return {
       name: state.name,

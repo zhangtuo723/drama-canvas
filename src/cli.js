@@ -164,6 +164,15 @@ function requireNode(s, id) {
   if (!n) throw fail("节点不存在: " + id, "NODE_NOT_FOUND");
   return n;
 }
+function checkGeneration(node, generationId) {
+  if (!generationId)
+    throw fail("请传入 generation start 返回的 --generation-id");
+  if (
+    node.data.status !== "running" ||
+    node.data.generation?.id !== generationId
+  )
+    throw fail("生成任务已变更，不能写入过期任务的结果", "GENERATION_CONFLICT");
+}
 cli.command("init [directory]").action((d) => {
   const s = new Store(d || directory());
   out({ project: s.dir, state: s.get() });
@@ -248,7 +257,10 @@ cli.command("status").action(async () => {
 cli
   .command("projects")
   .description("列出共享服务中已打开的工程")
-  .action(async () => out(await listProjects()));
+  .option("--tasks", "附带每个节点最近一次生成记录的摘要")
+  .action(async (options) =>
+    out(await listProjects({ overview: options.tasks })),
+  );
 const server = cli.command("server").description("管理全部工程共用的后台服务");
 server.command("status").action(async () => {
   const health = await serverHealth();
@@ -327,6 +339,24 @@ selection
   .action(async () => out(await liveSelection("/api/selection/sessions")));
 const node = cli.command("node");
 node.command("get <id>").action(async (id) => out(await state({ node: id })));
+const versionsRoute = (id) =>
+  "/api/nodes/" + encodeURIComponent(id) + "/versions";
+node
+  .command("versions <id>")
+  .description("查看此节点在当前撤销历史内使用过的素材")
+  .action(async (id) => out(await api(versionsRoute(id))));
+node
+  .command("restore-version <id> <historyId>")
+  .description("只切换该节点的素材版本，保留当前分组、位置和依赖")
+  .requiredOption("--revision <number>", "node versions 返回的画布修订号")
+  .action(async (id, historyId, options) => {
+    const restored = await api(versionsRoute(id) + "/restore", {
+      historyId: number(historyId, "historyId"),
+      revision: number(options.revision, "revision"),
+      requestId: randomUUID(),
+    });
+    nodeResult(restored, id);
+  });
 node
   .command("add")
   .option("--id <id>", "默认自动生成")
@@ -403,6 +433,7 @@ node
 node
   .command("update <id>")
   .option("--file <path>")
+  .option("--generation-id <id>", "回填生成中的素材时必须提供原任务 ID")
   .option("--title <text>")
   .option("--x <number>")
   .option("--y <number>")
@@ -413,6 +444,8 @@ node
       n = requireNode(s, id),
       patch = {},
       ops = [];
+    if (o.generationId !== undefined && !o.file)
+      throw fail("--generation-id 必须和 --file 一起使用");
     if (o.title !== undefined) patch.title = o.title;
     if (o.x !== undefined || o.y !== undefined)
       patch.position = {
@@ -433,13 +466,15 @@ node
     }
     if (o.file) {
       if (isSceneType(n.type)) throw fail("导演和姿态节点不能绑定媒体文件");
+      if (n.data.status === "running" || o.generationId !== undefined)
+        checkGeneration(n, o.generationId);
       const a = await api("/api/import", { path: path.resolve(o.file) });
       if (n.data.status === "running")
         ops.push({
           op: "generation.complete",
           id,
           assetId: a.id,
-          generationId: n.data.generation?.id,
+          generationId: o.generationId,
         });
       else {
         patch.assetId = a.id;
@@ -507,10 +542,14 @@ for (const action of ["start", "record"])
 generation
   .command("complete <id>")
   .requiredOption("--file <path>")
-  .option("--generation-id <id>", "start返回的任务ID，防止旧任务覆盖新任务")
+  .requiredOption(
+    "--generation-id <id>",
+    "start返回的任务ID，防止旧任务覆盖新任务",
+  )
   .action(async (id, o) => {
     const s = await api("/api/state");
     const n = requireNode(s, id);
+    checkGeneration(n, o.generationId);
     const a = await api("/api/import", { path: path.resolve(o.file) });
     nodeResult(
       await apply(
@@ -519,7 +558,7 @@ generation
             op: "generation.complete",
             id,
             assetId: a.id,
-            generationId: o.generationId || n.data.generation?.id,
+            generationId: o.generationId,
           },
         ],
         s.revision,
@@ -530,10 +569,11 @@ generation
 generation
   .command("fail <id>")
   .requiredOption("--error <message>")
-  .option("--generation-id <id>", "start返回的任务ID")
+  .requiredOption("--generation-id <id>", "start返回的任务ID")
   .action(async (id, o) => {
     const s = await api("/api/state"),
       n = requireNode(s, id);
+    checkGeneration(n, o.generationId);
     nodeResult(
       await apply(
         [
@@ -541,7 +581,7 @@ generation
             op: "generation.fail",
             id,
             error: o.error,
-            generationId: o.generationId || n.data.generation?.id,
+            generationId: o.generationId,
           },
         ],
         s.revision,

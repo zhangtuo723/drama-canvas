@@ -10,11 +10,13 @@ import {
   Box,
   ChevronRight,
   Folder,
+  LayoutGrid,
   GitFork,
   Layers2,
   PanelRight,
   PersonStanding,
-  Settings,
+  ListChecks,
+  Unlink,
   Upload,
   X,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   applyNodeChanges,
+  applyEdgeChanges,
   Background,
   MarkerType,
   useReactFlow,
@@ -39,7 +42,7 @@ import {
   uploadMedia,
 } from "./canvas-client.js";
 import { createCanvasSync } from "./sync-client.js";
-import { freePosition } from "../src/layout.js";
+import { arrange, freePosition } from "../src/layout.js";
 import { NodeMenu, nodeLabels, mediaAccept } from "./node-menu.jsx";
 import {
   SceneEditorContext,
@@ -47,6 +50,9 @@ import {
   nodeTypes,
 } from "./media-node.jsx";
 import { ImagePreview } from "./media-lightbox.jsx";
+import { MediaVersions } from "./media-versions.jsx";
+import { CanvasGroups } from "./canvas-groups.jsx";
+import { selectGroup } from "./group-model.js";
 import { CanvasNavigator } from "./canvas-navigator.jsx";
 import { CanvasTools, CanvasRulers } from "./canvas-tools.jsx";
 import { CanvasBrand } from "./canvas-brand.jsx";
@@ -126,6 +132,12 @@ function App() {
     name: "画布",
   });
   const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const selectedEdges = useMemo(() => edges.filter((e) => e.selected), [edges]);
+  const [versionsId, setVersionsId] = useState(null);
+  const versionsNode =
+    versionsId &&
+    nodes.find((n) => n.id === versionsId && !sceneEditors[n.type]);
   const editingNode = editing && nodes.find(({ id }) => id === editing.id);
   const [imagePreviewId, setImagePreviewId] = useState(null);
   const previewNode =
@@ -136,7 +148,10 @@ function App() {
         node.type === "image" &&
         node.data.asset?.url,
     );
-  const overlayOpen = Boolean(Editor || previewNode);
+  const overlayOpen = Boolean(Editor || previewNode || versionsNode);
+  useEffect(() => {
+    if (versionsId && !versionsNode) setVersionsId(null);
+  }, [versionsId, versionsNode]);
   const closeImagePreview = useCallback(() => setImagePreviewId(null), []);
   useEffect(() => {
     if (imagePreviewId && !previewNode) setImagePreviewId(null);
@@ -230,6 +245,16 @@ function App() {
     confirmed.current = data;
     revision.current = data.revision;
     setState(data);
+    setEdges((old) => {
+      const selected = new Set(old.filter((e) => e.selected).map((e) => e.id));
+      return data.edges
+        .filter(
+          (e) =>
+            !pendingDeletes.current.has(e.source) &&
+            !pendingDeletes.current.has(e.target),
+        )
+        .map((e) => ({ ...e, selected: selected.has(e.id) }));
+    });
     setNodes((old) => {
       const previousNodes = new Map(old.map((node) => [node.id, node]));
       const assets = new Map(data.assets.map((asset) => [asset.id, asset]));
@@ -309,6 +334,7 @@ function App() {
     () => ({
       attachFile,
       previewImage: setImagePreviewId,
+      showVersions: setVersionsId,
     }),
     [attachFile],
   );
@@ -461,8 +487,26 @@ function App() {
     },
     [refresh, showState],
   );
-  const save = (operations, release) =>
-    queueWrite(() => commitOperations(operations), release);
+  const save = (operations, release) => {
+    const observed = state.revision;
+    queueWrite(
+      () => commitOperations(operations, observed, state.nodes),
+      release,
+    );
+  };
+  const arrangeSelection = () => {
+    const ids = new Set(selectedIds);
+    const selected = state.nodes.filter((n) => ids.has(n.id));
+    const hasLinks = state.edges.some(
+      (e) => ids.has(e.source) && ids.has(e.target),
+    );
+    const operations = arrange(selected, state.edges, {
+      mode: hasLinks ? "dependencies" : "grid",
+      columns: Math.ceil(Math.sqrt(selected.length)),
+    });
+    const observed = state.revision;
+    queueWrite(() => commitOperations(operations, observed, state.nodes));
+  };
   const revealNode = (node) => {
     flow.setCenter(
       node.position.x + node.style.width / 2,
@@ -470,10 +514,20 @@ function App() {
       { zoom: Math.min(flow.getZoom(), 1), duration: 240 },
     );
   };
+  // Navigation and group actions replace the whole selection. Delete also
+  // acts on selected edges, including ones outside the new viewport.
+  const selectOnlyNodes = (select) => {
+    setNodes(select);
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.selected ? { ...edge, selected: false } : edge,
+      ),
+    );
+  };
   const focusNode = (id) => {
     const target = nodes.find((node) => node.id === id);
     if (!target) return;
-    setNodes((current) =>
+    selectOnlyNodes((current) =>
       current.map((node) => ({ ...node, selected: node.id === id })),
     );
     if (window.innerWidth < 960) setNavigatorOpen(false);
@@ -525,8 +579,9 @@ function App() {
   const changeHistory = useCallback(
     (direction) => {
       if (dragging.current.size) return;
+      const observed = revision.current;
       queueWrite(
-        () => commitHistory(direction, revision.current),
+        () => commitHistory(direction, observed),
         undefined,
         direction === "undo" ? "撤销失败：" : "重做失败：",
       );
@@ -592,26 +647,35 @@ function App() {
       },
     );
   };
-  const deleteNodes = (removed) => {
-    const ids = removed.map((n) => n.id);
+  const deleteElements = ({ nodes: removed, edges: links }) => {
+    const ids = new Set(removed.map((n) => n.id));
     ids.forEach((id) => pendingDeletes.current.add(id));
+    // Node removal already unlinks incident dependencies in the same write.
     save(
-      ids.map((id) => ({ op: "node.delete", id })),
+      [
+        ...Array.from(ids, (id) => ({ op: "node.delete", id })),
+        ...links
+          .filter((e) => !ids.has(e.source) && !ids.has(e.target))
+          .map((e) => ({ op: "edge.delete", id: e.id })),
+      ],
       () => ids.forEach((id) => pendingDeletes.current.delete(id)),
     );
   };
-  const edges = useMemo(() => {
-    const visibleIds = new Set(nodes.map((node) => node.id));
-    return state.edges
-      .filter(
-        (edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target),
-      )
-      .map((edge) => ({
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
-      }));
-  }, [nodes, state.edges]);
+  const connect = ({ source, target }, previous) => {
+    if (source === previous?.source && target === previous?.target) return;
+    if (source === target) return setError("节点不能连接自身");
+    if (edges.some((edge) => edge.source === source && edge.target === target))
+      return setError("这两个节点已经建立了相同的依赖");
+    const operations = previous ? [{ op: "edge.delete", id: previous.id }] : [];
+    operations.push({ op: "edge.put", edge: { source, target } });
+    const observed = state.revision;
+    queueWrite(
+      () => commitOperations(operations, observed),
+      undefined,
+      "连线失败：",
+    );
+  };
+  const canConnect = toolMode === "select" && !saving && !overlayOpen;
   return (
     <SceneEditorContext.Provider value={openEditor}>
       <MediaNodeActionsContext.Provider value={mediaActions}>
@@ -636,10 +700,10 @@ function App() {
                     : `/settings?from=${encodeURIComponent(currentProject)}`
                 }
                 aria-disabled={saving ? true : undefined}
-                title={saving ? "保存完成后可打开设置" : "设置"}
+                title={saving ? "保存完成后可打开任务中心" : "任务中心"}
               >
-                <Settings size={15} aria-hidden="true" />
-                设置
+                <ListChecks size={15} aria-hidden="true" />
+                任务中心
               </a>
             )}
             <div className="header-actions">
@@ -673,6 +737,31 @@ function App() {
                 <span className="workspace-context" role="status">
                   {selectionStatus}
                 </span>
+                {selectedIds.length >= 2 && selectedIds.length <= 1000 && (
+                  <button
+                    type="button"
+                    className="nav-toggle arrange-action"
+                    title="只排列选中的节点，有连线按依赖分列，否则排成网格"
+                    disabled={!canConnect}
+                    onClick={arrangeSelection}
+                  >
+                    <LayoutGrid size={14} />
+                    排列选中
+                  </button>
+                )}
+                {selectedEdges.length > 0 && (
+                  <button
+                    type="button"
+                    className="nav-toggle unlink-action"
+                    disabled={!canConnect}
+                    onClick={() =>
+                      deleteElements({ nodes: [], edges: selectedEdges })
+                    }
+                  >
+                    <Unlink size={14} />
+                    断开连线（{selectedEdges.length}）
+                  </button>
+                )}
                 <span className="work-bar-rule" />
                 <button
                   type="button"
@@ -714,18 +803,26 @@ function App() {
                   onNodeDoubleClick={(_, node) => {
                     if (sceneEditors[node.type]) openEditor(node.id, node.type);
                   }}
-                  onNodesDelete={deleteNodes}
+                  onDelete={deleteElements}
                   edges={edges}
+                  onEdgesChange={(changes) =>
+                    setEdges((current) => applyEdgeChanges(changes, current))
+                  }
+                  onConnect={(connection) => connect(connection)}
+                  onReconnect={(oldEdge, connection) =>
+                    connect(connection, oldEdge)
+                  }
+                  connectionLineStyle={{ stroke: "#ffc467", strokeWidth: 2 }}
                   nodeTypes={nodeTypes}
                   nodesDraggable={toolMode === "select"}
                   panOnDrag={toolMode === "pan" ? true : [1, 2]}
                   selectionOnDrag={toolMode === "select"}
-                  nodesConnectable={false}
+                  nodesConnectable={canConnect}
                   elementsSelectable={true}
-                  edgesReconnectable={false}
+                  edgesReconnectable={canConnect}
                   nodesFocusable={true}
                   disableKeyboardA11y={true}
-                  edgesFocusable={false}
+                  edgesFocusable={true}
                   deleteKeyCode={overlayOpen ? null : ["Backspace", "Delete"]}
                   zoomOnDoubleClick={false}
                   minZoom={0.05}
@@ -734,8 +831,8 @@ function App() {
                   fitViewOptions={linkedNode ? undefined : initialFitView}
                   defaultEdgeOptions={{
                     type: "default",
-                    selectable: false,
-                    deletable: false,
+                    selectable: true,
+                    deletable: true,
                     markerEnd: {
                       type: MarkerType.ArrowClosed,
                       color: "#99866b",
@@ -746,6 +843,23 @@ function App() {
                   }}
                 >
                   <Background color="#393a3f" gap={22} size={1.1} />
+                  <CanvasGroups
+                    nodes={nodes}
+                    setNodes={setNodes}
+                    onSelect={(id) =>
+                      selectOnlyNodes((current) => selectGroup(current, id))
+                    }
+                    selectedIds={selectedIds}
+                    onCommit={save}
+                    disabled={
+                      saving > 0 ||
+                      overlayOpen ||
+                      !Number.isSafeInteger(state.revision)
+                    }
+                    mode={toolMode}
+                    dragging={dragging}
+                    onDragStop={finishDrag}
+                  />
                 </ReactFlow>
                 <CanvasRulers />
                 {!nodes.length && Number.isSafeInteger(state.revision) && (
@@ -839,7 +953,9 @@ function App() {
               {edges.length} 条连线
             </span>
             <span className="interaction-hint">
-              {toolMode === "pan" ? "拖动画布平移" : "拖动空白处框选"}
+              {toolMode === "pan"
+                ? "拖动画布平移"
+                : "拖动端口连线 · 框选后可分组"}
               <i />
               空格拖动平移
               <i />
@@ -849,6 +965,22 @@ function App() {
         </main>
         {previewNode && (
           <ImagePreview node={previewNode} onClose={closeImagePreview} />
+        )}
+        {versionsNode && (
+          <MediaVersions
+            key={versionsId}
+            node={versionsNode}
+            revision={state.revision}
+            onClose={() => setVersionsId(null)}
+            onSaved={(result) => {
+              setVersionsId(null);
+              if (result.revision >= revision.current)
+                showState({ ...result, assets: confirmed.current.assets });
+              refresh().catch((e) =>
+                setError("版本已切换，刷新失败：" + e.message),
+              );
+            }}
+          />
         )}
       </MediaNodeActionsContext.Provider>
       {Editor && (

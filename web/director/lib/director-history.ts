@@ -3,7 +3,7 @@ import type { DirectorProject } from './director.types'
 export type DirectorHistory = { past: DirectorProject[]; future: DirectorProject[] }
 export const createDirectorHistory = (): DirectorHistory => ({ past: [], future: [] })
 
-/** Immutable snapshots are shared; timestamps and active-shot navigation are not edits. */
+/** View navigation lives outside the document. An explicit default-shot change is undoable. */
 export function recordDirectorEdit(history: DirectorHistory, before: DirectorProject, after: DirectorProject, limit = 60): DirectorHistory {
   if (before === after) return history
   return { past: [...history.past, before].slice(-limit), future: [] }
@@ -25,7 +25,6 @@ export function moveDirectorHistory(history: DirectorHistory, current: DirectorP
     project: {
       ...target,
       shots,
-      activeShotId: shots.some((shot) => shot.id === current.activeShotId) ? current.activeShotId : target.activeShotId,
       updatedAt: Math.max(Date.now(), current.updatedAt + 1),
     },
   }

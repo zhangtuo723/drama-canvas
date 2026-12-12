@@ -4,7 +4,7 @@
 
 ## 1. 检查环境和已有 CLI
 
-- 运行 `node --version`、`npm --version` 和 `drama-canvas --version`。需要 Node.js 22.12 或更高版本。已有 CLI 达到 `0.5.0` 且能启动时可直接复用。使用 3D 预演时，浏览器需支持 WebGL 2，WebM 导出还需要 WebCodecs。
+- 运行 `node --version`、`npm --version` 和 `drama-canvas --version`。需要 Node.js 22.12 或更高版本。已有 CLI 达到 `0.6.0` 且能启动时可直接复用。使用 3D 预演时，浏览器需支持 WebGL 2，WebM 导出还需要 WebCodecs。
 - 如果 Node.js 缺失或版本不足，按当前系统的授权方式从 [Node.js 官网](https://nodejs.org/en/download) 安装或升级，再继续。如果当前会话只有网页访问能力，请说明需要切到可执行本机命令的会话。
 
 ## 2. 安装 CLI（仅在需要安装或升级时）
@@ -30,6 +30,8 @@ canvas_cli="$canvas_prefix/node_modules/.bin/drama-canvas"
 ```
 
 ## 3. 启动画布并验收
+
+升级后如果旧版共享服务仍在运行，先保存所有工程，再用新版 CLI 执行 `drama-canvas server restart` 并刷新页面。该操作会短暂断开所有已打开的工程，随后恢复连接。旧版写入工程可能丢失分组信息。
 
 使用用户指定的工程目录。用户没有指定时，在当前可写工作区使用 `我的短剧`。命令里的项目路径应替换为实际绝对路径。
 

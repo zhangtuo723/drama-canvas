@@ -27,7 +27,6 @@ import type {
   DirectorVec3,
 } from './lib/director.types'
 import {
-  activateDirectorShot,
   addDirectorElement,
   createDirectorElement,
   createDirectorShot,
@@ -39,6 +38,7 @@ import {
   DIRECTOR_BODY_TYPE_OPTIONS,
   DIRECTOR_POSES,
   directorCropRect,
+  directorDurationTrimWarning,
   directorId,
   type DirectorCameraView,
   directorMaxFrame,
@@ -49,6 +49,7 @@ import {
   removeDirectorCameraKeyframe,
   sampleDirectorActorMotion,
   sampleDirectorConstrainedCamera,
+  setDirectorDefaultShot,
   removeDirectorElement,
   updateDirectorElement,
   upsertDirectorActorTrack,
@@ -65,6 +66,7 @@ import { createDirectorHistory, moveDirectorHistory, recordDirectorEdit } from '
 import './director-utilities.css'
 import './director.css'
 import { boundedExportWait, encodeDirectorWebM } from './director-video-export'
+import { createDirectorFrameOutput, renderDirectorFrame, type DirectorFrameOutput } from './director-frame-output'
 
 type ViewMode = 'director' | 'camera'
 
@@ -390,17 +392,16 @@ function CameraRig({ view, rollDeg }: { view: { position: DirectorVec3; target: 
   return <PerspectiveCamera ref={cameraRef} makeDefault />
 }
 
-type ReadyFrame = { frame: number; requestId: number; render: () => HTMLCanvasElement }
+type ReadyFrame = { frame: number; requestId: number; render: (output: DirectorFrameOutput) => HTMLCanvasElement }
 
 function FrameCaptureBridge({ frame, requestId, ready }: { frame: number; requestId: number; ready: RefObject<ReadyFrame | null> }) {
   const state = useThree()
   useLayoutEffect(() => {
     if (!state.camera.userData.directorCamera) return
-    const value = { frame, requestId, render: () => {
-      state.scene.updateMatrixWorld(true)
-      state.gl.render(state.scene, state.camera)
-      return state.gl.domElement
-    } }
+    const value: ReadyFrame = {
+      frame, requestId,
+      render: (output) => renderDirectorFrame(state.gl, state.scene, state.camera, output),
+    }
     ready.current = value
     return () => { if (ready.current === value) ready.current = null }
   })
@@ -534,16 +535,6 @@ function CameraMarker({
   )
 }
 
-function cropCanvas(canvas: HTMLCanvasElement, aspect: DirectorAspectRatio): string {
-  const rect = directorCropRect(canvas.width, canvas.height, aspect)
-  const output = document.createElement('canvas')
-  const scale = Math.min(1, 1920 / Math.max(rect.width, rect.height))
-  output.width = Math.max(1, Math.round(rect.width * scale))
-  output.height = Math.max(1, Math.round(rect.height * scale))
-  output.getContext('2d')?.drawImage(canvas, rect.x, rect.y, rect.width, rect.height, 0, 0, output.width, output.height)
-  return output.toDataURL('image/png')
-}
-
 function NumberField({ label, value, step = 0.1, disabled = false, onChange }: { label: string; value: number; step?: number; disabled?: boolean; onChange: (value: number) => void }) {
   return (
     <label className="director-number-field">
@@ -555,6 +546,36 @@ function NumberField({ label, value, step = 0.1, disabled = false, onChange }: {
         disabled={disabled}
         onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) onChange(next) }}
         className="nodrag min-w-0 rounded-md border border-white/10 bg-black/25 px-2 py-1.5 text-[11px] normal-case text-white/75 outline-none focus:border-[#ffc467]/50"
+      />
+    </label>
+  )
+}
+
+// Uncommitted digits belong to the input. Applying "1" while typing "10" can
+// otherwise permanently trim camera keys and actor tracks from a five-second shot.
+function ShotDurationField({ shot, fps, onCommit }: { shot: DirectorShot; fps: number; onCommit: (seconds: number) => void }) {
+  return (
+    <label className="director-number-field">
+      <span>时长</span>
+      <input
+        key={JSON.stringify([shot.id, shot.durationSec])}
+        type="number" step="any" min={1 / fps} max={600} title="时长（秒），按回车确认，按 Esc 取消"
+        disabled={shot.locked}
+        defaultValue={shot.durationSec}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') event.currentTarget.value = String(shot.durationSec)
+          if (event.key === 'Enter' || event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's')) {
+            event.currentTarget.blur()
+          }
+        }}
+        onBlur={({ currentTarget: input }) => {
+          const seconds = input.valueAsNumber
+          const valid = input.validity.valid && Number.isFinite(seconds)
+          input.value = String(shot.durationSec)
+          if (!valid || seconds === shot.durationSec) return
+          const warning = directorDurationTrimWarning(shot, fps, seconds)
+          if (!warning || window.confirm(warning)) onCommit(seconds)
+        }}
       />
     </label>
   )
@@ -579,6 +600,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(draft.elements[0]?.id ?? null)
   const [selectedCameraShotId, setSelectedCameraShotId] = useState<string | null>(null)
+  const [viewedShotId, setViewedShotId] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('director')
   const [transformMode, setTransformMode] = useState<DirectorTransformMode>('translate')
   const [capturing, setCapturing] = useState(false)
@@ -640,7 +662,8 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   const pressedMoveKeysRef = useRef(new Set<string>())
   const mouseLookRef = useRef({ dragging: false, x: 0, y: 0 })
 
-  const activeShotId = renderRequest?.shotId ?? draft.activeShotId
+  // Browsing shots must not write a new scene revision and invalidate prior exports.
+  const activeShotId = renderRequest?.shotId ?? viewedShotId ?? draft.activeShotId
   const activeShot = draft.shots.find((shot) => shot.id === activeShotId)
   const maxFrame = activeShot ? directorMaxFrame(activeShot, draft.fps) : 0
   const timelineTicks = useMemo(
@@ -750,12 +773,13 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     }
   }, [draft])
 
-  const mutate = (recipe: (current: DirectorProject) => DirectorProject, record = true) => {
+  const mutate = (recipe: (current: DirectorProject) => DirectorProject) => {
     const current = draftRef.current
     const result = recipe(current)
     if (result === current) return
     const next = { ...result, updatedAt: Math.max(Date.now(), current.updatedAt + 1) }
-    if (record) { historyRef.current = recordDirectorEdit(historyRef.current, current, next); setHistoryVersion((value) => value + 1) }
+    historyRef.current = recordDirectorEdit(historyRef.current, current, next)
+    setHistoryVersion((value) => value + 1)
     draftRef.current = next
     setDraft(next)
   }
@@ -771,6 +795,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     setIsPlaying(false)
     setControlledCamera(null)
     setSelectedId((id) => next.project.elements.some((element) => element.id === id) ? id : null)
+    setViewedShotId((id) => next.project.shots.some((shot) => shot.id === id) ? id : null)
     setSelectedCameraShotId(null)
     setSelectedPathPointIndex(null)
   }
@@ -882,9 +907,12 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     setPathEditingElementId(null)
     setTransformMode((mode) => mode === 'scale' ? 'translate' : mode)
     if (shot.id === activeShot?.id) return
+    commitControlledCamera()
+    setCameraMoving(false)
+    setMouseLooking(false)
     setIsPlaying(false)
     setCurrentFrame(0)
-    mutate((current) => activateDirectorShot(current, shot.id), false)
+    setViewedShotId(shot.id)
   }
 
   const addShotFromDirectorView = () => {
@@ -895,6 +923,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     shot.fov = view.fov
     shot.cameraKeyframes[0] = { ...shot.cameraKeyframes[0], position: clone(view.position), target: clone(view.target), fov: view.fov }
     mutate((current) => ({ ...current, shots: [...current.shots, shot], activeShotId: shot.id }))
+    setViewedShotId(null)
     setSelectedCameraShotId(shot.id)
     setSelectedId(null)
     setViewMode('camera')
@@ -954,7 +983,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     cameraDirtyRef.current = false
     const view = cameraControlViewRef.current
     const current = draftRef.current
-    const shot = current.shots.find((item) => item.id === current.activeShotId)
+    const shot = current.shots.find((item) => item.id === activeShotId)
     if (!view || !shot || shot.locked) {
       setControlledCamera(null)
       return
@@ -991,26 +1020,59 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       const element = target as HTMLElement | null
       return !!element && (element.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(element.tagName))
     }
-    const moveCodes = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyQ'])
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (!moveCodes.has(event.code) || editableTarget(event.target)) return
-      event.preventDefault()
-      pressedMoveKeysRef.current.add(event.code)
-      setCameraMoving(true)
-    }
+    const moveCodes = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space'])
+    const heldControls = new Set<string>()
+    let descendTimer: number | undefined
+    let soloDescent = false
     const finishKeyboardMove = () => {
       if (pressedMoveKeysRef.current.size > 0) return
       setCameraMoving(false)
       commitControlledCamera()
     }
-    const onKeyUp = (event: KeyboardEvent) => {
+    const stopDescent = (shortcut = false) => {
+      window.clearTimeout(descendTimer)
+      heldControls.clear()
+      // A slow shortcut can arrive after the hold delay. Discard only the
+      // uncommitted Ctrl-only preview, never a drag or an existing move.
+      if (shortcut && soloDescent && cameraDirtyRef.current) {
+        cameraDirtyRef.current = false
+        setControlledCamera(null)
+      }
+      soloDescent = false
+      if (pressedMoveKeysRef.current.delete('Control')) finishKeyboardMove()
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      const control = event.code === 'ControlLeft' || event.code === 'ControlRight'
+      if (!control && event.ctrlKey) {
+        if (!event.repeat) stopDescent(true)
+        return
+      }
+      if (event.metaKey || event.altKey || editableTarget(event.target)) return
+      if (control) {
+        if (event.repeat || event.shiftKey) return
+        heldControls.add(event.code)
+        // Leave time for shortcuts such as Ctrl+S and Ctrl+Z before moving the camera.
+        if (heldControls.size === 1) {
+          descendTimer = window.setTimeout(() => {
+            soloDescent = !cameraDirtyRef.current && !mouseLookRef.current.dragging && !pressedMoveKeysRef.current.size
+            pressedMoveKeysRef.current.add('Control')
+            setCameraMoving(true)
+          }, 150)
+        }
+        return
+      }
       if (!moveCodes.has(event.code)) return
-      pressedMoveKeysRef.current.delete(event.code)
-      finishKeyboardMove()
+      event.preventDefault()
+      pressedMoveKeysRef.current.add(event.code)
+      setCameraMoving(true)
+    }
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (heldControls.delete(event.code) && !heldControls.size) stopDescent()
+      if (pressedMoveKeysRef.current.delete(event.code)) finishKeyboardMove()
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || event.target !== canvasElement) return
+      soloDescent = false
       event.preventDefault()
       canvasElement.focus({ preventScroll: true })
       mouseLookRef.current = { dragging: true, x: event.clientX, y: event.clientY }
@@ -1062,22 +1124,26 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       commitControlledCamera()
     }
     const onBlur = () => {
+      stopDescent()
       pressedMoveKeysRef.current.clear()
       setCameraMoving(false)
       finishMouseLook()
       commitControlledCamera()
     }
-    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
+    canvasElement.addEventListener('blur', onBlur)
     canvasElement.addEventListener('pointerdown', onPointerDown)
     canvasElement.addEventListener('pointermove', onPointerMove)
     canvasElement.addEventListener('pointerup', finishMouseLook)
     canvasElement.addEventListener('pointercancel', finishMouseLook)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
+      window.clearTimeout(descendTimer)
+      window.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
+      canvasElement.removeEventListener('blur', onBlur)
       canvasElement.removeEventListener('pointerdown', onPointerDown)
       canvasElement.removeEventListener('pointermove', onPointerMove)
       canvasElement.removeEventListener('pointerup', finishMouseLook)
@@ -1100,7 +1166,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       const forwardAmount = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0)
       const rightAmount = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0)
       const verticalAmount = (keys.has('Space') ? 1 : 0)
-        - (keys.has('KeyQ') ? 1 : 0)
+        - (keys.has('Control') ? 1 : 0)
       if (forwardAmount !== 0 || rightAmount !== 0 || verticalAmount !== 0) {
         const position = new THREE.Vector3(view.position.x, view.position.y, view.position.z)
         const target = new THREE.Vector3(view.target.x, view.target.y, view.target.z)
@@ -1203,7 +1269,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [busy, viewMode, selectedId, pathEditingElementId, historyVersion])
 
-  const renderExactFrame = async (frame: number, signal: AbortSignal): Promise<HTMLCanvasElement> => {
+  const renderExactFrame = async (frame: number, signal: AbortSignal, output: DirectorFrameOutput): Promise<HTMLCanvasElement> => {
     const requestId = ++renderRequestRef.current
     readyFrameRef.current = null
     flushSync(() => { setCurrentFrame(frame); setRenderRequestId(requestId) })
@@ -1211,7 +1277,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       while (true) {
         signal.throwIfAborted()
         const ready = readyFrameRef.current
-        if (ready?.frame === frame && ready.requestId === requestId) return ready.render()
+        if (ready?.frame === frame && ready.requestId === requestId) return ready.render(output)
         await new Promise<void>((resolve) => setTimeout(resolve, 1))
       }
     })(), signal, 15_000)
@@ -1229,11 +1295,12 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     try {
       await flushDraftRef.current()
       const projectToCapture = draftRef.current
-      const shotToCapture = projectToCapture.shots.find((shot) => shot.id === (renderRequest?.shotId ?? projectToCapture.activeShotId))
+      const shotToCapture = projectToCapture.shots.find((shot) => shot.id === activeShotId)
       if (!shotToCapture) throw new Error('当前 Shot 不存在')
       const frame = renderRequest?.frame ?? Math.floor(currentFrameRef.current)
-      const canvas = await renderExactFrame(frame, controller.signal)
-      const dataUrl = cropCanvas(canvas, shotToCapture.aspectRatio)
+      const target = createDirectorFrameOutput(glRef.current.domElement, shotToCapture.aspectRatio, 'png')
+      const canvas = await renderExactFrame(frame, controller.signal, target)
+      const dataUrl = canvas.toDataURL('image/png')
       const output = await onCapture(dataUrl, shotToCapture, projectToCapture, frame)
       controller.signal.throwIfAborted()
       setExportNotice(`已添加画布图片节点 ${output.node.data.title}`)
@@ -1266,25 +1333,14 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       if (activeShot.durationSec > 60) throw new Error('单次预演视频最长支持 60 秒')
       await flushDraftRef.current()
       const projectToExport = draftRef.current
-      const shotToExport = projectToExport.shots.find((shot) => shot.id === (renderRequest?.shotId ?? projectToExport.activeShotId))
+      const shotToExport = projectToExport.shots.find((shot) => shot.id === activeShotId)
       if (!shotToExport) throw new Error('当前 Shot 不存在')
-      const sourceCanvas = await renderExactFrame(0, controller.signal)
-      const crop = directorCropRect(sourceCanvas.width, sourceCanvas.height, shotToExport.aspectRatio)
-      const scale = Math.min(1, 1920 / Math.max(crop.width, crop.height))
-      const outputCanvas = document.createElement('canvas')
-      outputCanvas.width = Math.max(2, Math.floor(crop.width * scale / 2) * 2)
-      outputCanvas.height = Math.max(2, Math.floor(crop.height * scale / 2) * 2)
-      const context = outputCanvas.getContext('2d')
-      if (!context) throw new Error('无法创建导演台视频画布')
+      const target = createDirectorFrameOutput(glRef.current.domElement, shotToExport.aspectRatio, 'webm')
       const frameCount = directorMaxFrame(shotToExport, projectToExport.fps) + 1
       setExportProgress({ completed: 0, total: frameCount })
       const webmData = await encodeDirectorWebM({
-        width: outputCanvas.width, height: outputCanvas.height, fps: projectToExport.fps, frameCount, signal: controller.signal,
-        renderFrame: async (frame) => {
-          const rendered = await renderExactFrame(frame, controller.signal)
-          context.drawImage(rendered, crop.x, crop.y, crop.width, crop.height, 0, 0, outputCanvas.width, outputCanvas.height)
-          return outputCanvas
-        },
+        width: target.width, height: target.height, fps: projectToExport.fps, frameCount, signal: controller.signal,
+        renderFrame: (frame) => renderExactFrame(frame, controller.signal, target),
         onProgress: (completed, total) => setExportProgress({ completed, total }),
       })
       controller.signal.throwIfAborted()
@@ -1338,6 +1394,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
     historyRef.current = createDirectorHistory(); setHistoryVersion(value => value + 1)
     setIsPlaying(false); setCurrentFrame(0); setControlledCamera(null)
     setSelectedId(current => next.elements.some(element => element.id === current) ? current : next.elements[0]?.id ?? null)
+    setViewedShotId(null)
     setSelectedCameraShotId(null); setPathEditingElementId(null); setSelectedPathPointIndex(null)
     setSaveError(''); setAutoSaveState('saved'); setRemoteWaiting(false); setRemoteApplied(true); setDraft(next)
   }, [incomingScene, busy, cameraMoving, mouseLooking, autoSaveState, draft.updatedAt, onIncomingSceneApply, project.name])
@@ -1375,7 +1432,10 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
         </div>
         <div className="director-view-switch" aria-label="视角切换">
           {(['director', 'camera'] as ViewMode[]).map((mode) => (
-            <button key={mode} aria-pressed={viewMode === mode} onClick={() => setViewMode(mode)}>
+            <button key={mode} aria-pressed={viewMode === mode} onClick={() => {
+              setViewMode(mode)
+              if (mode === 'camera') canvasElement?.focus({ preventScroll: true })
+            }}>
               {mode === 'director' ? <Box /> : <Camera />}{mode === 'director' ? '导演视角' : '机位视角'}
             </button>
           ))}
@@ -1583,7 +1643,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
           {viewMode === 'director' && <DirectorAssetLibrary disabled={busy || !!pathEditingElementId} onAdd={addElement} />}
           {viewMode === 'camera' && !busy && (
             <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-lg border border-white/10 bg-[#19191c]/85 px-3 py-1.5 text-[12px] text-white/45 backdrop-blur">
-              W/S 前进后退 · A/D 左右移动 · Space 上升 · Q 下降 · 按住鼠标左键拖动旋转{cameraMoving || mouseLooking ? ' · 正在控制' : ''}
+              W/S 前进后退 · A/D 左右移动 · Space 上升 · 按住 Ctrl 下降 · 按住鼠标左键拖动旋转{cameraMoving || mouseLooking ? ' · 正在控制' : ''}
             </div>
           )}
         </main>
@@ -1714,7 +1774,15 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
             </div>
           ) : activeShot && displayedCamera ? (
             <div className="space-y-4">
-              <p className="text-[12px] uppercase tracking-[0.18em] text-white/55">当前机位</p>
+              <div className="flex items-center justify-between">
+                <p className="text-[12px] text-white/55">当前机位</p>
+                <button
+                  className="rounded-md border border-white/10 px-2 py-1 text-xs text-[#ffc467] disabled:opacity-40"
+                  disabled={busy || activeShot.id === draft.activeShotId}
+                  title="重新打开导演台或命令行未指定镜头时使用此机位"
+                  onClick={() => mutate(current => setDirectorDefaultShot(current, activeShot.id))}
+                >{activeShot.id === draft.activeShotId ? '默认机位' : '设为默认机位'}</button>
+              </div>
               <input aria-label="镜头名称" maxLength={120} value={activeShot.name} onChange={(event) => updateActiveShot({ name: event.target.value })} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-white/75 outline-none" />
               <div className="rounded-lg border border-white/8 bg-black/15 px-2.5 py-2 text-[12px] text-white/55">正在编辑第 {displayFrame} 帧{playheadKeyframe ? ' · 关键帧' : ' · 插值机位（修改后自动生成关键帧）'}</div>
               <label className="block space-y-1.5 text-[12px] text-white/45">相机约束
@@ -1886,7 +1954,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
               <select aria-label="镜头画幅" value={activeShot.aspectRatio} onChange={(event) => updateActiveShot({ aspectRatio: event.target.value as DirectorAspectRatio })} className="flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65">
                 {DIRECTOR_ASPECT_RATIOS.map((ratio) => <option key={ratio}>{ratio}</option>)}
               </select></label>
-              <NumberField label="时长" value={activeShot.durationSec} step={1} onChange={(durationSec) => updateActiveShot({ durationSec: Math.max(1 / 24, durationSec) })} />
+              <ShotDurationField shot={activeShot} fps={draft.fps} onCommit={(durationSec) => updateActiveShot({ durationSec })} />
             </div>
           )}
           <button className="director-output director-still" onClick={() => void capture()} disabled={!activeShot || busy} aria-label="构图生成图片节点">

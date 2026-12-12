@@ -13,6 +13,7 @@ export function createCanvasSync({
     unavailable = false,
     connected = false,
     reading = false,
+    openedDuringRead = false,
     queued = false;
   let retry,
     failures = 0,
@@ -64,7 +65,10 @@ export function createCanvasSync({
       if (!current()) return;
       connected = true;
       onStatus("同步中");
-      if (!reading) void read();
+      // A write between taking the snapshot and subscribing is not in the SSE
+      // stream. Only a read started after the handshake can close that gap.
+      if (reading) openedDuringRead = true;
+      else void read();
     };
     stream.onerror = () => {
       if (!current()) return;
@@ -87,6 +91,7 @@ export function createCanvasSync({
     }
     clearRetry();
     reading = true;
+    openedDuringRead = false;
     const ticket = epoch;
     try {
       const applied = await refresh();
@@ -99,6 +104,10 @@ export function createCanvasSync({
       failures = 0;
       unavailable = false;
       if (!events) connect();
+      if (openedDuringRead || queued) {
+        queued = true;
+        return;
+      }
       onStatus(connected ? "已同步" : "正在重连");
       onRecovered();
     } catch (error) {

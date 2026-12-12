@@ -216,6 +216,12 @@ test("settings lists only the stored generation for each node and preserves proj
   const stale = await post(a.url + "/api/operations", a.token, body);
   assert.equal(stale.status, 409);
   assert.equal((await stale.json()).code, "GENERATION_CONFLICT");
+  const missing = await post(a.url + "/api/operations", a.token, {
+    revision: body.revision,
+    operations: [{ ...failed, generationId: undefined }],
+  });
+  assert.equal(missing.status, 400);
+  assert.equal((await missing.json()).code, "INVALID_ARGUMENT");
   const afterRetry = (await (await fetch(url)).json()).projects.find(
     (p) => p.id === a.id,
   );

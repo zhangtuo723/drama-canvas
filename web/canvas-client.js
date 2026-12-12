@@ -82,11 +82,46 @@ export async function uploadMedia(file, target) {
 
 // Apply only the changed properties. A concurrent CLI edit must not be replaced
 // by an old copy of the node from the browser.
-export async function commitOperations(operations) {
+export async function commitOperations(
+  operations,
+  displayedRevision,
+  originalNodes,
+) {
   const { token } = await requestJson("/api/session");
   const requestId = randomId();
+  // A delete, rewire or group edit must never switch to a newer target.
+  const movesOnly = operations.every(({ op }) => op === "node.move");
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { revision } = await requestJson("/api/state");
+    const state =
+      attempt === 0 && Number.isSafeInteger(displayedRevision)
+        ? { revision: displayedRevision, nodes: originalNodes }
+        : await requestJson("/api/state");
+    const { revision } = state;
+    if (!attempt) originalNodes = state.nodes;
+    else if (originalNodes && state.nodes) {
+      const before = new Map(originalNodes.map((n) => [n.id, n]));
+      const latest = new Map(state.nodes.map((n) => [n.id, n]));
+      for (const { id } of operations) {
+        const old = before.get(id),
+          current = latest.get(id);
+        // A missing node is rejected by the server. A different or moved
+        // target must not pick up a drag meant for its predecessor.
+        if (
+          current &&
+          (!old ||
+            old.type !== current.type ||
+            old.data.assetId !== current.data.assetId ||
+            old.data.sceneRevision !== current.data.sceneRevision ||
+            old.data.group?.id !== current.data.group?.id ||
+            old.position.x !== current.position.x ||
+            old.position.y !== current.position.y)
+        )
+          throw Object.assign(new Error("拖动期间节点已被修改"), {
+            code: "REVISION_CONFLICT",
+            status: 409,
+          });
+      }
+    }
     try {
       return await requestJson("/api/operations", {
         method: "POST",
@@ -97,9 +132,22 @@ export async function commitOperations(operations) {
         body: JSON.stringify({ requestId, revision, operations }),
       });
     } catch (error) {
-      if (error.status !== 409 || attempt === 2) throw error;
+      if (!movesOnly || error.code !== "REVISION_CONFLICT" || attempt === 2)
+        throw error;
     }
   }
+}
+
+export async function restoreVersion(nodeId, historyId, revision) {
+  const { token } = await requestJson("/api/session");
+  return requestJson(
+    "/api/nodes/" + encodeURIComponent(nodeId) + "/versions/restore",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Canvas-Token": token },
+      body: JSON.stringify({ historyId, revision, requestId: randomId() }),
+    },
+  );
 }
 
 // History is tied to the revision the user saw. Unlike a property update,

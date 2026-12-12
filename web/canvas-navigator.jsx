@@ -41,9 +41,13 @@ export function CanvasNavigator({ nodes, selectedIds, onFocus, onClose }) {
         (node) =>
           node.type === group.type &&
           (!query ||
-            [node.data.title, node.id, group.label, group.type].some((value) =>
-              value?.toLocaleLowerCase().includes(query),
-            )),
+            [
+              node.data.title,
+              node.id,
+              node.data.group?.title,
+              group.label,
+              group.type,
+            ].some((value) => value?.toLocaleLowerCase().includes(query))),
       ),
     }))
     .filter((group) => group.items.length);
@@ -122,7 +126,7 @@ export function CanvasNavigator({ nodes, selectedIds, onFocus, onClose }) {
           ref={searchInput}
           type="search"
           aria-label="搜索节点"
-          placeholder="搜索节点"
+          placeholder="搜索节点或分组"
           value={search}
           onChange={(event) => updateSearch(event.target.value)}
           autoComplete="off"

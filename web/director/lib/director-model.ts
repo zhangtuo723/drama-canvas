@@ -47,9 +47,9 @@ export function directorCropRect(width: number, height: number, aspect: Director
 
 export { directorId, vec3, transform, createDirectorElement, createDirectorShot, createDefaultDirectorProject, directorMaxFrame, upsertDirectorActorTrack, upsertDirectorCameraKeyframe }
 
-export function activateDirectorShot(project: DirectorProject, shotId: string): DirectorProject {
+export function setDirectorDefaultShot(project: DirectorProject, shotId: string): DirectorProject {
   const target = project.shots.find((shot) => shot.id === shotId)
-  if (!target) return project
+  if (!target || shotId === project.activeShotId) return project
   return {
     ...project,
     activeShotId: target.id,
@@ -108,6 +108,18 @@ export function removeDirectorElement(project: DirectorProject, elementId: strin
   }
 }
 
+export function directorDurationTrimWarning(shot: DirectorShot, fps: number, durationSec: number): string {
+  if (durationSec >= shot.durationSec) return ''
+  const lastFrame = directorMaxFrame({ ...shot, durationSec }, fps)
+  const keys = shot.cameraKeyframes.filter((key) => key.frame > lastFrame).length
+  const tracks = shot.actorTracks.filter((track) => track.endFrame > lastFrame).length
+  const effects = [
+    keys && `删除 ${keys} 个机位关键帧`,
+    tracks && `裁剪 ${tracks} 条人物轨道`,
+  ].filter(Boolean)
+  return effects.length ? `缩短到 ${durationSec} 秒会${effects.join('，并')}。确定继续吗？` : ''
+}
+
 export function patchDirectorShot(
   project: DirectorProject,
   shotId: string,
@@ -134,7 +146,7 @@ export function patchDirectorShot(
           : [synced, ...next.cameraKeyframes]
       }
       if ('durationSec' in patch) {
-        const maxFrame = Math.max(0, Math.ceil(next.durationSec * project.fps) - 1)
+        const maxFrame = directorMaxFrame(next, project.fps)
         next.cameraKeyframes = next.cameraKeyframes.filter((keyframe) => keyframe.frame <= maxFrame)
         next.actorTracks = next.actorTracks.map((track) => ({
           ...track,
@@ -383,21 +395,52 @@ function sampleActorPathTransform(
   if (!track.orientToPath || track.points.length < 2) {
     return { ...clone(element.transform), position }
   }
-  const { totalLength, headingKeys } = directorActorPathGeometry(track)
-  const distance = amount * totalLength
   const rotation = clone(element.transform.rotation)
-  if (headingKeys.length) {
-    const right = headingKeys.findIndex((key) => key.distance >= distance)
-    if (right <= 0) rotation.y = headingKeys[right === 0 ? 0 : headingKeys.length - 1].yaw
-    else {
-      const from = headingKeys[right - 1]
-      const to = headingKeys[right]
-      const amount = (distance - from.distance) / Math.max(1e-6, to.distance - from.distance)
-      rotation.y = lerp(from.yaw, to.yaw, interpolationAmount('smooth', amount))
-    }
-    rotation.y += modelYawOffset
-  }
+  const heading = pathHeading(track, amount * directorActorPathLength(track))
+  if (heading !== undefined) rotation.y = heading + modelYawOffset
   return { ...clone(element.transform), position, rotation }
+}
+
+function pathHeading(track: DirectorActorTrack, distance: number) {
+  const { headingKeys } = directorActorPathGeometry(track)
+  if (!track.orientToPath || !headingKeys.length) return undefined
+  const right = headingKeys.findIndex((key) => key.distance >= distance)
+  if (right <= 0) return headingKeys[right === 0 ? 0 : headingKeys.length - 1].yaw
+  const from = headingKeys[right - 1], to = headingKeys[right]
+  const t = (distance - from.distance) / Math.max(1e-6, to.distance - from.distance)
+  return lerp(from.yaw, to.yaw, interpolationAmount('smooth', t))
+}
+
+// Keep a footprint at one point and heading on the path throughout support.
+// Evaluate both steps from distance alone so seeking and export agree.
+function pathFootprints(track: DirectorActorTrack, transform: DirectorTransform, distance: number,
+  stride: number, stance: number, lead: number) {
+  const length = directorActorPathLength(track)
+  const { position, rotation, scale } = transform
+  const yaw = rotation.y * Math.PI / 180
+  const sin = Math.sin(yaw), cos = Math.cos(yaw)
+  const sx = scale.x || 1, sz = scale.z || 1
+  const heading = pathHeading(track, distance)
+  const footprint = (offset: number) => {
+    const cycle = Math.floor(distance / stride + lead + offset)
+    const center = (cycle - offset) * stride
+    const from = Math.max(0, center), to = Math.min(length, center + stride)
+    const toeOff = Math.max(0, center + (stance - lead) * stride)
+    const landing = Math.min(length, center + (1 - lead) * stride)
+    const swing = Math.min(1, Math.max(0, (distance - toeOff) / Math.max(1e-9, landing - toeOff)))
+    const t = interpolationAmount('smooth', swing)
+    const mark = lerp(from, to, t)
+    const point = directorActorPositionAt(track, mark / length)
+    const dx = point.x - position.x, dz = point.z - position.z
+    const angle = heading === undefined ? 0 : lerp(pathHeading(track, from)!, pathHeading(track, to)!, t) - heading
+    return {
+      x: (cos * dx - sin * dz) / sx, z: (sin * dx + cos * dz) / sz,
+      yaw: angle * Math.PI / 180 * Math.sign(sx * sz),
+      swing, first: center < 0, last: center + stride > length + 1e-6,
+      rest: lerp(from < 1e-6 || from >= length - 1e-6 ? 1 : 0, to > length - 1e-6 ? 1 : 0, t),
+    }
+  }
+  return [footprint(0), footprint(.5)] as const
 }
 
 export interface DirectorActorMotionSample {
@@ -454,14 +497,22 @@ export function sampleDirectorActorMotion(
   const gaitSpeedMps = referenceSpeedMps / forwardScale
   const metrics = resolveDirectorGaitMetrics({ bodyType: element.bodyType,
     heightM: element.heightM, speedMps: gaitSpeedMps, motion: track.motion })
-  const strideM = Math.max(1e-9, metrics.strideM * forwardScale)
+  // Fit whole steps between the two authored marks, starting and finishing
+  // with the pelvis over a supporting foot instead of fading in mid-stride.
+  const idealSteps = 2 * pathLength / (metrics.strideM * forwardScale)
+  // On short paths rounding down can force nearly 1.5 times the calibrated
+  // reach. Take an extra step instead of folding the body into the corner.
+  const steps = Math.max(1, Math.round(idealSteps), Math.ceil(idealSteps / 1.10))
+  const strideM = 2 * pathLength / steps
   const phase = distanceM / strideM
+  const lead = metrics.stanceFraction * DIRECTOR_GAIT_DEFINITION[track.motion].strikeShare
   return {
     transform: actorTransform, hasTrack: true, distanceM,
     speedMps: weight * referenceSpeedMps,
     referenceSpeedMps, phase, strideM, weight, motion: track.motion,
-    rigOptions: { ...baseOptions, motionPhase: phase, motionSpeedMps: gaitSpeedMps,
-      motionStrideM: metrics.strideM, motionWeight: weight, motion: track.motion },
+    rigOptions: { ...baseOptions, motionPhase: phase + lead, motionSpeedMps: gaitSpeedMps,
+      motionStrideM: strideM / forwardScale, motionWeight: weight, motion: track.motion,
+      motionSteps: pathFootprints(track, actorTransform, distanceM, strideM, metrics.stanceFraction, lead) },
   }
 }
 

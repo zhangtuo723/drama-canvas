@@ -83,6 +83,12 @@ test("CLI auto import/place, targeted inspection, generation identity and stale 
     "external-test",
   );
   const generationId = started.node.data.generation.id;
+  for (const args of [
+    ["generation", "complete", "derived", "--file", output],
+    ["generation", "fail", "derived", "--error", "late failure"],
+    ["node", "update", "derived", "--file", output],
+  ])
+    await assert.rejects(run(...args), errorCode("INVALID_ARGUMENT"));
   await assert.rejects(
     run(
       "generation",
@@ -94,6 +100,11 @@ test("CLI auto import/place, targeted inspection, generation identity and stale 
       "old-job",
     ),
     errorCode("GENERATION_CONFLICT"),
+  );
+  assert.equal(
+    service.store.assets().length,
+    1,
+    "reject before importing a stale output",
   );
   assert.equal(
     (await run("node", "get", "derived")).node.data.status,
@@ -150,6 +161,29 @@ test("CLI auto import/place, targeted inspection, generation identity and stale 
     Buffer.from(await thumb.arrayBuffer()),
   ).metadata();
   assert.equal(metadata.width, 480);
+  const versions = await run("node", "versions", id);
+  assert.equal(versions.versions.length, 2);
+  const previous = versions.versions.find((v) => !v.current);
+  const restored = await run(
+    "node",
+    "restore-version",
+    id,
+    String(previous.historyId),
+    "--revision",
+    String(versions.revision),
+  );
+  assert.equal(restored.node.data.assetId, previous.asset.id);
+  await assert.rejects(
+    run(
+      "node",
+      "restore-version",
+      id,
+      String(previous.historyId),
+      "--revision",
+      String(versions.revision),
+    ),
+    errorCode("REVISION_CONFLICT"),
+  );
 });
 
 test("CLI history restores removed dependencies, layout affects only requested nodes, view emits without editing", async (t) => {
@@ -275,6 +309,23 @@ test("layout respects mixed aspect ratios and detects a cyclic dependency graph"
     ],
   );
   const placed = freePosition(nodes, 320, 260);
+  const linked = arrange(
+    nodes,
+    [
+      { source: "external", target: "portrait" },
+      { source: "portrait", target: "next" },
+      { source: "wide", target: "next" },
+    ],
+    { mode: "dependencies", gap: 50 },
+  );
+  assert.deepEqual(
+    linked.map((n) => n.position),
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 750 },
+      { x: 650, y: 0 },
+    ],
+  );
   assert.ok(placed.x >= 640 || placed.y >= 740);
   assert.throws(
     () =>

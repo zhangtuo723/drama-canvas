@@ -132,6 +132,16 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   app.get("/api/state", (req, res) =>
     res.json(queryState(store.get(), store.assets(), store.dir, req.query)),
   );
+  app.get("/api/nodes/:id/versions", (req, res) =>
+    res
+      .set("Cache-Control", "no-store")
+      .json(store.assetVersions(req.params.id)),
+  );
+  app.post("/api/nodes/:id/versions/restore", (req, res) => {
+    const state = store.restoreAssetVersion(req.params.id, req.body);
+    emit(state.revision);
+    res.json(state);
+  });
   for (const type of ["director", "pose"]) {
     const route = `/api/nodes/:id/${type}/scene`;
     app.get(route, (req, res) =>
@@ -165,6 +175,26 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   };
   registerCanvasUploads(app, { store, track, emit });
   app.post("/api/operations", (req, res) => {
+    // External jobs must identify the run that created the result. Only an
+    // inline start + finish inside one atomic batch has no ID available yet.
+    if (Array.isArray(req.body?.operations)) {
+      const started = new Set();
+      for (const op of req.body.operations) {
+        if (op?.op === "generation.start") started.add(op.id);
+        if (["node.delete", "node.put", "node.create"].includes(op?.op))
+          started.delete(op.node?.id ?? op.id);
+        if (
+          ["generation.complete", "generation.fail"].includes(op?.op) &&
+          !op.generationId &&
+          !started.delete(op.id)
+        )
+          throw fail(
+            "完成或标记失败时需要提供原任务的 generationId",
+            "INVALID_ARGUMENT",
+            400,
+          );
+      }
+    }
     const s = store.apply(req.body);
     emit(s.revision);
     res.json(s);
@@ -268,12 +298,12 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
   });
   app.get("/assets/:id", (req, res, next) => {
     if (!req.params.id.startsWith("asset_")) return next();
-    const a = store.assets().find((a) => a.id === req.params.id);
+    const a = store.asset(req.params.id);
     if (!a) return res.sendStatus(404);
     res.type(a.mime).sendFile(a.file, { root: path.join(store.dir, "assets") });
   });
   app.get("/thumbnails/:id", (req, res) => {
-    const a = store.assets().find((a) => a.id === req.params.id);
+    const a = store.asset(req.params.id);
     if (!a?.thumbnail) return res.sendStatus(404);
     res
       .type("image/webp")

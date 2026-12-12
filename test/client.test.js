@@ -87,6 +87,52 @@ test("viewer does not resurrect a node deleted while it was being dragged", asyn
   assert.deepEqual(service.store.get().nodes, []);
 });
 
+test("deletion stays bound to the displayed node even if the ID was reused", async (t) => {
+  let attempts = 0;
+  const service = await setup(t, () => {
+    attempts++;
+  });
+  const before = service.store.get();
+  service.store.apply({
+    operations: [
+      {
+        op: "node.put",
+        node: { ...before.nodes[0], type: "video", data: { title: "new" } },
+      },
+    ],
+  });
+  await assert.rejects(
+    commitOperations([{ op: "node.delete", id: "photo" }], before.revision),
+    { code: "REVISION_CONFLICT" },
+  );
+  assert.equal(attempts, 1);
+  assert.equal(service.store.get().nodes[0].type, "video");
+});
+
+test("a drag does not overwrite another editor's newer position", async (t) => {
+  let attempts = 0;
+  const service = await setup(t, (store, count) => {
+    attempts = count;
+    if (count === 1)
+      store.apply({
+        operations: [
+          { op: "node.move", id: "photo", position: { x: 31, y: 42 } },
+        ],
+      });
+  });
+  const state = service.store.get();
+  await assert.rejects(
+    commitOperations(
+      [{ op: "node.move", id: "photo", position: { x: 80, y: 90 } }],
+      state.revision,
+      state.nodes,
+    ),
+    { code: "REVISION_CONFLICT" },
+  );
+  assert.equal(attempts, 1);
+  assert.deepEqual(service.store.get().nodes[0].position, { x: 31, y: 42 });
+});
+
 test("viewer does not replay a database write after an I/O error", async (t) => {
   let posts = 0;
   const service = await setup(t, () => {

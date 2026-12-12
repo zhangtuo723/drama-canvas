@@ -1,6 +1,6 @@
 {
   "name": "drama-canvas",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Local media canvas and 3D previs nodes with camera, actor and rendering controls for Codex and the CLI",
   "type": "module",
   "bin": {
@@ -10,13 +10,15 @@
     "src",
     "dist",
     "plugin",
-    "docs",
+    "docs/examples",
+    "docs/third-party",
     "README.md"
   ],
   "scripts": {
     "build": "vite build",
     "start": "node src/cli.js serve --project ./demo --port 4317",
     "test": "node --test",
+    "test:canvas": "node scripts/verify-canvas.mjs",
     "dev": "vite --host 127.0.0.1",
     "format": "prettier --write src web test package.json",
     "prepublishOnly": "npm run build && npm test",

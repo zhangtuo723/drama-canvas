@@ -55,20 +55,29 @@ function fixture(t, refresh) {
   };
 }
 
-test("open SSE is not marked synchronized until the pending snapshot succeeds", async (t) => {
-  let resolve;
-  const f = fixture(
-    t,
-    () =>
-      new Promise((r) => {
-        resolve = r;
-      }),
-  );
+test("SSE open during a pending snapshot catches writes from before the handshake", async (t) => {
+  let resolve,
+    revision = 41,
+    displayed;
+  const f = fixture(t, async () => {
+    const snapshot = revision;
+    await new Promise((r) => {
+      resolve = r;
+    });
+    displayed = snapshot;
+    return true;
+  });
+  revision++;
   f.events.onopen();
   assert.equal(f.statuses.at(-1), "同步中");
   assert.equal(f.statuses.includes("已同步"), false);
   resolve(true);
   await flush();
+  assert.equal(displayed, 41);
+  assert.equal(f.statuses.includes("已同步"), false);
+  resolve(true);
+  await flush();
+  assert.equal(displayed, 42);
   assert.equal(f.statuses.at(-1), "已同步");
 });
 

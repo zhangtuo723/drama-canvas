@@ -53,37 +53,30 @@ export function arrange(
   if (![x, y].every(Number.isFinite)) throw new Error("布局坐标无效");
   let groups;
   if (mode === "dependencies") {
-    const ids = new Set(nodes.map((n) => n.id));
-    const dependencies = edges.filter(
-      (e) => ids.has(e.source) && ids.has(e.target),
+    // Topological depth in one pass. Keep the initial ordering within columns.
+    const graph = new Map(
+      nodes.map(({ id }) => [id, { incoming: 0, next: [], depth: 0 }]),
     );
-    const remaining = new Set(ids),
-      depth = new Map();
-    while (remaining.size) {
-      const ready = nodes.filter(
-        (n) =>
-          remaining.has(n.id) &&
-          !dependencies.some(
-            (e) => e.target === n.id && remaining.has(e.source),
-          ),
-      );
-      if (!ready.length) throw new Error("依赖存在环路，无法排列");
-      for (const n of ready) {
-        depth.set(
-          n.id,
-          Math.max(
-            0,
-            ...dependencies
-              .filter((e) => e.target === n.id)
-              .map((e) => depth.get(e.source) + 1),
-          ),
-        );
-        remaining.delete(n.id);
+    for (const { source, target } of edges) {
+      const from = graph.get(source),
+        to = graph.get(target);
+      if (!from || !to) continue;
+      from.next.push(to);
+      to.incoming++;
+    }
+    const queue = [...graph.values()].filter((v) => !v.incoming);
+    for (let i = 0; i < queue.length; i++) {
+      const vertex = queue[i];
+      for (const child of vertex.next) {
+        child.depth = Math.max(child.depth, vertex.depth + 1);
+        if (--child.incoming === 0) queue.push(child);
       }
     }
-    groups = Array.from({ length: Math.max(...depth.values()) + 1 }, (_, i) =>
-      nodes.filter((n) => depth.get(n.id) === i),
-    );
+    if (queue.length !== nodes.length)
+      throw new Error("依赖存在环路，无法排列");
+    groups = [];
+    for (const node of nodes)
+      (groups[graph.get(node.id).depth] ??= []).push(node);
   } else if (mode === "grid") {
     groups = Array.from({ length: Math.ceil(nodes.length / columns) }, (_, i) =>
       nodes.slice(i * columns, (i + 1) * columns),

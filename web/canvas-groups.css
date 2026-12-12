@@ -1,0 +1,108 @@
+.canvas-group-frame {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border: 1.5px solid #746044;
+  border-radius: 17px;
+  background: #ffc46706;
+  color: #e5c899;
+}
+.canvas-group-frame[data-selected="true"] {
+  border-color: var(--canvas-amber);
+  background: #ffc4670b;
+  color: var(--canvas-amber);
+}
+.canvas-group-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 16px);
+  margin: 8px;
+  padding: 0 8px;
+  height: 30px;
+  border-radius: 6px;
+  font-size: 14px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.canvas-group-label:hover:not(:disabled) {
+  background: #ffc46712;
+}
+.canvas-group-label:active {
+  cursor: grabbing;
+}
+.canvas-group-label:disabled {
+  pointer-events: none;
+}
+.canvas-group-label strong,
+.canvas-group-tools > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.canvas-group-label span {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #ffc4671c;
+  font: 12px var(--canvas-mono);
+}
+.canvas-group-tools {
+  position: absolute;
+  z-index: 5;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 46px);
+  padding: 4px;
+  border: 1px solid #46474b;
+  border-radius: 9px;
+  background: #25262a;
+  color: var(--canvas-ink);
+  box-shadow: 0 4px 14px #08090a52;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.canvas-group-tools > span {
+  margin: 0 8px;
+  max-width: 14em;
+  color: var(--canvas-amber);
+}
+.canvas-group-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 9px;
+  border-radius: 5px;
+}
+.canvas-group-tools button:hover:not(:disabled) {
+  background: #3b3c41;
+}
+.canvas-group-tools button:disabled {
+  opacity: 0.45;
+}
+.canvas-group-tools button[type="submit"] {
+  background: #4d3e2c;
+  color: var(--canvas-amber);
+}
+.canvas-group-tools input {
+  width: 170px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  background: #191a1c;
+  color: inherit;
+  border: 1px solid #65656a;
+  border-radius: 5px;
+}
+.canvas-group-tools input:focus-visible {
+  outline: none;
+  border-color: var(--canvas-amber);
+}
+.flow-desk:has(.canvas-group-tools) .canvas-error {
+  top: 80px;
+}

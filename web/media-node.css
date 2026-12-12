@@ -40,13 +40,27 @@
 }
 .media-node .media-node-port {
   z-index: 2;
-  width: 9px;
-  height: 9px;
+  width: 13px;
+  height: 13px;
   border: 2px solid #222428;
   background: #898a93;
   box-shadow: 0 0 0 1px #5b5d64;
   opacity: 1;
-  pointer-events: none;
+}
+.select-tool .media-node-port.connectable {
+  cursor: crosshair;
+  pointer-events: all;
+}
+.media-node-port.connectable::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+.media-node-port.connectable:is(:hover, .connectingto, .connectingfrom) {
+  box-shadow:
+    0 0 0 3px var(--node-accent),
+    0 0 0 7px #ffffff24;
 }
 .media-node .media-node-port.source {
   background: var(--node-accent);
