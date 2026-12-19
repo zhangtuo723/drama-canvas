@@ -11,7 +11,7 @@ The browser is a media canvas with image, video, audio, 3D director and pose nod
 
 ## Ensure the CLI is available
 
-Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, the task center and path-aware walking and running. Use 0.7.0+ for pose keyframes, jumps, the camera curve editor, and mask/depth exports. The 0.7.1+ viewer includes a Help and Feedback menu. GitHub issues are public, so keep local paths, private assets, and credentials out of feedback. Use 0.7.2+ for light, dark and system themes. The browser stores the preference separately for each origin. Save projects and close old editor tabs before upgrading. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
+Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, the task center and path-aware walking and running. Use 0.7.0+ for pose keyframes, jumps, the camera curve editor, and mask/depth exports. The 0.7.1+ viewer includes a Help and Feedback menu. GitHub issues are public, so keep local paths, private assets, and credentials out of feedback. Use 0.7.2+ for light, dark and system themes. The browser stores the preference separately for each origin. The 0.7.3 viewer adds a Telegram group link to Help and Feedback. Save projects and close old editor tabs before upgrading. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
 
 If the executable is missing or too old for the requested feature, check `npm view drama-canvas version`. When the registry offers a sufficient version, install the package in a writable user directory:
 
@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.2.tgz`, or install from the project's GitHub main branch:
+If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.3.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'

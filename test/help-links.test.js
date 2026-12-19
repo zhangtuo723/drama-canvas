@@ -24,7 +24,13 @@ test("help links point to existing templates and match the published README", ()
   assert.ok(readme.includes(helpLinks.star));
 });
 
-test("Telegram stays hidden without an explicitly configured group", () => {
+test("the README and viewer share the same Telegram invitation", () => {
+  const { telegram } = JSON.parse(read("site/_data/community.json"));
+  const urls = read("README.md").match(/https:\/\/t\.me\/[^\s)]+/g) ?? [];
+  assert.deepEqual(urls, telegram ? [telegram] : []);
+});
+
+test("Telegram accepts a configured group and rejects unrelated links", () => {
   const { telegram } = JSON.parse(read("site/_data/community.json"));
   assert.equal(telegramGroup(telegram), telegram || null);
   for (const invalid of [
@@ -35,6 +41,7 @@ test("Telegram stays hidden without an explicitly configured group", () => {
     "https://t.me.evil.test/group",
     "https://t.me/",
     "https://t.me/share/url?url=example",
+    "https://t.me/boost/example_group",
     "javascript:alert(1)",
   ]) {
     assert.equal(telegramGroup(invalid), null);

@@ -1,6 +1,6 @@
 // Run after npm run build. CHROME_PATH can override browser auto-detection.
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
@@ -52,6 +52,15 @@ async function verify(page, url, store) {
   await synced();
   const help = button("帮助与反馈");
   const panel = page.getByRole("navigation", { name: "帮助与反馈" });
+  const { telegram } = JSON.parse(
+    await readFile(
+      new URL("../site/_data/community.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const telegramLink = panel.getByRole("link", {
+    name: "加入 Telegram 交流群",
+  });
   const originalViewport = page.viewportSize();
   for (const width of [320, 375, 691, 1366]) {
     await page.setViewportSize({ width, height: 740 });
@@ -76,6 +85,11 @@ async function verify(page, url, store) {
       await panel.locator('a[href*="/issues/new?template="]').count(),
       3,
     );
+    assert.equal(await telegramLink.count(), telegram ? 1 : 0);
+    if (telegram) {
+      assert.equal(await telegramLink.getAttribute("href"), telegram);
+      await telegramLink.click({ trial: true });
+    }
     await page.keyboard.press("Escape");
     assert.equal(await panel.count(), 0);
     assert.ok(await help.evaluate((el) => el === document.activeElement));
@@ -87,9 +101,10 @@ async function verify(page, url, store) {
   await page.reload();
   await synced();
   console.log("帮助菜单、反馈链接、键盘和窄屏已通过");
-  const source = await center(node("a").locator(".react-flow__handle.source"));
-  const target = await center(node("b").locator(".react-flow__handle.target"));
-  const linked = await save(() => drag(source, target, "b"));
+  // Resolve handles at drag time, after the reloaded canvas fits the viewport.
+  const source = node("a").locator(".react-flow__handle.source");
+  const target = node("b").locator(".react-flow__handle.target");
+  const linked = await save(() => source.dragTo(target, { steps: 12 }));
   assert.deepEqual(
     linked.edges.map(({ source, target }) => [source, target]),
     [["a", "b"]],
@@ -112,7 +127,9 @@ async function verify(page, url, store) {
   const rewound = await save(() => button("撤销").click(), "/api/history/undo");
   assert.deepEqual(rewound.edges, linked.edges);
   // The fixtures are horizontally aligned, so the midpoint is on the path.
-  await page.mouse.click((source.x + target.x) / 2, source.y);
+  const start = await center(source);
+  const end = await center(target);
+  await page.mouse.click((start.x + end.x) / 2, start.y);
   const unlinked = await save(() => page.keyboard.press("Delete"));
   assert.equal(unlinked.edges.length, 0);
   assert.equal(unlinked.nodes.length, 3);

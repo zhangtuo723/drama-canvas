@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "drama-canvas",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Local media canvas, 3D director's stage, and pose editor for shot previews. Requires the Drama Canvas CLI."
 }

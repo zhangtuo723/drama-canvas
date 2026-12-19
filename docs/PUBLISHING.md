@@ -1,6 +1,6 @@
 # 发布 CLI 和 Codex 插件
 
-CLI 与插件共用版本，目前是 `0.7.2`。[源码仓库](https://github.com/zhangtuo723/drama-canvas)
+CLI 与插件共用版本，目前是 `0.7.3`。[源码仓库](https://github.com/zhangtuo723/drama-canvas)
 
 ## 安装或升级 CLI
 
@@ -37,7 +37,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.c
 
 ```bash
 npm pack 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
-npm install -g ./drama-canvas-0.7.2.tgz
+npm install -g ./drama-canvas-0.7.3.tgz
 ```
 
 ## 从 GitHub 源码开发
@@ -80,15 +80,15 @@ npm run build
 npm test
 npm pack --dry-run
 npm publish --access public --registry=https://registry.npmjs.org
-# 将 0.7.2 替换为本次发布的实际版本
-npm view drama-canvas@0.7.2 version dist.tarball --registry=https://registry.npmjs.org
+# 将 0.7.3 替换为本次发布的实际版本
+npm view drama-canvas@0.7.3 version dist.tarball --registry=https://registry.npmjs.org
 ```
 
 `npm view` 返回 404 表示当时查不到该包，并不保证发布时名称一定可用。若名称已被占用，使用自己拥有的 npm scope，并同步修改 package.json、lockfile 与安装说明。发布成功后，用户才可运行 `npm install -g drama-canvas`。
 
 项目已配置 `prepublishOnly`，发布前自动执行构建及测试。不要上传 demo、个人照片、数据库和令牌。CLI 的 `files` 白名单包含运行代码、构建产物、插件、README、示例场景和第三方许可。
 
-也可以运行 `npm pack`，把 `drama-canvas-0.7.2.tgz` 作为 GitHub Release 附件分发。接收者执行 `npm install -g ./drama-canvas-0.7.2.tgz`，原生依赖会按平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
+也可以运行 `npm pack`，把 `drama-canvas-0.7.3.tgz` 作为 GitHub Release 附件分发。接收者执行 `npm install -g ./drama-canvas-0.7.3.tgz`，原生依赖会按平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
 
 npm 账户及发布认证要求以 [npm 官方发布文档](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/) 为准。后续自动发布可使用 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)，此仓库 CI 目前只测试，不会自动发布。
 
@@ -123,7 +123,7 @@ GitHub marketplace 分发与官方目录审核是两个流程。当前插件是�
 
 ```bash
 mkdir -p release
-(cd plugin && zip -r ../release/drama-canvas-plugin-0.7.2.zip plugin.json .codex-plugin skills)
+(cd plugin && zip -r ../release/drama-canvas-plugin-0.7.3.zip plugin.json .codex-plugin skills)
 ```
 
 使用已验证的开发者身份，在 OpenAI Plugins 页面上传 ZIP，处理自动检查结果后提交审核，获批后再发布。提交资格与审核结果尚未在本项目上验证，不能保证通过。[官方提交说明](https://developers.openai.com/plugins/deploy/submission)
@@ -132,7 +132,7 @@ mkdir -p release
 
 建群后，为公开渠道创建一条专用的群邀请链接。建议开启管理员审批。只有准备公开的链接才应写入仓库，链接会随网页和 npm 包一起分发。
 
-将邀请链接填入 [site/_data/community.json](../site/_data/community.json) 的 `telegram` 字段。支持 `https://t.me/` 下的群用户名、以加号开头的邀请链接和旧版 `joinchat/` 链接。空字符串会隐藏入口。运行 `npm test` 校验配置，重新构建画布并部署官网。已安装的 CLI 需要更新版本才会显示新链接。若需停用，请先在 Telegram 撤销该邀请，再清空配置。
+将邀请链接填入 [site/_data/community.json](../site/_data/community.json) 的 `telegram` 字段。支持 `https://t.me/` 下的群用户名、以加号开头的邀请链接和旧版 `joinchat/` 链接。同时更新 README「帮助与反馈」里的群邀请，确保 GitHub 和 npm 的项目介绍与画布使用同一条链接。运行 `npm test` 校验配置，重新构建画布并部署官网。已安装的 CLI 需要更新版本才会显示新链接。若需停用，请先在 Telegram 撤销该邀请，再清空配置并移除 README 中的邀请。
 
 ## 后续版本
 
