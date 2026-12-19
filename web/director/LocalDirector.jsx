@@ -87,8 +87,12 @@ function projectDrafts(prefix, scene) {
 
 class StageBoundary extends Component {
   state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error) {
+    return {
+      failed: true,
+      message:
+        error.code === "UNSUPPORTED_DIRECTOR_SCENE" ? error.message : null,
+    };
   }
   componentDidCatch(error) {
     this.props.onError?.(error.message || "3D 场景未能启动");
@@ -98,7 +102,9 @@ class StageBoundary extends Component {
     return (
       <div className="director-load local-director-status" role="alert">
         <h1>3D 场景未能启动</h1>
-        <p>请检查浏览器的 WebGL 支持和硬件加速设置。</p>
+        <p>
+          {this.state.message || "请检查浏览器的 WebGL 支持和硬件加速设置。"}
+        </p>
         <button onClick={this.props.onReload}>重新打开导演台</button>
         <button onClick={this.props.onClose}>返回画布</button>
       </div>
@@ -205,7 +211,11 @@ function SceneEditor({
             "Content-Type": "application/json",
             "X-Canvas-Token": session.token,
           },
-          body: JSON.stringify({ revision: revision.current, document }),
+          body: JSON.stringify({
+            revision: revision.current,
+            document,
+            supportsActorKeys: true,
+          }),
         });
         revision.current = scene.revision;
         savedAt.current = document.updatedAt;
@@ -230,13 +240,14 @@ function SceneEditor({
     [session, restored],
   );
 
-  async function addOutput(blob, shot, project, frame) {
+  async function addOutput(blob, shot, project, frame, pass) {
     if (savedAt.current !== project.updatedAt)
       throw new Error("场景已更新，请重新导出当前镜头");
     const query = new URLSearchParams({
       shotId: shot.id,
       revision: String(revision.current),
     });
+    if (pass && pass !== "scene") query.set("pass", pass);
     if (frame !== undefined) query.set("frame", String(frame));
     return requestJson(session.baseUrl + "/outputs?" + query, {
       method: "POST",
@@ -249,12 +260,24 @@ function SceneEditor({
     });
   }
 
-  async function capture(dataUrl, shot, project, frame) {
-    return addOutput(await (await fetch(dataUrl)).blob(), shot, project, frame);
+  async function capture(dataUrl, shot, project, frame, pass) {
+    return addOutput(
+      await (await fetch(dataUrl)).blob(),
+      shot,
+      project,
+      frame,
+      pass,
+    );
   }
 
-  async function exportVideo(bytes, shot, project) {
-    return addOutput(new Blob([bytes], { type: "video/webm" }), shot, project);
+  async function exportVideo(bytes, shot, project, pass) {
+    return addOutput(
+      new Blob([bytes], { type: "video/webm" }),
+      shot,
+      project,
+      undefined,
+      pass,
+    );
   }
 
   const acceptIncoming = useCallback(

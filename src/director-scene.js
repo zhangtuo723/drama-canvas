@@ -24,6 +24,7 @@ function checkCollections(scene) {
       2000,
       "每个镜头的相机关键帧",
     ).length;
+    keys += boundedCollection(shot?.poseKeys, 2000, "每个镜头的动作关键帧").length;
     const actorTracks = boundedCollection(
       shot?.actorTracks,
       500,

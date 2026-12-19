@@ -66,7 +66,8 @@ import { createDirectorHistory, moveDirectorHistory, recordDirectorEdit } from '
 import './director-utilities.css'
 import './director.css'
 import { boundedExportWait, encodeDirectorWebM } from './director-video-export'
-import { createDirectorFrameOutput, renderDirectorFrame, type DirectorFrameOutput } from './director-frame-output'
+import { CameraCurve, PoseEditor, PoseTracks } from './DirectorKeyframes'
+import { type DirectorPass, createDirectorFrameOutput, renderDirectorFrame, type DirectorFrameOutput } from './director-frame-output'
 
 type ViewMode = 'director' | 'camera'
 
@@ -86,8 +87,8 @@ interface DirectorStageDialogProps {
   project: DirectorProject
   onChange: (project: DirectorProject) => Promise<void>
   onClose: () => void
-  onCapture: (pngDataUrl: string, shot: DirectorShot, project: DirectorProject, frame: number) => Promise<DirectorOutput>
-  onExportVideo: (webmData: ArrayBuffer, shot: DirectorShot, project: DirectorProject) => Promise<DirectorOutput>
+  onCapture: (pngDataUrl: string, shot: DirectorShot, project: DirectorProject, frame: number, pass: DirectorPass) => Promise<DirectorOutput>
+  onExportVideo: (webmData: ArrayBuffer, shot: DirectorShot, project: DirectorProject, pass: DirectorPass) => Promise<DirectorOutput>
   projectTitle: string
   onReload: () => void
   incomingScene?: { revision: number; document: DirectorProject }
@@ -553,6 +554,29 @@ function NumberField({ label, value, step = 0.1, disabled = false, onChange }: {
 
 // Uncommitted digits belong to the input. Applying "1" while typing "10" can
 // otherwise permanently trim camera keys and actor tracks from a five-second shot.
+function TrackFrameField({ label, value, disabled, onChange }: {
+  label: string; value: number; disabled: boolean; onChange: (frame: number) => void
+}) {
+  return (
+    <label className="director-number-field">
+      <span>{label}</span>
+      <input key={value} type="number" step={1} defaultValue={value} disabled={disabled}
+        onKeyDown={event => {
+          if (event.key === 'Escape') event.currentTarget.value = String(value)
+          if (event.key === 'Enter' || event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's')) {
+            event.currentTarget.blur()
+          }
+        }}
+        onBlur={({ currentTarget: input }) => {
+          const frame = input.valueAsNumber
+          input.value = String(value)
+          if (Number.isFinite(frame) && frame !== value) onChange(frame)
+        }}
+      />
+    </label>
+  )
+}
+
 function ShotDurationField({ shot, fps, onCommit }: { shot: DirectorShot; fps: number; onCommit: (seconds: number) => void }) {
   return (
     <label className="director-number-field">
@@ -604,6 +628,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   const [viewMode, setViewMode] = useState<ViewMode>('director')
   const [transformMode, setTransformMode] = useState<DirectorTransformMode>('translate')
   const [capturing, setCapturing] = useState(false)
+  const [outputPass, setOutputPass] = useState<DirectorPass>('scene')
   const [exporting, setExporting] = useState(false)
   const [closing, setClosing] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -696,6 +721,8 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   const selectedActorTrack = selected && activeShot
     ? activeShot.actorTracks.find((track) => track.elementId === selected.id)
     : undefined
+  const stationaryJump = selectedActorTrack?.motion === 'jump' && selectedActorTrack.points.length === 2 &&
+    new THREE.Vector3(...vector(selectedActorTrack.points[0])).distanceTo(new THREE.Vector3(...vector(selectedActorTrack.points[1]))) <= 1e-6
   const selectedActorMotion = selected ? actorMotionSamples.get(selected.id) : undefined
   const selectedActorPathPoint = selectedActorTrack && selectedPathPointIndex !== null
     ? selectedActorTrack.points[selectedPathPointIndex]
@@ -829,7 +856,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       const last = track?.points.at(-1)
       const onlyPlaceholder = track?.points.length === 2 && first && last
         && Math.hypot(first.x - last.x, first.y - last.y, first.z - last.z) <= 1e-6
-      if (onlyPlaceholder) {
+      if (onlyPlaceholder && track?.motion !== 'jump') {
         mutate((current) => removeDirectorActorTrack(current, activeShot.id, pathEditingElementId))
       }
     }
@@ -861,7 +888,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
         track.points[0].y - track.points[1].y,
         track.points[0].z - track.points[1].z,
       ) <= 1e-6
-    const points = placeholder ? [track.points[0], nextPoint] : [...track.points, nextPoint]
+    const points = placeholder || track.motion === 'jump' ? [track.points[0], nextPoint] : [...track.points, nextPoint]
     mutate((current) => upsertDirectorActorTrack(current, activeShot.id, { ...track, points }))
     setSelectedPathPointIndex(points.length - 1)
   }
@@ -1298,10 +1325,10 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       const shotToCapture = projectToCapture.shots.find((shot) => shot.id === activeShotId)
       if (!shotToCapture) throw new Error('当前 Shot 不存在')
       const frame = renderRequest?.frame ?? Math.floor(currentFrameRef.current)
-      const target = createDirectorFrameOutput(glRef.current.domElement, shotToCapture.aspectRatio, 'png')
+      const target = createDirectorFrameOutput(glRef.current.domElement, shotToCapture.aspectRatio, 'png', outputPass)
       const canvas = await renderExactFrame(frame, controller.signal, target)
       const dataUrl = canvas.toDataURL('image/png')
-      const output = await onCapture(dataUrl, shotToCapture, projectToCapture, frame)
+      const output = await onCapture(dataUrl, shotToCapture, projectToCapture, frame, outputPass)
       controller.signal.throwIfAborted()
       setExportNotice(`已添加画布图片节点 ${output.node.data.title}`)
       renderRequest?.onDone(output)
@@ -1335,7 +1362,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
       const projectToExport = draftRef.current
       const shotToExport = projectToExport.shots.find((shot) => shot.id === activeShotId)
       if (!shotToExport) throw new Error('当前 Shot 不存在')
-      const target = createDirectorFrameOutput(glRef.current.domElement, shotToExport.aspectRatio, 'webm')
+      const target = createDirectorFrameOutput(glRef.current.domElement, shotToExport.aspectRatio, 'webm', outputPass)
       const frameCount = directorMaxFrame(shotToExport, projectToExport.fps) + 1
       setExportProgress({ completed: 0, total: frameCount })
       const webmData = await encodeDirectorWebM({
@@ -1344,7 +1371,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
         onProgress: (completed, total) => setExportProgress({ completed, total }),
       })
       controller.signal.throwIfAborted()
-      const output = await onExportVideo(webmData, shotToExport, projectToExport)
+      const output = await onExportVideo(webmData, shotToExport, projectToExport, outputPass)
       if (aliveRef.current) setExportNotice(`已添加画布视频节点 ${output.node.data.title}`)
       renderRequest?.onDone(output)
     } catch (error) {
@@ -1550,7 +1577,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />
               </mesh>
             )}
-            {draft.showGrid && <Grid infiniteGrid fadeDistance={50} sectionColor="#776731" cellColor="#343947" position={[0, 0.005, 0]} />}
+            {draft.showGrid && !(busy && outputPass !== 'scene') && <Grid infiniteGrid fadeDistance={50} sectionColor="#776731" cellColor="#343947" position={[0, 0.005, 0]} />}
             {viewMode === 'director' ? (
               <OrbitControls
                 makeDefault
@@ -1696,6 +1723,9 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       {DIRECTOR_POSES.map((pose) => <option key={pose.id} value={pose.id}>{pose.label}</option>)}
                     </select>
                   </label>
+                  {selected.kind === 'actor' && activeShot && (
+                    <PoseEditor shot={activeShot} actor={selected} frame={displayFrame} disabled={busy || isPlaying} update={updateActiveShot} />
+                  )}
                   {selected.poseId === 'walk' && !selectedActorTrack && <p className="text-[12px] leading-4 text-white/45">播放时间轴可预览原地步态。{selected.kind === 'actor' && '绘制路径后，演员会沿路行走。'}</p>}
                 </div>
               )}
@@ -1726,30 +1756,47 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                   )}
                   {selectedActorTrack && (
                     <>
-                      {selectedActorMotion && <p className="text-[12px] leading-4 text-white/45">当前速度 {selectedActorMotion.speedMps.toFixed(2)} m/s · 步态随行走距离自动同步</p>}
+                      {selectedActorTrack.motion === 'jump' ? (
+                        <p className="text-[12px] leading-4 text-white/60">
+                          起跳 → 落地 · {selectedActorTrack.endFrame - selectedActorTrack.startFrame} 帧
+                          {selectedActorTrack.endFrame - selectedActorTrack.startFrame > draft.fps ? '（慢动作）' : ''}
+                          <br />{stationaryJump ? '原地跳切换行走或奔跑前，请先绘制不同的落点。' : 'Ctrl 点击更新落点。'}建议腾空 12–16 帧，两端各留 15 帧蓄力和缓冲。
+                        </p>
+                      ) : selectedActorMotion && <p className="text-[12px] leading-4 text-white/45">当前速度 {selectedActorMotion.speedMps.toFixed(2)} m/s · 步态随行走距离自动同步</p>}
                       <div className="flex gap-2">
-                        <NumberField label="开始帧" value={selectedActorTrack.startFrame} step={1} disabled={activeShot.locked} onChange={(startFrame) => updateSelectedActorTrack({ startFrame: Math.max(0, Math.min(Math.floor(startFrame), selectedActorTrack.endFrame)) })} />
-                        <NumberField label="结束帧" value={selectedActorTrack.endFrame} step={1} disabled={activeShot.locked} onChange={(endFrame) => updateSelectedActorTrack({ endFrame: Math.max(selectedActorTrack.startFrame, Math.min(Math.floor(endFrame), maxFrame)) })} />
+                        <TrackFrameField label={selectedActorTrack.motion === 'jump' ? '起跳帧' : '开始帧'} value={selectedActorTrack.startFrame} disabled={activeShot.locked || selected.locked} onChange={(startFrame) => updateSelectedActorTrack({ startFrame: Math.max(0, Math.min(Math.floor(startFrame), selectedActorTrack.endFrame - (selectedActorTrack.motion === 'jump' ? 1 : 0))) })} />
+                        <TrackFrameField label={selectedActorTrack.motion === 'jump' ? '落地帧' : '结束帧'} value={selectedActorTrack.endFrame} disabled={activeShot.locked || selected.locked} onChange={(endFrame) => updateSelectedActorTrack({ endFrame: Math.max(selectedActorTrack.startFrame + (selectedActorTrack.motion === 'jump' ? 1 : 0), Math.min(Math.floor(endFrame), maxFrame)) })} />
                       </div>
                       <div className="flex gap-2">
                         <select
+                          aria-label="路径动作"
                           value={selectedActorTrack.motion}
-                          disabled={activeShot.locked}
-                          onChange={(event) => updateSelectedActorTrack({ motion: event.target.value as DirectorActorTrack['motion'] })}
+                          disabled={activeShot.locked || selected.locked}
+                          onChange={(event) => {
+                            const motion = event.target.value as DirectorActorTrack['motion']
+                            if (motion !== 'jump') return updateSelectedActorTrack({ motion })
+                            const { startFrame, endFrame } = selectedActorTrack
+                            if (endFrame > startFrame && endFrame - startFrame <= draft.fps) return updateSelectedActorTrack({ motion })
+                            const launch = Math.min(maxFrame - 1, Math.max(startFrame, Math.min(15, maxFrame - 14)))
+                            updateSelectedActorTrack({ motion, startFrame: launch, endFrame: Math.min(maxFrame, launch + 14) })
+                          }}
                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65"
                         >
-                          <option value="walk">行走</option>
-                          <option value="run">奔跑</option>
+                          <option value="walk" disabled={stationaryJump}>行走</option>
+                          <option value="run" disabled={stationaryJump}>奔跑</option>
+                          <option value="jump" disabled={selectedActorTrack.points.length !== 2 || maxFrame < 1}>
+                            {selectedActorTrack.points.length !== 2 ? '跳跃（仅限两点）' : '跳跃'}
+                          </option>
                         </select>
-                        <select
+                        {selectedActorTrack.motion !== 'jump' && <select
                           value={selectedActorTrack.interpolation}
-                          disabled={activeShot.locked}
+                          disabled={activeShot.locked || selected.locked}
                           onChange={(event) => updateSelectedActorTrack({ interpolation: event.target.value as DirectorActorTrack['interpolation'] })}
                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65"
                         >
                           <option value="smooth">平滑路径</option>
                           <option value="linear">折线路径</option>
-                        </select>
+                        </select>}
                         <label className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2 text-[12px] text-white/50">
                           <input type="checkbox" checked={selectedActorTrack.orientToPath} disabled={activeShot.locked} onChange={(event) => updateSelectedActorTrack({ orientToPath: event.target.checked })} />
                           朝向路径
@@ -1831,6 +1878,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                   ? '跟随模式由人物位置和朝向实时计算机位；切换到自由机位后可继续手动操控。'
                   : '在导演视角点击机位模型后，可用顶部“移动 / 旋转”控制器直接调整当前帧机位。'}
               </div>
+              <CameraCurve shot={activeShot} frame={displayFrame} disabled={busy || isPlaying} update={updateActiveShot} />
               <VectorFields label="摄影机位置" value={displayedCamera.position} disabled={activeShot.locked || activeShot.cameraConstraint.mode === 'follow'} onChange={(position) => updateCameraAtPlayhead({ position })} />
               <VectorFields label="注视目标" value={displayedCamera.target} disabled={activeShot.locked || activeShot.cameraConstraint.mode !== 'free'} onChange={(target) => updateCameraAtPlayhead({ target })} />
               <div className="flex gap-2"><NumberField label="FOV" value={displayedCamera.fov} step={1} disabled={activeShot.locked} onChange={(fov) => updateCameraAtPlayhead({ fov: Math.min(120, Math.max(10, fov)) })} /><NumberField label="ROLL" value={activeShot.rollDeg} step={1} disabled={activeShot.locked} onChange={(rollDeg) => updateActiveShot({ rollDeg })} /></div>
@@ -1914,24 +1962,30 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                 </div>
 
                 <div className="col-span-2 min-h-0 overflow-y-auto">
-                  {activeShot.actorTracks.length === 0 ? (
+                  <PoseTracks shot={activeShot} actors={actorElements} frame={displayFrame} maxFrame={maxFrame}
+                    headerWidth={TIMELINE_HEADER_WIDTH} seek={(id, frame) => {
+                      setIsPlaying(false); setCurrentFrame(frame); setSelectedId(id); setSelectedCameraShotId(null); setRightPanelOpen(true)
+                      if (window.innerWidth < 900) setLeftPanelOpen(false)
+                    }} />
+                  {activeShot.actorTracks.length === 0 && !activeShot.poseKeys?.length ? (
                     <div className="grid" style={{ gridTemplateColumns: `${TIMELINE_HEADER_WIDTH}px minmax(0, 1fr)` }}>
                       <div className="flex h-10 items-center border-r border-white/8 bg-[#1a1a1e] px-2 text-[12px] text-white/22">暂无人物动作轨</div>
                       <div className="h-10 bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[length:25%_100%]" />
                     </div>
                   ) : activeShot.actorTracks.map((track) => {
                       const actor = actorElements.find((item) => item.id === track.elementId)
+                      const motionLabel = { run: '跑步', walk: '行走', jump: '跳跃' }[track.motion]
                       const left = maxFrame > 0 ? (track.startFrame / maxFrame) * 100 : 0
                       const width = maxFrame > 0 ? Math.max(0.8, ((track.endFrame - track.startFrame) / maxFrame) * 100) : 100
                       return (
                         <div key={track.id} className="grid" style={{ gridTemplateColumns: `${TIMELINE_HEADER_WIDTH}px minmax(0, 1fr)` }}>
                           <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="flex h-10 min-w-0 items-center gap-2 border-b border-r border-white/[0.055] bg-[#1a1a1e] px-2 text-left hover:bg-white/[0.025]" title={`${actor?.name ?? track.elementId} · ${track.startFrame}-${track.endFrame} 帧`}>
                             <span className="director-track-icon flex h-5 w-5 flex-shrink-0 items-center justify-center rounded bg-sky-400/10 text-[12px] text-sky-300"><UserRound size={13} /></span>
-                            <span className="min-w-0"><span className="block truncate text-[12px] text-white/55">{actor?.name ?? '人物'}</span><span className="block truncate text-[12px] text-white/45">{track.motion === 'run' ? '跑步' : '行走'} · {track.interpolation === 'smooth' ? '平滑' : '折线'}</span></span>
+                            <span className="min-w-0"><span className="block truncate text-[12px] text-white/55">{actor?.name ?? '人物'}</span><span className="block truncate text-[12px] text-white/45">{motionLabel} · {track.motion === 'jump' ? '抛物线' : track.interpolation === 'smooth' ? '平滑' : '折线'}</span></span>
                           </button>
                           <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="relative block h-10 w-full border-b border-white/[0.055] bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[length:25%_100%] text-left" title={`${actor?.name ?? track.elementId} · ${formatTimelineTimecode(track.startFrame, draft.fps)} - ${formatTimelineTimecode(track.endFrame, draft.fps)}`}>
                             <span className="director-track-clip absolute top-1.5 flex h-7 min-w-3 items-center overflow-hidden rounded border border-sky-300/25 bg-sky-400/15 px-2 text-[12px] text-sky-100/70 shadow-[inset_3px_0_0_rgba(125,211,252,0.45)]" style={{ left: `${left}%`, width: `${width}%` }}>
-                              <span className="truncate">{actor?.name ?? '人物'} · {track.motion === 'run' ? '跑步' : '行走'}</span>
+                              <span className="truncate">{actor?.name ?? '人物'} · {motionLabel}</span>
                             </span>
                           </button>
                         </div>
@@ -1947,7 +2001,15 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
           )}
         </div>
         <section className="director-output-panel">
-          <h2 className="director-panel-heading"><Layers />输出到画布</h2>
+          <h2 className="director-panel-heading"><Layers />输出到画布
+            <select aria-label="输出类型" value={outputPass} disabled={busy} onChange={event => {
+              setOutputPass(event.target.value as DirectorPass); setExportNotice(''); setCaptureError('')
+            }}>
+              <option value="scene">场景</option>
+              <option value="mask">人物遮罩</option>
+              <option value="depth">深度图</option>
+            </select>
+          </h2>
           {activeShot && (
             <div className="director-output-settings">
               <label>画幅

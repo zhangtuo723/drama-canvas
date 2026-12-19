@@ -77,7 +77,12 @@ export function registerDirectorCommands(
   const route = (id) =>
     "/api/nodes/" + encodeURIComponent(id) + "/director/scene";
   const write = (id, revision, document) =>
-    api(route(id), { revision, document }, undefined, "PUT");
+    api(
+      route(id),
+      { revision, document, supportsActorKeys: true },
+      undefined,
+      "PUT",
+    );
 
   director
     .command("resources")
@@ -234,8 +239,15 @@ export function registerDirectorCommands(
     .option("--shot <id>", "默认当前镜头")
     .requiredOption("--points <x,y,z...>", "两个或更多坐标，例如 0,0,0 2,0,3")
     .option("--start <frame>", "开始帧", "0")
-    .option("--end <frame>", "结束帧；默认镜头末帧")
-    .option("--motion <walk|run>", "动作", "walk")
+    .option(
+      "--end <frame>",
+      "结束帧，跳跃默认在起跳后 14 帧落地，其他动作默认镜头末帧",
+    )
+    .option(
+      "--motion <walk|run|jump>",
+      "动作，跳跃只使用起跳和落地两个点",
+      "walk",
+    )
     .option("--interpolation <linear|smooth>", "插值", "smooth")
     .option("--no-orient", "保持演员朝向")
     .action(async (id, actorId, o) =>
@@ -247,7 +259,10 @@ export function registerDirectorCommands(
         if (!actor || actor.locked) invalid("演员不存在或已锁定");
         const startFrame = frameAt(o.start, document, shot);
         const endFrame = frameAt(
-          o.end ?? directorMaxFrame(shot, document.fps),
+          o.end ??
+            (o.motion === "jump"
+              ? Math.min(startFrame + 14, directorMaxFrame(shot, document.fps))
+              : directorMaxFrame(shot, document.fps)),
           document,
           shot,
         );

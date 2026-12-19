@@ -1,0 +1,1044 @@
+{
+  "version": 2,
+  "fps": 24,
+  "name": "跑步 · 12 米直道",
+  "backgroundColor": "#ccdfea",
+  "groundColor": "#397978",
+  "showGround": true,
+  "showGrid": false,
+  "elements": [
+    {
+      "id": "athlete",
+      "kind": "actor",
+      "name": "短跑运动员",
+      "transform": {
+        "position": {
+          "x": -4,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 90,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "color": "#ff762d",
+      "visible": true,
+      "locked": false,
+      "poseId": "stand",
+      "actorModelId": "director-rig-v1",
+      "bodyType": "standard",
+      "heightM": 1.72
+    },
+    {
+      "id": "floor-1",
+      "kind": "floor",
+      "name": "蓝色塑胶跑道",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": -0.06,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.06,
+          "z": 4.2
+        }
+      },
+      "color": "#345887",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-2",
+      "kind": "box",
+      "name": "分道线",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.001,
+          "z": -2.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.003,
+          "z": 0.045
+        }
+      },
+      "color": "#edf5f3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-3",
+      "kind": "box",
+      "name": "分道线",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.001,
+          "z": -0.69
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.003,
+          "z": 0.045
+        }
+      },
+      "color": "#edf5f3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-4",
+      "kind": "box",
+      "name": "分道线",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.001,
+          "z": 0.69
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.003,
+          "z": 0.045
+        }
+      },
+      "color": "#edf5f3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-5",
+      "kind": "box",
+      "name": "分道线",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.001,
+          "z": 2.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.003,
+          "z": 0.045
+        }
+      },
+      "color": "#edf5f3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-6",
+      "kind": "box",
+      "name": "起点标记",
+      "transform": {
+        "position": {
+          "x": -4,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-7",
+      "kind": "box",
+      "name": "起点标记底座",
+      "transform": {
+        "position": {
+          "x": -4,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-8",
+      "kind": "cone",
+      "name": "起点路标",
+      "transform": {
+        "position": {
+          "x": -4,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-9",
+      "kind": "box",
+      "name": "起点线",
+      "transform": {
+        "position": {
+          "x": -4,
+          "y": 0.005,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.06,
+          "y": 0.003,
+          "z": 4.1
+        }
+      },
+      "color": "#f8ffff",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-10",
+      "kind": "box",
+      "name": "2 米标记",
+      "transform": {
+        "position": {
+          "x": -2,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-11",
+      "kind": "box",
+      "name": "2 米标记底座",
+      "transform": {
+        "position": {
+          "x": -2,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-12",
+      "kind": "cone",
+      "name": "2 米路标",
+      "transform": {
+        "position": {
+          "x": -2,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-13",
+      "kind": "box",
+      "name": "4 米标记",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-14",
+      "kind": "box",
+      "name": "4 米标记底座",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-15",
+      "kind": "cone",
+      "name": "4 米路标",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-16",
+      "kind": "box",
+      "name": "6 米标记",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-17",
+      "kind": "box",
+      "name": "6 米标记底座",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-18",
+      "kind": "cone",
+      "name": "6 米路标",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-19",
+      "kind": "box",
+      "name": "8 米标记",
+      "transform": {
+        "position": {
+          "x": 4,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-20",
+      "kind": "box",
+      "name": "8 米标记底座",
+      "transform": {
+        "position": {
+          "x": 4,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-21",
+      "kind": "cone",
+      "name": "8 米路标",
+      "transform": {
+        "position": {
+          "x": 4,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-22",
+      "kind": "box",
+      "name": "10 米标记",
+      "transform": {
+        "position": {
+          "x": 6,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-23",
+      "kind": "box",
+      "name": "10 米标记底座",
+      "transform": {
+        "position": {
+          "x": 6,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-24",
+      "kind": "cone",
+      "name": "10 米路标",
+      "transform": {
+        "position": {
+          "x": 6,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#fcd142",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-25",
+      "kind": "box",
+      "name": "终点标记",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 0.001,
+          "z": 0.52
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.08,
+          "y": 0.003,
+          "z": 0.26
+        }
+      },
+      "color": "#ff482b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-26",
+      "kind": "box",
+      "name": "终点标记底座",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 0,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.26,
+          "y": 0.04,
+          "z": 0.26
+        }
+      },
+      "color": "#132d41",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "cone-27",
+      "kind": "cone",
+      "name": "终点路标",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 0.04,
+          "z": -1.05
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.23,
+          "y": 0.32,
+          "z": 0.23
+        }
+      },
+      "color": "#ff482b",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-28",
+      "kind": "box",
+      "name": "终点线",
+      "transform": {
+        "position": {
+          "x": 8,
+          "y": 0.005,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.06,
+          "y": 0.003,
+          "z": 4.1
+        }
+      },
+      "color": "#f8ffff",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "wall-29",
+      "kind": "wall",
+      "name": "场边挡板",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.78,
+          "z": 0.14
+        }
+      },
+      "color": "#193b53",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-30",
+      "kind": "box",
+      "name": "挡板顶沿",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0.78,
+          "z": -3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 40,
+          "y": 0.04,
+          "z": 0.16
+        }
+      },
+      "color": "#9fd5d9",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-31",
+      "kind": "box",
+      "name": "看台 1",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -4.3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 42,
+          "y": 0.91,
+          "z": 0.95
+        }
+      },
+      "color": "#648f9e",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-32",
+      "kind": "box",
+      "name": "看台 2",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -5.25
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 42,
+          "y": 1.31,
+          "z": 0.95
+        }
+      },
+      "color": "#769ea8",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-33",
+      "kind": "box",
+      "name": "看台 3",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -6.199999999999999
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 42,
+          "y": 1.71,
+          "z": 0.95
+        }
+      },
+      "color": "#648f9e",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-34",
+      "kind": "box",
+      "name": "看台 4",
+      "transform": {
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": -7.1499999999999995
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 42,
+          "y": 2.1100000000000003,
+          "z": 0.95
+        }
+      },
+      "color": "#769ea8",
+      "visible": true,
+      "locked": false
+    }
+  ],
+  "shots": [
+    {
+      "id": "side",
+      "name": "侧面跟拍 · 看步幅",
+      "durationSec": 4.5,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": -3.75,
+        "y": 1.2,
+        "z": 4.6
+      },
+      "target": {
+        "x": -3.75,
+        "y": 0.89,
+        "z": 0
+      },
+      "fov": 35,
+      "rollDeg": 0,
+      "cameraMove": "follow",
+      "cameraKeyframes": [
+        {
+          "id": "side-start",
+          "frame": 0,
+          "position": {
+            "x": -3.75,
+            "y": 1.2,
+            "z": 4.6
+          },
+          "target": {
+            "x": -3.75,
+            "y": 0.89,
+            "z": 0
+          },
+          "fov": 35,
+          "interpolation": "smooth"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "sprint-0",
+          "elementId": "athlete",
+          "startFrame": 4,
+          "endFrame": 100,
+          "points": [
+            {
+              "x": -4,
+              "y": 0,
+              "z": 0
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "z": 0
+            }
+          ],
+          "orientToPath": true,
+          "motion": "run",
+          "interpolation": "linear"
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "follow",
+        "targetElementId": "athlete",
+        "followOffset": {
+          "x": -4.6,
+          "y": 1.2,
+          "z": 0.25
+        },
+        "targetOffset": {
+          "x": 0.25,
+          "y": 0.89,
+          "z": 0
+        }
+      },
+      "locked": false
+    },
+    {
+      "id": "front",
+      "name": "斜前跟拍 · 看摆臂",
+      "durationSec": 4.5,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": -0.3500000000000001,
+        "y": 1.05,
+        "z": 3.25
+      },
+      "target": {
+        "x": -3.75,
+        "y": 0.89,
+        "z": 0
+      },
+      "fov": 35,
+      "rollDeg": 0,
+      "cameraMove": "follow",
+      "cameraKeyframes": [
+        {
+          "id": "front-start",
+          "frame": 0,
+          "position": {
+            "x": -0.3500000000000001,
+            "y": 1.05,
+            "z": 3.25
+          },
+          "target": {
+            "x": -3.75,
+            "y": 0.89,
+            "z": 0
+          },
+          "fov": 35,
+          "interpolation": "smooth"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "sprint-1",
+          "elementId": "athlete",
+          "startFrame": 4,
+          "endFrame": 100,
+          "points": [
+            {
+              "x": -4,
+              "y": 0,
+              "z": 0
+            },
+            {
+              "x": 8,
+              "y": 0,
+              "z": 0
+            }
+          ],
+          "orientToPath": true,
+          "motion": "run",
+          "interpolation": "linear"
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "follow",
+        "targetElementId": "athlete",
+        "followOffset": {
+          "x": -3.25,
+          "y": 1.05,
+          "z": 3.65
+        },
+        "targetOffset": {
+          "x": 0.25,
+          "y": 0.89,
+          "z": 0
+        }
+      },
+      "locked": false
+    }
+  ],
+  "activeShotId": "side",
+  "updatedAt": 1
+}

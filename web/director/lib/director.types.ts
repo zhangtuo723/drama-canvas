@@ -22,7 +22,7 @@ export type DirectorPoseId =
 export type DirectorActorModelId = 'director-rig-v1' | 'lightweight-v1'
 export type DirectorBodyType = 'standard' | 'heavy' | 'slim' | 'short' | 'tall'
 export type DirectorTransformMode = 'translate' | 'rotate' | 'scale'
-export type DirectorActorMotion = 'walk' | 'run'
+export type DirectorActorMotion = 'walk' | 'run' | 'jump'
 export type DirectorCameraConstraintMode = 'free' | 'look-at' | 'follow'
 export type DirectorCameraMove =
   | 'static'
@@ -96,7 +96,15 @@ export interface DirectorCameraConstraint {
   followOffset: DirectorVec3
 }
 
+export interface DirectorPoseKey {
+  elementId: string
+  frame: number
+  poseId: DirectorPoseId
+  blendFrames: number
+}
+
 export interface DirectorShot {
+  poseKeys?: DirectorPoseKey[]
   id: string
   name: string
   durationSec: number

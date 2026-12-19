@@ -2,20 +2,20 @@
 // docs/third-party/aigc-line-LICENSE.txt. See the GLB's separate asset notice.
 import { useLoader } from '@react-three/fiber'
 import React, { useEffect, useLayoutEffect, useMemo } from 'react'
-import { Color, Group, Mesh, MeshStandardMaterial, SkinnedMesh, type Material, type Skeleton } from 'three'
+import { Vector3, Color, Group, Mesh, MeshStandardMaterial, SkinnedMesh, type Material, type Skeleton } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js'
-import { DIRECTOR_ACTOR_ASSET_URL, describeDirectorActor, type DirectorActorRigDescription, type DirectorActorRigOptions } from './lib/actor-rig'
-import { applyDirectorActorRig, captureDirectorActorRestPose, resolveDirectorActorPlacement } from './lib/actor-rig-runtime'
+import { DIRECTOR_ACTOR_ASSET_URL, blendDirectorRig, describeDirectorActor, type DirectorActorRigDescription, type DirectorActorRigOptions } from './lib/actor-rig'
+import { applyDirectorActorRig, directorActorLocalBounds, captureDirectorActorRestPose, resolveDirectorActorPlacement } from './lib/actor-rig-runtime'
 
 /** Each actor gets its own bones/materials; geometry/textures remain GLTF cached. */
 export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand', heightM = 1.72, motionPhase,
-  motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion, rows = 1, columns = 1, spacing = 1.25
+  motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion, jump, transition, rows = 1, columns = 1, spacing = 1.25
 }: DirectorActorRigOptions & { rows?: number; columns?: number; spacing?: number }) {
   const description = useMemo(() => describeDirectorActor({ color, bodyType, poseId, heightM, motionPhase,
-    motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion }),
-  [bodyType, color, heightM, motionPhase, poseId, motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion])
-  if (rows === 1 && columns === 1) return <ActorInstance description={description} />
+    motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion, jump }),
+  [bodyType, color, heightM, motionPhase, poseId, motionSpeedMps, motionStrideM, motionWeight, motionSteps, motion, jump])
+  if (rows === 1 && columns === 1) return <ActorInstance description={description} transition={transition} />
   return <group>
     {Array.from({ length: rows * columns }, (_, index) => (
       <group key={index} position={[(index % columns) * spacing, 0, Math.floor(index / columns) * spacing]}>
@@ -25,7 +25,7 @@ export function RiggedActorModel({ color, bodyType = 'standard', poseId = 'stand
   </group>
 }
 
-function ActorInstance({ description }: { description: DirectorActorRigDescription }) {
+function ActorInstance({ description, transition }: { description: DirectorActorRigDescription; transition?: DirectorActorRigOptions['transition'] }) {
   const gltf = useLoader(GLTFLoader, DIRECTOR_ACTOR_ASSET_URL)
   const instance = useMemo(() => {
     const scene = cloneSkeleton(gltf.scene)
@@ -36,6 +36,7 @@ function ActorInstance({ description }: { description: DirectorActorRigDescripti
     scene.traverse((object) => {
       if (!(object instanceof Mesh)) return
       // Bounds are pose-dependent; disable stale rest-pose frustum culling.
+      object.userData.directorActor = true
       object.frustumCulled = false
       object.castShadow = true
       object.receiveShadow = true
@@ -60,10 +61,23 @@ function ActorInstance({ description }: { description: DirectorActorRigDescripti
     const placement = resolveDirectorActorPlacement(instance.scene, instance.rest, description)
     instance.root.scale.setScalar(placement.scale)
     instance.scene.position.set(...placement.position)
+    if (transition) {
+      const target = describeDirectorActor(transition.to)
+      const end = resolveDirectorActorPlacement(instance.scene, instance.rest, target)
+      instance.scene.position.lerp(new Vector3(...end.position), transition.amount)
+      applyDirectorActorRig(instance.scene, instance.rest, blendDirectorRig(description, target, transition.amount))
+      // Bent knees change height nonlinearly. Ground the actual blended mesh
+      // between static poses, preserving authored flight for moving actors.
+      if (!description.motionWeight && !target.motionWeight) {
+        instance.scene.position.y = -directorActorLocalBounds(instance.scene).min.y
+        instance.scene.updateMatrixWorld(true)
+      }
+      return
+    }
     // Placement changes the parents used by attached-mode skinning; refresh the
     // matrices before the exact-frame capture bridge renders this same commit.
     applyDirectorActorRig(instance.scene, instance.rest, description)
-  }, [description, instance])
+  }, [description, instance, transition])
 
   useEffect(() => () => {
     // Never dispose cached GLTF geometry or textures shared by other actors.

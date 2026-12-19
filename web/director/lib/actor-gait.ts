@@ -283,6 +283,69 @@ function supportPelvisHeight(chain: Chain, target: Vector3, kneeFlex: number) {
 /** Explicit contact/swing channels: a planted foot moves backward at root speed. */
 const smoothstep = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t) }
 const verticalAxis = new Vector3(0, 1, 0)
+
+export type DirectorJump = { timeSec: number; flightSec: number }
+
+/** The path moves the actor through the air. Solve the two feet in the actor's
+ * frame so loading and landing occur over the same planted contact points. */
+export function sampleDirectorJump({ timeSec: t, flightSec }: DirectorJump, bodyType: DirectorBodyType, heightM: number) {
+  const after = t - flightSec
+  const phase = clamp(t / flightSec, 0, 1)
+  const weight = smoothstep((t + .62) / .25) * smoothstep((.63 - after) / .25)
+  const prepare = smoothstep((t + .55) / .35) * smoothstep(-t / .20)
+  const absorb = smoothstep(after / .17) * smoothstep((.57 - after) / .40)
+  const air = Math.sin(Math.PI * phase)
+  const tuck = air * air
+  const load = prepare + absorb
+  const drive = smoothstep((t + .22) / .24) * smoothstep((.34 - after) / .36)
+  const rad = Math.PI / 180
+  const pitch = -20 * load - 7 * drive - 6 * tuck
+  const torsoPitch = -13 * load - 5 * tuck
+  const bodyControls = { 'body.pitch': pitch, 'torso.pitch': torsoPitch, 'head.pitch': (pitch + torsoPitch) * .8 }
+  const pelvisDelta = pivotRotation(calibration.profiles[bodyType].pivots.pelvis, [0, 0, -pitch * rad])
+  const torsoDelta = pelvisDelta.clone().multiply(pivotRotation(calibration.profiles[bodyType].pivots.torso, [0, 0, -torsoPitch * rad]))
+  const profile = getChains(bodyType)
+  const legScale = DIRECTOR_GAIT_DEFINITION.bodyLegFactors[bodyType]
+  const pelvisY = -(.20 * prepare + .18 * absorb + .016 * drive) * legScale
+  const pelvisZ = (-.105 * load + .075 * drive * Math.cos(phase * Math.PI)) * legScale
+  const adjustments: ReturnType<typeof solveLeg> = []
+  for (const [side, sign] of [['left', 1], ['right', -1]] as const) {
+    const leg = profile[`${side}Leg`], arm = profile[`${side}Arm`]
+    leg.parent.matrix.copy(pelvisDelta).multiply(leg.baseParentMatrix)
+    leg.parent.updateMatrixWorld(true)
+    const target = leg.positions[2].clone()
+    target.y += (.19 * tuck + .055 * air) * legScale - pelvisY
+    target.z += (.09 * tuck - .11 * Math.sin(phase * 2 * Math.PI)) * legScale - pelvisZ
+    const pole = new Vector3(sign * .12, 0, 1)
+    const footPitch = (18 * air - 13 * tuck) * rad
+    let solution = solveLeg(leg, target, pole, footPitch, 0)
+    // Correct the sole of nonuniformly scaled legs while planted.
+    if (t <= 0 || after >= 0) {
+      for (let iteration = 0; iteration < 5; iteration++) {
+        let bottom = Infinity
+        for (const point of leg.solePoints) bottom = Math.min(bottom, tmp.a.copy(point).applyMatrix4(leg.bones[2].matrixWorld).y)
+        const correction = -pelvisY - bottom
+        if (Math.abs(correction) < .00005) break
+        target.y += correction
+        solution = solveLeg(leg, target, pole, footPitch, 0)
+      }
+    }
+    adjustments.push(...solution)
+    arm.parent.matrix.copy(torsoDelta).multiply(arm.baseParentMatrix)
+    arm.bones.forEach((bone, index) => bone.quaternion.copy(arm.neutral[index]))
+    arm.parent.updateMatrixWorld(true)
+    const upper = (-50 * prepare + (105 - 54 * phase) * drive + 17 * absorb) * rad
+    const lower = upper + (16 + 16 * tuck) * rad
+    const shoulder = arm.bones[0].getWorldPosition(new Vector3())
+    aim(arm, 0, shoulder.add(new Vector3(sign * .26, -Math.cos(upper), Math.sin(upper))))
+    const elbow = arm.bones[1].getWorldPosition(new Vector3())
+    aim(arm, 1, elbow.add(new Vector3(sign * .04, -Math.cos(lower), Math.sin(lower))))
+    orientRelaxedHand(arm)
+    adjustments.push(...boneAdjustments(arm))
+  }
+  const scale = heightM / calibration.referenceHeightM
+  return { weight, bodyControls, adjustments, rootOffsetM: [0, pelvisY * scale, pelvisZ * scale] as [number, number, number] }
+}
 function footAt(phase: number, strideM: number, stance: number, liftM: number, motion: Motion, step?: DirectorFootprint) {
   const p = ((phase % 1) + 1) % 1
   const { heelStrikeDeg, toeOffDeg, strikeShare } = DIRECTOR_GAIT_DEFINITION[motion]

@@ -318,3 +318,52 @@ test("undo restores scene versions, ID reuse is isolated, and exports carry scen
   store.redo();
   assert.deepEqual(store.directorScene("stage"), replacement);
 });
+
+test("an older editor cannot auto-save a blank scene over motion it cannot load", async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "director-protect-"));
+  const service = await serveShared(0, {
+    runtimeDir: path.join(dir, "runtime"),
+  });
+  t.after(async () => {
+    await service.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const project = service.openProject(path.join(dir, "canvas"));
+  const store = service.projects.get(project.id).service.store;
+  createNode(store, "stage");
+  const initial = await read(project.url, "stage");
+  for (const feature of ["jump", "poseKeys"]) {
+    const document = scene();
+    if (feature === "jump") document.shots[0].actorTracks[0].motion = "jump";
+    else
+      document.shots[0].poseKeys = [
+        { elementId: "actor", frame: 5, poseId: "wave", blendFrames: 3 },
+      ];
+    const current = await read(project.url, "stage");
+    const updated = await (
+      await save(project, "stage", current.revision, document)
+    ).json();
+    const old = await save(
+      project,
+      "stage",
+      updated.revision,
+      initial.document,
+    );
+    assert.equal(old.status, 412);
+    assert.equal((await old.json()).code, "DIRECTOR_CLIENT_OUTDATED");
+    assert.deepEqual(await read(project.url, "stage"), updated);
+    const replacement = await fetch(sceneUrl(project.url, "stage"), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Canvas-Token": project.token,
+      },
+      body: JSON.stringify({
+        revision: updated.revision,
+        document: initial.document,
+        supportsActorKeys: true,
+      }),
+    });
+    assert.equal(replacement.status, 200);
+  }
+});

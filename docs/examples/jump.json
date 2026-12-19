@@ -1,0 +1,1017 @@
+{
+  "version": 2,
+  "fps": 24,
+  "name": "跳跃 · 越过低栏",
+  "backgroundColor": "#e0f0f2",
+  "groundColor": "#468075",
+  "showGround": true,
+  "showGrid": false,
+  "elements": [
+    {
+      "id": "athlete",
+      "kind": "actor",
+      "name": "跳跃运动员",
+      "transform": {
+        "position": {
+          "x": -0.8,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 90,
+          "z": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "color": "#ff8342",
+      "visible": true,
+      "locked": false,
+      "poseId": "stand",
+      "actorModelId": "director-rig-v1",
+      "bodyType": "standard",
+      "heightM": 1.72
+    },
+    {
+      "id": "floor-1",
+      "kind": "floor",
+      "name": "起跳区",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": -0.05,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 18,
+          "y": 0.05,
+          "z": 3.4
+        }
+      },
+      "color": "#335888",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-2",
+      "kind": "box",
+      "name": "边线",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.001,
+          "z": -1.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 18,
+          "y": 0.003,
+          "z": 0.04
+        }
+      },
+      "color": "#ddeeea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-3",
+      "kind": "box",
+      "name": "起跳标记",
+      "transform": {
+        "position": {
+          "x": -0.8,
+          "y": 0.001,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.055,
+          "y": 0.002,
+          "z": 1.5
+        }
+      },
+      "color": "#ffd349",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-4",
+      "kind": "box",
+      "name": "栏架支座",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -0.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.24,
+          "y": 0.035,
+          "z": 0.08
+        }
+      },
+      "color": "#113347",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-5",
+      "kind": "box",
+      "name": "栏架",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -0.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.05,
+          "y": 0.18,
+          "z": 0.05
+        }
+      },
+      "color": "#f1f6ef",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-6",
+      "kind": "box",
+      "name": "边线",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.001,
+          "z": 1.5
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 18,
+          "y": 0.003,
+          "z": 0.04
+        }
+      },
+      "color": "#ddeeea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-7",
+      "kind": "box",
+      "name": "落地标记",
+      "transform": {
+        "position": {
+          "x": 0.8,
+          "y": 0.001,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.055,
+          "y": 0.002,
+          "z": 1.5
+        }
+      },
+      "color": "#ffd349",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-8",
+      "kind": "box",
+      "name": "栏架支座",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.24,
+          "y": 0.035,
+          "z": 0.08
+        }
+      },
+      "color": "#113347",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-9",
+      "kind": "box",
+      "name": "栏架",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0.62
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.05,
+          "y": 0.18,
+          "z": 0.05
+        }
+      },
+      "color": "#f1f6ef",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-10",
+      "kind": "box",
+      "name": "22 厘米低栏",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.18,
+          "z": 0
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.065,
+          "y": 0.04,
+          "z": 1.34
+        }
+      },
+      "color": "#fbbc31",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-11",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -1.6,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.24
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-12",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -1.4000000000000001,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-13",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -1.2000000000000002,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-14",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -1,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-15",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -0.8,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.24
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-16",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -0.6000000000000001,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-17",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -0.4,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-18",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": -0.2,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-19",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.24
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-20",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 0.2,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-21",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 0.4,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-22",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 0.6000000000000001,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-23",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 0.8,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.24
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-24",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 1,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-25",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 1.2000000000000002,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-26",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 1.4000000000000001,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.1
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-27",
+      "kind": "box",
+      "name": "20 厘米刻度",
+      "transform": {
+        "position": {
+          "x": 1.6,
+          "y": 0.001,
+          "z": 1.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 0.015,
+          "y": 0.004,
+          "z": 0.24
+        }
+      },
+      "color": "#c1daea",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "wall-28",
+      "kind": "wall",
+      "name": "隔离墙",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 35,
+          "y": 0.85,
+          "z": 0.18
+        }
+      },
+      "color": "#17394f",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-29",
+      "kind": "box",
+      "name": "护栏",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0.85,
+          "z": -3
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 35,
+          "y": 0.045,
+          "z": 0.19
+        }
+      },
+      "color": "#adcfd3",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-30",
+      "kind": "box",
+      "name": "看台 1",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -4.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 34,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "color": "#608a9c",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-31",
+      "kind": "box",
+      "name": "看台 2",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -5.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 34,
+          "y": 1.37,
+          "z": 1
+        }
+      },
+      "color": "#779daa",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-32",
+      "kind": "box",
+      "name": "看台 3",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -6.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 34,
+          "y": 1.74,
+          "z": 1
+        }
+      },
+      "color": "#608a9c",
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "box-33",
+      "kind": "box",
+      "name": "看台 4",
+      "transform": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -7.1
+        },
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "scale": {
+          "x": 34,
+          "y": 2.11,
+          "z": 1
+        }
+      },
+      "color": "#779daa",
+      "visible": true,
+      "locked": false
+    }
+  ],
+  "shots": [
+    {
+      "id": "hurdle",
+      "name": "侧面 · 跳过低栏",
+      "durationSec": 3,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": 0.85,
+        "y": 1.38,
+        "z": 5.4
+      },
+      "target": {
+        "x": 0,
+        "y": 1.04,
+        "z": 0
+      },
+      "fov": 33,
+      "rollDeg": 0,
+      "cameraMove": "static",
+      "cameraKeyframes": [
+        {
+          "id": "hurdle-start",
+          "frame": 0,
+          "position": {
+            "x": 0.85,
+            "y": 1.38,
+            "z": 5.4
+          },
+          "target": {
+            "x": 0,
+            "y": 1.04,
+            "z": 0
+          },
+          "fov": 33,
+          "interpolation": "smooth"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "jump-0",
+          "elementId": "athlete",
+          "motion": "jump",
+          "startFrame": 24,
+          "endFrame": 38,
+          "points": [
+            {
+              "x": -0.8,
+              "y": 0,
+              "z": 0
+            },
+            {
+              "x": 0.8,
+              "y": 0,
+              "z": 0
+            }
+          ],
+          "orientToPath": true,
+          "interpolation": "linear"
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false
+    },
+    {
+      "id": "vertical",
+      "name": "斜前 · 原地纵跳",
+      "durationSec": 3,
+      "aspectRatio": "16:9",
+      "position": {
+        "x": 2.65,
+        "y": 1.38,
+        "z": 2.95
+      },
+      "target": {
+        "x": -0.8,
+        "y": 1.04,
+        "z": 0
+      },
+      "fov": 33,
+      "rollDeg": 0,
+      "cameraMove": "static",
+      "cameraKeyframes": [
+        {
+          "id": "vertical-start",
+          "frame": 0,
+          "position": {
+            "x": 2.65,
+            "y": 1.38,
+            "z": 2.95
+          },
+          "target": {
+            "x": -0.8,
+            "y": 1.04,
+            "z": 0
+          },
+          "fov": 33,
+          "interpolation": "smooth"
+        }
+      ],
+      "actorTracks": [
+        {
+          "id": "jump-1",
+          "elementId": "athlete",
+          "motion": "jump",
+          "startFrame": 24,
+          "endFrame": 36,
+          "points": [
+            {
+              "x": -0.8,
+              "y": 0,
+              "z": 0
+            },
+            {
+              "x": -0.8,
+              "y": 0,
+              "z": 0
+            }
+          ],
+          "orientToPath": true,
+          "interpolation": "linear"
+        }
+      ],
+      "cameraConstraint": {
+        "mode": "free",
+        "targetOffset": {
+          "x": 0,
+          "y": 1.45,
+          "z": 0
+        },
+        "followOffset": {
+          "x": 0,
+          "y": 1.8,
+          "z": -4
+        }
+      },
+      "locked": false
+    }
+  ],
+  "activeShotId": "hurdle",
+  "updatedAt": 1
+}

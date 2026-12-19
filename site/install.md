@@ -4,7 +4,7 @@
 
 ## 1. 检查环境和已有 CLI
 
-- 运行 `node --version`、`npm --version` 和 `drama-canvas --version`。需要 Node.js 22.12 或更高版本。已有 CLI 达到 `0.6.0` 且能启动时可直接复用。使用 3D 预演时，浏览器需支持 WebGL 2，WebM 导出还需要 WebCodecs。
+- 运行 `node --version`、`npm --version` 和 `drama-canvas --version`。需要 Node.js 22.12 或更高版本。已有 CLI 达到 `0.7.0` 且能启动时可直接复用。使用 3D 预演时，浏览器需支持 WebGL 2，WebM 导出还需要 WebCodecs。
 - 如果 Node.js 缺失或版本不足，按当前系统的授权方式从 [Node.js 官网](https://nodejs.org/en/download) 安装或升级，再继续。如果当前会话只有网页访问能力，请说明需要切到可执行本机命令的会话。
 
 ## 2. 安装 CLI（仅在需要安装或升级时）

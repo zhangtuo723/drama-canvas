@@ -2,7 +2,7 @@
 // docs/third-party/aigc-line-LICENSE.txt.
 import type { DirectorBodyType, DirectorPoseId } from './director.types'
 import { Euler, Quaternion } from 'three'
-import { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorRelaxedArms, type DirectorFootprints } from './actor-gait'
+import { DIRECTOR_GAIT_DEFINITION, resolveDirectorGaitBlendRoot, sampleDirectorGait, sampleDirectorJump, sampleDirectorRelaxedArms, type DirectorFootprints, type DirectorJump } from './actor-gait'
 
 export const DIRECTOR_ACTOR_RIG_VERSION = 'drama-mannequin-v4'
 export const DIRECTOR_ACTOR_ASSET_URL = '/models/director/drama-mannequin.glb'
@@ -151,6 +151,8 @@ export function directorActorBoneScales(bodyType: DirectorBodyType): Record<stri
 }
 
 export interface DirectorActorRigOptions {
+  jump?: DirectorJump
+  transition?: { to: DirectorActorRigOptions; amount: number }
   poseId?: DirectorPoseId
   bodyType?: DirectorBodyType
   heightM?: number
@@ -178,7 +180,36 @@ const legBones = new Set<string>([
 const rad = (value = 0) => value * Math.PI / 180
 
 /** Shared by the browser renderer and server resource API; no DOM or I/O. */
-export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard', heightM = 1.72, color = '#38a0b3', motionPhase,
+export function describeDirectorActor(options: DirectorActorRigOptions = {}): DirectorActorRigDescription {
+  const { jump, poseId = 'stand', bodyType = 'standard', heightM = 1.72, color } = options
+  if (!jump) return describeBaseActor(options)
+  const sample = sampleDirectorJump(jump, bodyType, heightM)
+  const base = describeBaseActor({ poseId: poseId === 'walk' ? 'stand' : poseId, bodyType, heightM, color })
+  if (!sample.weight) return base
+  const standing = base.poseId === 'stand' ? base : describeBaseActor({ bodyType, heightM, color })
+  const solved = new Map(sample.adjustments.map(item => [item.bone, item.quaternion]))
+  const b = DIRECTOR_ACTOR_BONES
+  const rotations: Record<string, DirectorRigVector> = {
+    [b.pelvis]: [0, 0, -rad(sample.bodyControls['body.pitch'])],
+    [b.torso]: [0, 0, -rad(sample.bodyControls['torso.pitch'])],
+    [b.head]: [0, 0, rad(sample.bodyControls['head.pitch'])],
+  }
+  const bones = standing.boneAdjustments.map(item => ({
+    ...item, rotation: rotations[item.bone] ?? item.rotation, quaternion: solved.get(item.bone) ?? item.quaternion,
+  }))
+  const result = blendDirectorRig(base, { ...standing, boneAdjustments: bones }, sample.weight)
+  const offset = resolveDirectorGaitBlendRoot({
+    bodyType, heightM, basePoseId: base.poseId, weight: sample.weight,
+    controls: { 'body.pitch': -result.boneAdjustments.find(item => item.bone === b.pelvis)!.rotation[2] * 180 / Math.PI },
+    boneAdjustments: result.boneAdjustments, fallbackRootOffsetM: sample.rootOffsetM,
+  })
+  result.root = { ...base.root, motionOffsetM: [offset[0], offset[1], sample.rootOffsetM[2] * sample.weight] }
+  result.motionWeight = sample.weight
+  result.grounding = { ...base.grounding, locomotionStandWeight: sample.weight }
+  return result
+}
+
+function describeBaseActor({ poseId = 'stand', bodyType = 'standard', heightM = 1.72, color = '#38a0b3', motionPhase,
   motionSpeedMps, motionStrideM, motionWeight = 1, motionSteps, motion = 'walk' }: DirectorActorRigOptions = {}) {
   const strideStill = poseId === 'walk' && motionPhase === undefined
   const basePoseId = poseId === 'walk' ? 'stand' : poseId
@@ -308,4 +339,20 @@ export function describeDirectorActor({ poseId = 'stand', bodyType = 'standard',
   }
 }
 
-export type DirectorActorRigDescription = ReturnType<typeof describeDirectorActor>
+export type DirectorActorRigDescription = ReturnType<typeof describeBaseActor>
+
+/** Blend rest-relative rotations on the shortest arc, even across Euler wraparound. */
+export function blendDirectorRig(from: DirectorActorRigDescription, to: DirectorActorRigDescription, t: number) {
+  const rotation = (item: DirectorActorBoneAdjustment) => item.quaternion
+    ? new Quaternion().fromArray(item.quaternion)
+    : new Quaternion().setFromEuler(new Euler(...item.rotation, 'XYZ'))
+  const targets = new Map(to.boneAdjustments.map(item => [item.bone, item]))
+  const boneAdjustments = from.boneAdjustments.map(item => {
+    const target = targets.get(item.bone)
+    if (!target) return item
+    const q = rotation(item).slerp(rotation(target), t)
+    const euler = new Euler().setFromQuaternion(q)
+    return { ...item, quaternion: q.toArray(), rotation: [euler.x, euler.y, euler.z] as DirectorRigVector }
+  })
+  return { ...from, boneAdjustments }
+}

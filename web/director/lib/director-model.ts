@@ -6,6 +6,7 @@ import type {
   DirectorActorModelId,
   DirectorBodyType,
   DirectorCameraKeyframe,
+  DirectorPoseKey,
   DirectorElement,
   DirectorProject,
   DirectorSceneDraft,
@@ -101,6 +102,7 @@ export function removeDirectorElement(project: DirectorProject, elementId: strin
         : shot.cameraConstraint
       return {
         ...shot,
+        ...(shot.poseKeys && { poseKeys: shot.poseKeys.filter(key => key.elementId !== elementId) }),
         actorTracks: shot.actorTracks.filter((track) => track.elementId !== elementId),
         cameraConstraint,
       }
@@ -113,7 +115,9 @@ export function directorDurationTrimWarning(shot: DirectorShot, fps: number, dur
   const lastFrame = directorMaxFrame({ ...shot, durationSec }, fps)
   const keys = shot.cameraKeyframes.filter((key) => key.frame > lastFrame).length
   const tracks = shot.actorTracks.filter((track) => track.endFrame > lastFrame).length
+  const poses = shot.poseKeys?.filter(key => key.frame > lastFrame).length
   const effects = [
+    poses && `删除 ${poses} 个动作关键帧`,
     keys && `删除 ${keys} 个机位关键帧`,
     tracks && `裁剪 ${tracks} 条人物轨道`,
   ].filter(Boolean)
@@ -147,8 +151,9 @@ export function patchDirectorShot(
       }
       if ('durationSec' in patch) {
         const maxFrame = directorMaxFrame(next, project.fps)
+        if (next.poseKeys) next.poseKeys = next.poseKeys.filter(key => key.frame <= maxFrame)
         next.cameraKeyframes = next.cameraKeyframes.filter((keyframe) => keyframe.frame <= maxFrame)
-        next.actorTracks = next.actorTracks.map((track) => ({
+        next.actorTracks = next.actorTracks.filter(track => track.motion !== 'jump' || track.startFrame < maxFrame).map((track) => ({
           ...track,
           startFrame: Math.min(track.startFrame, maxFrame),
           endFrame: Math.min(Math.max(track.startFrame, track.endFrame), maxFrame),
@@ -167,7 +172,7 @@ const lerpVec3 = (from: DirectorVec3, to: DirectorVec3, amount: number): Directo
   z: lerp(from.z, to.z, amount),
 })
 
-function interpolationAmount(kind: DirectorCameraKeyframe['interpolation'], amount: number): number {
+export function interpolationAmount(kind: DirectorCameraKeyframe['interpolation'], amount: number): number {
   const t = Math.min(1, Math.max(0, amount))
   if (kind === 'hold') return 0
   if (kind === 'smooth') return t * t * (3 - 2 * t)
@@ -241,6 +246,11 @@ export function applyDirectorSceneDraft(
 
 /** Expands a smooth actor path into deterministic samples before arc-length sampling. */
 export function directorActorPathPoints(track: DirectorActorTrack, samplesPerSegment = 12): DirectorVec3[] {
+  if (track.motion === 'jump' && track.points.length === 2) {
+    const steps = Math.max(2, Math.floor(samplesPerSegment))
+    return Array.from({ length: steps + 1 }, (_, i) =>
+      sampleDirectorActorPosition(track, lerp(track.startFrame, track.endFrame, i / steps)))
+  }
   if (track.interpolation !== 'smooth' || track.points.length < 3) return track.points.map(clone)
   const result: DirectorVec3[] = []
   const steps = Math.max(2, Math.floor(samplesPerSegment))
@@ -367,6 +377,15 @@ function directorActorPositionAt(track: DirectorActorTrack, amount: number): Dir
 }
 
 export function sampleDirectorActorPosition(track: DirectorActorTrack, frame: number, fps = 24): DirectorVec3 {
+  if (track.motion === 'jump' && track.points.length === 2) {
+    const span = Math.max(1, track.endFrame - track.startFrame)
+    const t = Math.min(1, Math.max(0, (frame - track.startFrame) / span))
+    // Longer takes play the same one-second arc in slow motion.
+    const seconds = Math.min(1, span / fps)
+    const position = lerpVec3(track.points[0], track.points[1], t)
+    position.y += 0.5 * 9.81 * seconds ** 2 * t * (1 - t)
+    return position
+  }
   return directorActorPositionAt(track, directorActorTrackTiming(track, frame, fps).amount)
 }
 
@@ -390,13 +409,13 @@ function sampleActorPathTransform(
 ): DirectorTransform {
   const track = shot.actorTracks.find((item) => item.elementId === element.id)
   if (!track || track.points.length === 0) return clone(element.transform)
-  const amount = directorActorTrackTiming(track, frame, fps).amount
-  const position = directorActorPositionAt(track, amount)
+  const position = sampleDirectorActorPosition(track, frame, fps)
   if (!track.orientToPath || track.points.length < 2) {
     return { ...clone(element.transform), position }
   }
   const rotation = clone(element.transform.rotation)
-  const heading = pathHeading(track, amount * directorActorPathLength(track))
+  const distance = track.motion === 'jump' ? 0 : directorActorTrackTiming(track, frame, fps).amount * directorActorPathLength(track)
+  const heading = pathHeading(track, distance)
   if (heading !== undefined) rotation.y = heading + modelYawOffset
   return { ...clone(element.transform), position, rotation }
 }
@@ -469,15 +488,47 @@ export function sampleDirectorActorMotion(
   fps = 24,
 ): DirectorActorMotionSample {
   const track = shot.actorTracks.find((item) => item.elementId === element.id)
+  let previous: DirectorPoseKey | undefined
+  let next: DirectorPoseKey | undefined
+  for (const key of shot.poseKeys ?? []) {
+    if (key.elementId !== element.id) continue
+    if (key.frame <= frame && (!previous || key.frame > previous.frame)) previous = key
+    if (key.frame > frame && (!next || key.frame < next.frame)) next = key
+  }
+  const poseId = previous?.poseId ?? element.poseId
+  const start = next ? Math.max(previous?.frame ?? 0, next.frame - next.blendFrames) : 0
+  if (next && frame > start && poseId !== next.poseId) {
+    // Evaluate both poses at the same absolute time, including any path gait.
+    const plain = { ...shot, poseKeys: undefined }
+    const from = sampleDirectorActorMotion(plain, { ...element, poseId }, frame, fps)
+    const to = sampleDirectorActorMotion(plain, { ...element, poseId: next.poseId }, frame, fps)
+    from.rigOptions.transition = { to: to.rigOptions, amount: interpolationAmount('smooth', (frame - start) / (next.frame - start)) }
+    return from
+  }
   const baseOptions: DirectorActorRigOptions = {
-    color: element.color, bodyType: element.bodyType, heightM: element.heightM, poseId: element.poseId,
+    color: element.color, bodyType: element.bodyType, heightM: element.heightM, poseId,
   }
   const safeFps = Number.isFinite(fps) && fps > 0 ? fps : 24
   const actorTransform = sampleDirectorActorTransform(shot, element, frame, safeFps)
   const pathLength = track ? directorActorPathLength(track) : 0
   const durationFrames = track ? track.endFrame - track.startFrame : 0
+  if (track?.motion === 'jump') {
+    const timeSec = (frame - track.startFrame) / safeFps
+    const flightSec = Math.max(1, durationFrames) / safeFps
+    const phase = Math.max(0, Math.min(1, timeSec / flightSec))
+    const airborne = timeSec >= 0 && timeSec < flightSec
+    const first = track.points[0], last = track.points.at(-1)!
+    const horizontal = Math.hypot(last.x - first.x, last.z - first.z)
+    const velocityY = (last.y - first.y + 4.905 * Math.min(1, flightSec) ** 2 * (1 - 2 * phase)) / flightSec
+    const speed = Math.hypot(horizontal / flightSec, velocityY)
+    const jump = { timeSec, flightSec }
+    return { transform: actorTransform, hasTrack: true, distanceM: phase * horizontal,
+      speedMps: airborne ? speed : 0, referenceSpeedMps: horizontal / flightSec,
+      phase, strideM: 0, weight: airborne ? 1 : 0, motion: 'jump',
+      rigOptions: { ...baseOptions, jump } }
+  }
   if (!track || durationFrames <= 0 || pathLength <= 1e-6) {
-    if (!track && element.poseId === 'walk') {
+    if (!track && poseId === 'walk') {
       const speed = DIRECTOR_GAIT_DEFINITION.walk.nominalSpeedMps
       const metrics = resolveDirectorGaitMetrics({ ...baseOptions, speedMps: speed })
       const phase = Math.max(0, Number.isFinite(frame) ? frame : 0) / safeFps * metrics.cyclesPerSecond
@@ -683,8 +734,8 @@ export function removeDirectorCameraKeyframe(
 }
 
 /**
- * Convert persisted/agent data to a safe project. Structurally damaged input
- * falls back to a fresh document; valid input is cleaned up semantically.
+ * Clean up known legacy fields. Never auto-save a blank replacement for
+ * documents from a newer editor or a damaged project.
  */
 export function normalizeDirectorProject(value: unknown, fallbackName = '未命名导演场景'): DirectorProject {
   const candidate = value && typeof value === 'object' && Array.isArray((value as Record<string, unknown>).shots)
@@ -698,7 +749,12 @@ export function normalizeDirectorProject(value: unknown, fallbackName = '未命�
       }
     : value
   const parsed = directorProjectSchema.safeParse(candidate)
-  if (!parsed.success) return createDefaultDirectorProject(fallbackName)
+  if (!parsed.success) {
+    if (value == null) return createDefaultDirectorProject(fallbackName)
+    throw Object.assign(new Error('场景格式不兼容或数据不完整，请升级后重新打开。已保留原场景。'), {
+      code: 'UNSUPPORTED_DIRECTOR_SCENE',
+    })
+  }
   const source = parsed.data as DirectorProject
   const elementIds = new Set<string>()
   const elements = source.elements.filter((element) => {
@@ -756,6 +812,7 @@ export function normalizeDirectorProject(value: unknown, fallbackName = '未命�
       : shot.cameraConstraint
     return {
       ...shot,
+      ...(shot.poseKeys && { poseKeys: shot.poseKeys.filter(key => key.frame <= maxFrame && elements.some(e => e.id === key.elementId && e.kind === 'actor')) }),
       cameraKeyframes: normalizedKeyframes,
       actorTracks,
       cameraConstraint,

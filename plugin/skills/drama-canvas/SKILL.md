@@ -11,7 +11,7 @@ The browser is a media canvas with image, video, audio, 3D director and pose nod
 
 ## Ensure the CLI is available
 
-Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, the task center and path-aware walking and running. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
+Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, the task center and path-aware walking and running. Use 0.7.0+ for pose keyframes, jumps, the camera curve editor, and mask/depth exports. Save projects and close old editor tabs before upgrading. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
 
 If the executable is missing or too old for the requested feature, check `npm view drama-canvas version`. When the registry offers a sufficient version, install the package in a writable user directory:
 
@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.6.0.tgz`, or install from the project's GitHub main branch:
+If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.0.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
@@ -116,6 +116,8 @@ Audio uses the same node and generation commands: `node add --file /absolute/voi
 Create a director node or use the selected director node's ID. Each director node owns a scene with its own revision. `director resources` lists the supported element kinds, models, body profiles and pose IDs. In the viewer, choose **打开导演台** on a **3D 预演台** node and **保存并返回** to return to the canvas.
 
 For an in-place walk, choose **人物动作 → 迈步行走** or create an actor or crowd with `--pose walk`. Play or scrub a shot with no path for that element. For travel, select an individual actor and use **人物运动路径 → 绘制路径**, Ctrl-click surfaces to add points, then choose **完成绘制** and **行走** or **奔跑**. From the CLI, `director path` sets a track for the actor in one shot. Set `--motion walk` or `--motion run`. Set `--start` and `--end` in zero-based frames (24 fps). The actor turns along the path unless you pass `--no-orient` to keep its authored orientation.
+
+For a jump, use exactly two points with `--motion jump --start 24 --end 38`. Equal points give a vertical jump. Allow about 15 frames before takeoff and after landing. A shot can store a `poseKeys` array of `{elementId, frame, poseId, blendFrames}` entries. Each transition ends at its keyframe. Use `director set` to edit these or the outgoing camera interpolation (`linear`, `smooth`, `ease-in`, `ease-out`, `hold`). In the viewer, **输出到画布** offers scene, combined actor mask, or depth (white near, black at 30 metres) for PNG and WebM. CLI export uses the scene.
 
 ```bash
 drama-canvas --project /work/project node add --id stage-a --type director --title '街角对话'

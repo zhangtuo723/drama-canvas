@@ -150,6 +150,29 @@ export function createApp(dir, { prefix = "", health = {} } = {}) {
         .json(store.scene(req.params.id, type)),
     );
     app.put(route, (req, res) => {
+      // An older editor treats unknown motion fields as a brand new empty scene
+      // and automatically saves it. Require explicit support before dropping them.
+      if (type === "director" && req.body?.supportsActorKeys !== true) {
+        const current = store.directorScene(req.params.id);
+        const hasMotion = (doc) =>
+          Array.isArray(doc?.shots) &&
+          doc.shots.some(
+            (shot) =>
+              shot?.poseKeys !== undefined ||
+              (Array.isArray(shot?.actorTracks) &&
+                shot.actorTracks.some((track) => track?.motion === "jump")),
+          );
+        if (
+          req.body?.revision === current.revision &&
+          hasMotion(current.document) &&
+          !hasMotion(req.body.document)
+        )
+          throw fail(
+            "请刷新页面或升级 CLI 后再保存含动作关键帧或跳跃的场景",
+            "DIRECTOR_CLIENT_OUTDATED",
+            412,
+          );
+      }
       const scene = store.saveScene(req.params.id, type, req.body);
       emit();
       for (const client of clients)

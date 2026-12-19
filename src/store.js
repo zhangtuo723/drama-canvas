@@ -64,6 +64,7 @@ const nodeSchema = z.object({
         sourceId: idSchema,
         sceneRevision: z.number().int().positive(),
         shotId: idSchema,
+        pass: z.enum(["mask", "depth"]).optional(),
         frame: z.number().int().nonnegative().optional(),
       })
       .optional(),

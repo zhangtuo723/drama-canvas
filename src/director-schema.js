@@ -105,7 +105,7 @@ const actorTrackSchema = z
     points: z.array(vec3Schema).min(2),
     interpolation: z.enum(["linear", "smooth"]),
     orientToPath: z.boolean(),
-    motion: z.enum(["walk", "run"]),
+    motion: z.enum(["walk", "run", "jump"]),
   })
   .strict();
 
@@ -141,6 +141,19 @@ export const directorShotSchema = z
       "handheld",
     ]),
     cameraKeyframes: z.array(cameraKeyframeSchema),
+    poseKeys: z
+      .array(
+        z
+          .object({
+            elementId: z.string().min(1),
+            frame: finiteNumber.int().nonnegative(),
+            poseId: poseSchema,
+            blendFrames: finiteNumber.int().min(0).max(120),
+          })
+          .strict(),
+      )
+      .max(2000)
+      .optional(),
     actorTracks: z.array(actorTrackSchema),
     cameraConstraint: cameraConstraintSchema,
     locked: z.boolean(),
@@ -189,6 +202,16 @@ export function validateDirectorProject(project) {
     );
     if (shot.cameraKeyframes.some((key) => key.frame > lastFrame))
       issues.push(`${shot.name} 存在超出时长的相机关键帧`);
+    const poses = new Set();
+    for (const key of shot.poseKeys ?? []) {
+      if (elements.get(key.elementId)?.kind !== "actor")
+        issues.push(`${shot.name} 的动作关键帧引用无效：${key.elementId}`);
+      if (key.frame > lastFrame)
+        issues.push(`${shot.name} 存在超出时长的动作关键帧`);
+      const id = `${key.elementId}:${key.frame}`;
+      if (poses.has(id)) issues.push(`${shot.name} 的动作关键帧重复：${id}`);
+      poses.add(id);
+    }
     const trackedActors = new Set();
     for (const track of shot.actorTracks) {
       if (elements.get(track.elementId)?.kind !== "actor")
@@ -198,6 +221,13 @@ export function validateDirectorProject(project) {
       trackedActors.add(track.elementId);
       if (track.startFrame > track.endFrame || track.endFrame > lastFrame)
         issues.push(`${shot.name} 的人物路径时间范围无效`);
+      if (track.motion === "jump") {
+        if (track.points.length !== 2 || track.startFrame === track.endFrame)
+          issues.push(
+            `${shot.name} 的跳跃需要起跳和落地两个点，落地帧须晚于起跳帧`,
+          );
+        continue;
+      }
       const first = track.points[0],
         last = track.points.at(-1);
       if (

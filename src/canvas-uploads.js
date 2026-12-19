@@ -55,7 +55,8 @@ function exportInfo(store, req) {
   const mime = req.get("content-type")?.split(";")[0];
   if (mime !== "image/png" && mime !== "video/webm")
     throw invalid("导演台支持 PNG 和 WebM 输出", 415);
-  const { revision, shotId, frame } = req.query;
+  const { revision, shotId, frame, pass = "scene" } = req.query;
+  if (!["scene", "mask", "depth"].includes(pass)) throw invalid("输出类型无效");
   const scene = store.directorScene(req.params.id);
   if (Number(revision) !== scene.revision)
     throw invalid("预演台场景已更新，请重新导出", 409, "REVISION_CONFLICT");
@@ -69,9 +70,13 @@ function exportInfo(store, req) {
       stillFrame > directorMaxFrame(shot, scene.document.fps))
   )
     throw invalid("静帧超出镜头范围");
+  const shotName =
+    shot.name +
+    (pass === "mask" ? " · 人物遮罩" : pass === "depth" ? " · 深度图" : "");
   return {
-    name: shot.name + (mime === "image/png" ? ".png" : ".webm"),
-    shotName: shot.name,
+    name: shotName + (mime === "image/png" ? ".png" : ".webm"),
+    shotName,
+    ...(pass === "scene" ? {} : { pass }),
     sourceId: req.params.id,
     sceneRevision: scene.revision,
     shotId,
@@ -136,6 +141,7 @@ function createUploadedNode(store, asset, { name, requestId, output }) {
       data.directorOutput = {
         ...provenance,
         shotId: output.shotId,
+        ...(output.pass && { pass: output.pass }),
         ...(output.frame === undefined ? {} : { frame: output.frame }),
       };
     }

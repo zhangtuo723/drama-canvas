@@ -96,7 +96,7 @@ export function resolveDirectorActorPlacement(scene: Object3D, rest: DirectorAct
   }
   const baseOffset = offsetFor(description.grounding.referencePoseId)
   const weight = description.grounding.locomotionStandWeight
-  const groundOffset = description.locomotion ? baseOffset * (1 - weight) + offsetFor('stand') * weight : baseOffset
+  const groundOffset = description.locomotion || description.motionWeight ? baseOffset * (1 - weight) + offsetFor('stand') * weight : baseOffset
   const scale = description.heightM / standingHeight
   return { scale, position: [description.root.motionOffsetM[0] / scale,
     groundOffset + description.root.motionOffsetM[1] / scale, description.root.motionOffsetM[2] / scale] }
