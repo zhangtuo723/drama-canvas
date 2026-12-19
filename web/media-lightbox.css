@@ -11,16 +11,15 @@
   border: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: #121315;
-  color: #f0ede5;
-  color-scheme: dark;
+  background: var(--canvas-bg);
+  color: var(--canvas-ink);
 }
 .image-lightbox[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
 .image-lightbox::backdrop {
-  background: #121315;
+  background: var(--canvas-bg);
 }
 .image-lightbox-bar {
   display: flex;
@@ -30,8 +29,8 @@
   padding: max(8px, env(safe-area-inset-top))
     max(18px, env(safe-area-inset-right)) 8px
     max(18px, env(safe-area-inset-left));
-  background: #1c1d20;
-  border-bottom: 1px solid #36363c;
+  background: var(--canvas-header);
+  border-bottom: 1px solid var(--canvas-line);
 }
 .image-lightbox-mark,
 .image-lightbox-close {
@@ -42,10 +41,10 @@
 .image-lightbox-mark {
   width: 34px;
   height: 34px;
-  border: 1px solid #584e69;
+  border: 1px solid var(--canvas-border);
   border-radius: 7px;
-  background: #37313e;
-  color: #d0beed;
+  background: var(--canvas-image-soft);
+  color: var(--canvas-image);
 }
 .image-lightbox-heading {
   min-width: 0;
@@ -64,24 +63,24 @@
 }
 .image-lightbox-heading p {
   margin-top: 1px;
-  color: #b7b4bc;
+  color: var(--canvas-muted);
   font: 11px/1.4 var(--canvas-mono, monospace);
 }
 .image-lightbox-close {
   width: 36px;
   height: 36px;
   margin-left: auto;
-  border: 1px solid #45454d;
+  border: 1px solid var(--canvas-border);
   border-radius: 7px;
-  background: #28292d;
-  color: #e3dfda;
+  background: var(--canvas-control);
+  color: var(--canvas-ink);
   cursor: pointer;
 }
 .image-lightbox-close:hover {
-  background: #36363d;
+  background: var(--canvas-hover);
 }
 .image-lightbox-close:focus-visible {
-  outline: 2px solid #ffc467;
+  outline: 2px solid var(--canvas-amber);
   outline-offset: 2px;
 }
 .image-lightbox-stage {
@@ -102,10 +101,10 @@
   max-height: 100%;
   object-fit: contain;
   user-select: none;
-  box-shadow: 0 3px 28px #0005;
-  background-color: #202125;
+  box-shadow: 0 3px 28px var(--canvas-shadow);
+  background-color: var(--canvas-card);
   background-image: repeating-conic-gradient(
-    #292a2d 0% 25%,
+    var(--canvas-recess) 0% 25%,
     transparent 0% 50%
   );
   background-size: 18px 18px;
@@ -114,7 +113,7 @@
   display: grid;
   gap: 10px;
   justify-items: center;
-  color: #bdb5c8;
+  color: var(--canvas-muted);
   font-size: 13px;
 }
 @media (max-width: 600px) {

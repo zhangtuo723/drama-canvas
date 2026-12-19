@@ -1,0 +1,156 @@
+/* Keep media, scene lighting and export colors independent of the UI. */
+:root {
+  color-scheme: dark;
+  --canvas-bg: #18191c;
+  --canvas-header: #17181a;
+  --canvas-panel: #202124;
+  --canvas-sidebar: #1c1d20;
+  --canvas-card: #222428;
+  --canvas-raised: #25262a;
+  --canvas-field: #191a1d;
+  --canvas-recess: #16171a;
+  --canvas-control: #2a2b2f;
+  --canvas-hover: #35363b;
+  --canvas-line: #333438;
+  --canvas-border: #43454b;
+  --canvas-strong-border: #565760;
+  --canvas-ink: #f1eee8;
+  --canvas-text: #d3d2d3;
+  --canvas-subtle: #bab9bd;
+  --canvas-muted: #a4a4ad;
+  --canvas-faint: #92939a;
+  --canvas-dot: #393a3f;
+  --canvas-tick: #46464d;
+  --canvas-scroll: #515258;
+  --canvas-shadow: #08090a52;
+  --canvas-popup-shadow: #08090ba6;
+  --canvas-dim: #090a0dcc;
+
+  --canvas-gold: #ffc467;
+  --canvas-gold-hover: #ffd693;
+  --canvas-amber: #ffc467;
+  --canvas-amber-line: #80613a;
+  --canvas-amber-soft: #342e25;
+  --canvas-amber-active: #4d3e2c;
+  --canvas-pose: #9cc7f7;
+  --canvas-pose-soft: #28384f;
+  --canvas-image: #beaef3;
+  --canvas-image-soft: #383340;
+  --canvas-video: #88d4c6;
+  --canvas-video-soft: #283b37;
+  --canvas-audio: #e7acae;
+  --canvas-audio-soft: #413036;
+  --canvas-success: #a3d5b2;
+  --canvas-success-soft: #243931;
+  --canvas-danger: #ffb6a7;
+  --canvas-danger-soft: #3c2827;
+  --canvas-danger-line: #774b47;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas-bg: #f0f2f5;
+  --canvas-header: #ffffff;
+  --canvas-panel: #fafbfc;
+  --canvas-sidebar: #ffffff;
+  --canvas-card: #ffffff;
+  --canvas-raised: #ffffff;
+  --canvas-field: #f3f5f8;
+  --canvas-recess: #e8ebf0;
+  --canvas-control: #f4f6f9;
+  --canvas-hover: #e7ebf1;
+  --canvas-line: #dce0e7;
+  --canvas-border: #ccd2dc;
+  --canvas-strong-border: #a0aaba;
+  --canvas-ink: #202530;
+  --canvas-text: #363f4d;
+  --canvas-subtle: #475364;
+  --canvas-muted: #566273;
+  --canvas-faint: #5f6a79;
+  --canvas-dot: #c5cbd4;
+  --canvas-tick: #aeb6c3;
+  --canvas-scroll: #afb8c5;
+  --canvas-shadow: #24324a1a;
+  --canvas-popup-shadow: #23304726;
+  --canvas-dim: #19212e66;
+
+  --canvas-amber: #8b5008;
+  --canvas-amber-line: #d7a457;
+  --canvas-amber-soft: #fff5e4;
+  --canvas-amber-active: #ffebc8;
+  --canvas-pose: #225ea5;
+  --canvas-pose-soft: #e3efff;
+  --canvas-image: #6740a0;
+  --canvas-image-soft: #eee8fa;
+  --canvas-video: #11685e;
+  --canvas-video-soft: #dff3ee;
+  --canvas-audio: #9c3c54;
+  --canvas-audio-soft: #fae8ed;
+  --canvas-success: #246440;
+  --canvas-success-soft: #def3e5;
+  --canvas-danger: #a32f25;
+  --canvas-danger-soft: #ffedeb;
+  --canvas-danger-line: #e2ada7;
+}
+
+.theme-switcher {
+  flex: none;
+}
+.theme-switcher .theme-options,
+.theme-switcher .theme-compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1px solid var(--canvas-line);
+  border-radius: 8px;
+  background: var(--canvas-field);
+  color: var(--canvas-muted);
+}
+.theme-switcher .theme-options {
+  padding: 2px;
+  gap: 2px;
+}
+.theme-switcher .theme-options button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border-radius: 5px;
+}
+.theme-switcher .theme-options button:hover {
+  background: var(--canvas-hover);
+  color: var(--canvas-ink);
+}
+.theme-switcher .theme-options button[aria-pressed="true"] {
+  background: var(--canvas-amber-active);
+  color: var(--canvas-amber);
+}
+.theme-switcher .theme-compact {
+  position: relative;
+  display: none;
+  width: 34px;
+  color: var(--canvas-amber);
+}
+.theme-switcher .theme-compact select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme-switcher .theme-compact:focus-within {
+  outline: 2px solid var(--canvas-amber);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .theme-switcher .theme-options {
+    display: none;
+  }
+  .theme-switcher .theme-compact {
+    display: flex;
+  }
+}

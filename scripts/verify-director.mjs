@@ -136,7 +136,37 @@ try {
     } else if (pass === "depth") {
       assert.ok(colors.size > 50);
       assert.ok(!data.some((v, i) => v !== data[i - (i % 3)]));
-    } else assert.ok(data.some((v, i) => v !== data[i - (i % 3)]));
+    } else {
+      assert.ok(data.some((v, i) => v !== data[i - (i % 3)]));
+      await button("浅色模式").click();
+      const light = await sharp(await output("scene"))
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      assert.deepEqual(light.info, info);
+      // Repeated WebGL draws can differ by one code value in isolated channels.
+      let differences = 0;
+      for (let i = 0; i < data.length; i++) {
+        if (light.data[i] === data[i]) continue;
+        assert.ok(
+          Math.abs(light.data[i] - data[i]) <= 1,
+          "rendered color shifted",
+        );
+        differences++;
+      }
+      assert.ok(
+        differences < data.length / 10000,
+        "theme affected scene output",
+      );
+      console.log(
+        "深浅主题同帧对比",
+        differences,
+        "/",
+        data.length,
+        "个通道相差一级",
+      );
+      await button("深色模式").click();
+    }
   }
   for (const pass of ["mask", "depth"]) {
     const video = await output(pass, true);

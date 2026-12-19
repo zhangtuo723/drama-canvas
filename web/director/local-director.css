@@ -12,7 +12,7 @@
 
 .local-director-draft {
   padding: 12px 16px;
-  border: 1px solid #34343b;
+  border: 1px solid var(--canvas-line);
   border-radius: 8px;
 }
 

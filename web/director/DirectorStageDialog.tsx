@@ -65,6 +65,7 @@ import { DirectorAssetLibrary } from './DirectorAssetLibrary'
 import { createDirectorHistory, moveDirectorHistory, recordDirectorEdit } from './lib/director-history'
 import './director-utilities.css'
 import './director.css'
+import { ThemeSwitcher } from '../theme-switcher.jsx'
 import { boundedExportWait, encodeDirectorWebM } from './director-video-export'
 import { CameraCurve, PoseEditor, PoseTracks } from './DirectorKeyframes'
 import { type DirectorPass, createDirectorFrameOutput, renderDirectorFrame, type DirectorFrameOutput } from './director-frame-output'
@@ -546,7 +547,7 @@ function NumberField({ label, value, step = 0.1, disabled = false, onChange }: {
         step={step}
         disabled={disabled}
         onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) onChange(next) }}
-        className="nodrag min-w-0 rounded-md border border-white/10 bg-black/25 px-2 py-1.5 text-[11px] normal-case text-white/75 outline-none focus:border-[#ffc467]/50"
+        className="nodrag min-w-0 rounded-md border border-white/10 director-inset px-2 py-1.5 text-[11px] normal-case text-white/75 outline-none focus:border-[#ffc467]/50"
       />
     </label>
   )
@@ -1448,7 +1449,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
   }
 
   return createPortal(
-    <div role="dialog" aria-modal="true" data-director-stage-dialog data-rendering={renderRequest ? true : undefined} aria-label="3D 导演台" className="app-no-drag fixed inset-x-0 bottom-0 top-0 z-[200] flex flex-col bg-[#111113] text-white" onPointerDown={(event) => event.stopPropagation()}>
+    <div role="dialog" aria-modal="true" data-director-stage-dialog data-rendering={renderRequest ? true : undefined} aria-label="3D 导演台" className="app-no-drag fixed inset-x-0 bottom-0 top-0 z-[200] flex flex-col" onPointerDown={(event) => event.stopPropagation()}>
       {busy && <div className="app-no-drag fixed inset-x-0 bottom-0 top-0 z-[210] flex cursor-progress items-center justify-center bg-black/15" aria-label={exporting ? '正在导出预演视频，编辑已暂停' : '正在保存，编辑已暂停'}>
         {exporting && <div className="director-progress"><progress value={exportProgress.completed} max={Math.max(1, exportProgress.total)} /><p className="text-sm">正在导出 {exportProgress.completed}/{exportProgress.total} 帧</p><button onClick={() => exportAbortRef.current?.abort(new Error('已取消导出'))} className="mt-3 rounded-lg border border-white/25 px-4 py-2 text-xs">取消导出</button></div>}
       </div>}
@@ -1479,9 +1480,10 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
           </div>
         </div>
         <div className="director-save-tools" title={saveError || undefined}>
+          {!renderRequest && <ThemeSwitcher />}
           {remoteApplied && <span className="director-sync-status" role="status">已同步项目场景</span>}
-          {issues.length > 0 && <span className="text-[12px] text-amber-300" title={issues.join('\n')}>{issues.length} 项工程问题</span>}
-          {motionWarnings.length > 0 && <span className="text-[12px] text-amber-300" title={motionWarnings.map((warning) => warning.message).join('\n')}>人物距离过近</span>}
+          {issues.length > 0 && <span className="text-[12px] director-accent-text" title={issues.join('\n')}>{issues.length} 项工程问题</span>}
+          {motionWarnings.length > 0 && <span className="text-[12px] director-accent-text" title={motionWarnings.map((warning) => warning.message).join('\n')}>人物距离过近</span>}
           <span className="director-save-state" data-state={autoSaveState} role="status">
             {autoSaveState === 'saved' && <Check />}
             {autoSaveState === 'error'
@@ -1494,7 +1496,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                     ? `已自动保存 ${new Date(lastAutoSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
                     : '已保存'}
           </span>
-          {autoSaveState === 'error' && <button disabled={busy} onClick={() => void flushDraftRef.current().catch(() => undefined)} className="rounded border border-rose-300/40 px-2 py-2 text-xs text-rose-200">重试保存</button>}
+          {autoSaveState === 'error' && <button disabled={busy} onClick={() => void flushDraftRef.current().catch(() => undefined)} className="rounded border border-rose-300/40 px-2 py-2 text-xs director-danger-text">重试保存</button>}
           <button onClick={() => void saveAndClose()} disabled={busy || issues.length > 0} className="director-return"><ArrowLeft />{closing ? '正在保存…' : '保存并返回'}</button>
         </div>
       </header>
@@ -1681,24 +1683,24 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
           {selected ? (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <input aria-label="物体名称" maxLength={120} disabled={selected.locked} value={selected.name} onChange={(event) => updateElement({ ...selected, name: event.target.value })} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-white/75 outline-none focus:border-[#ffc467]/45 disabled:opacity-40" />
+                <input aria-label="物体名称" maxLength={120} disabled={selected.locked} value={selected.name} onChange={(event) => updateElement({ ...selected, name: event.target.value })} className="min-w-0 flex-1 rounded-lg border border-white/10 director-inset px-3 py-2 text-xs text-white/75 outline-none focus:border-[#ffc467]/45 disabled:opacity-40" />
                 <input aria-label="物体颜色" disabled={selected.locked} type="color" value={selected.color} onChange={(event) => updateElement({ ...selected, color: event.target.value })} className="h-8 w-8 rounded border border-white/10 bg-transparent disabled:opacity-40" />
               </div>
               <div className="flex gap-2">
                 <button aria-label="复制选中物体" title="复制物体（Ctrl+D）" disabled={selected.locked || busy || !!pathEditingElementId || viewMode !== 'director'} onClick={duplicateSelectedElement} className="flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/55 disabled:opacity-35">复制</button>
                 <button disabled={selected.locked} onClick={() => updateElement({ ...selected, visible: !selected.visible })} className="flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/55 disabled:opacity-35">{selected.visible ? '隐藏' : '显示'}</button>
                 <button onClick={() => mutate((current) => updateDirectorElement(current, { ...selected, locked: !selected.locked }, selected.locked))} className="flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/55">{selected.locked ? '解锁' : '锁定'}</button>
-                <button disabled={selected.locked} onClick={() => { mutate((current) => removeDirectorElement(current, selected.id)); setSelectedId(null) }} className="rounded-lg border border-rose-400/20 px-3 py-2 text-[12px] text-rose-300 disabled:opacity-35">删除</button>
+                <button disabled={selected.locked} onClick={() => { mutate((current) => removeDirectorElement(current, selected.id)); setSelectedId(null) }} className="rounded-lg border border-rose-400/20 px-3 py-2 text-[12px] director-danger-text disabled:opacity-35">删除</button>
               </div>
               <VectorFields label="位置 · 米" value={selected.transform.position} disabled={selected.locked} onChange={(position) => updateElement({ ...selected, transform: { ...selected.transform, position } })} />
               <VectorFields label="旋转 · 度" value={selected.transform.rotation} disabled={selected.locked} onChange={(rotation) => updateElement({ ...selected, transform: { ...selected.transform, rotation } })} />
               <VectorFields label={selected.kind === 'actor' || selected.kind === 'crowd' || selected.kind === 'capsule' ? '缩放' : '尺寸（米）· 宽 / 高 / 深'} value={selected.transform.scale} disabled={selected.locked} onChange={(scale) => updateElement({ ...selected, transform: { ...selected.transform, scale } })} />
               {(selected.kind === 'actor' || selected.kind === 'crowd') && (
-                <div className="space-y-3 rounded-xl border border-white/10 bg-black/10 p-3">
+                <div className="space-y-3 rounded-xl border border-white/10 director-inset p-3">
                   <p className="text-[12px] font-medium text-white/55">角色外观与动作</p>
                   {selected.kind === 'actor' && (
                     <label className="block space-y-1.5 text-[12px] text-white/45">角色模型
-                      <select disabled={selected.locked} value={selected.actorModelId ?? 'director-rig-v1'} onChange={(event) => updateElement({ ...selected, actorModelId: event.target.value as DirectorActorModelId })} className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
+                      <select disabled={selected.locked} value={selected.actorModelId ?? 'director-rig-v1'} onChange={(event) => updateElement({ ...selected, actorModelId: event.target.value as DirectorActorModelId })} className="w-full rounded-lg border border-white/10 px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
                         {DIRECTOR_ACTOR_MODEL_OPTIONS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
                       </select>
                     </label>
@@ -1712,14 +1714,14 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                         const option = DIRECTOR_BODY_TYPE_OPTIONS.find((item) => item.id === bodyType)
                         updateElement({ ...selected, bodyType, heightM: option?.defaultHeightM ?? selected.heightM })
                       }}
-                      className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40"
+                      className="w-full rounded-lg border border-white/10 px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40"
                     >
                       {DIRECTOR_BODY_TYPE_OPTIONS.map((body) => <option key={body.id} value={body.id}>{body.label}</option>)}
                     </select>
                   </label>
                   <NumberField label="身高（米）" value={selected.heightM ?? 1.72} step={0.01} disabled={selected.locked} onChange={(heightM) => updateElement({ ...selected, heightM: Math.max(0.8, Math.min(2.4, heightM)) })} />
                   <label className="block space-y-1.5 text-[12px] text-white/45">人物动作
-                    <select disabled={selected.locked} value={selected.poseId ?? 'stand'} onChange={(event) => updateElement({ ...selected, poseId: event.target.value as DirectorPoseId })} className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
+                    <select disabled={selected.locked} value={selected.poseId ?? 'stand'} onChange={(event) => updateElement({ ...selected, poseId: event.target.value as DirectorPoseId })} className="w-full rounded-lg border border-white/10 px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40">
                       {DIRECTOR_POSES.map((pose) => <option key={pose.id} value={pose.id}>{pose.label}</option>)}
                     </select>
                   </label>
@@ -1746,13 +1748,13 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                           setSelectedPathPointIndex(0)
                         }
                       }}
-                      className="rounded-lg border border-[#ffc467]/30 px-2.5 py-1.5 text-[12px] text-[#f4c990] disabled:opacity-35"
+                      className="rounded-lg border border-[#ffc467]/30 px-2.5 py-1.5 text-[12px] director-accent-text disabled:opacity-35"
                     >
                       {pathEditingElementId === selected.id ? '完成绘制' : selectedActorTrack ? '继续绘制' : '绘制路径'}
                     </button>
                   </div>
                   {pathEditingElementId === selected.id && (
-                    <p className="rounded-lg bg-black/20 px-2 py-1.5 text-[12px] leading-4 text-amber-200/70">按住 Ctrl 并用鼠标左键点击地面、台阶或平台等模型表面添加 XYZ 路径点；普通点击不会取点。选中控制点后可沿三轴调整高度。</p>
+                    <p className="rounded-lg director-inset px-2 py-1.5 text-[12px] leading-4 director-accent-text">按住 Ctrl 并用鼠标左键点击地面、台阶或平台等模型表面添加 XYZ 路径点；普通点击不会取点。选中控制点后可沿三轴调整高度。</p>
                   )}
                   {selectedActorTrack && (
                     <>
@@ -1780,7 +1782,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                             const launch = Math.min(maxFrame - 1, Math.max(startFrame, Math.min(15, maxFrame - 14)))
                             updateSelectedActorTrack({ motion, startFrame: launch, endFrame: Math.min(maxFrame, launch + 14) })
                           }}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65"
+                          className="min-w-0 flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/65"
                         >
                           <option value="walk" disabled={stationaryJump}>行走</option>
                           <option value="run" disabled={stationaryJump}>奔跑</option>
@@ -1792,7 +1794,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                           value={selectedActorTrack.interpolation}
                           disabled={activeShot.locked || selected.locked}
                           onChange={(event) => updateSelectedActorTrack({ interpolation: event.target.value as DirectorActorTrack['interpolation'] })}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65"
+                          className="min-w-0 flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/65"
                         >
                           <option value="smooth">平滑路径</option>
                           <option value="linear">折线路径</option>
@@ -1812,7 +1814,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       )}
                       <div className="flex gap-2">
                         <button onClick={undoActorPathPoint} disabled={activeShot.locked} className="flex-1 rounded-lg border border-white/10 px-2 py-1.5 text-[12px] text-white/50 disabled:opacity-35">撤销末点</button>
-                        <button onClick={clearActorPath} disabled={activeShot.locked || selected.locked} className="flex-1 rounded-lg border border-rose-400/20 px-2 py-1.5 text-[12px] text-rose-300 disabled:opacity-35">清除路径</button>
+                        <button onClick={clearActorPath} disabled={activeShot.locked || selected.locked} className="flex-1 rounded-lg border border-rose-400/20 px-2 py-1.5 text-[12px] director-danger-text disabled:opacity-35">清除路径</button>
                       </div>
                     </>
                   )}
@@ -1824,14 +1826,14 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
               <div className="flex items-center justify-between">
                 <p className="text-[12px] text-white/55">当前机位</p>
                 <button
-                  className="rounded-md border border-white/10 px-2 py-1 text-xs text-[#ffc467] disabled:opacity-40"
+                  className="rounded-md border border-white/10 px-2 py-1 text-xs director-accent-text disabled:opacity-40"
                   disabled={busy || activeShot.id === draft.activeShotId}
                   title="重新打开导演台或命令行未指定镜头时使用此机位"
                   onClick={() => mutate(current => setDirectorDefaultShot(current, activeShot.id))}
                 >{activeShot.id === draft.activeShotId ? '默认机位' : '设为默认机位'}</button>
               </div>
-              <input aria-label="镜头名称" maxLength={120} value={activeShot.name} onChange={(event) => updateActiveShot({ name: event.target.value })} className="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-xs text-white/75 outline-none" />
-              <div className="rounded-lg border border-white/8 bg-black/15 px-2.5 py-2 text-[12px] text-white/55">正在编辑第 {displayFrame} 帧{playheadKeyframe ? ' · 关键帧' : ' · 插值机位（修改后自动生成关键帧）'}</div>
+              <input aria-label="镜头名称" maxLength={120} value={activeShot.name} onChange={(event) => updateActiveShot({ name: event.target.value })} className="w-full rounded-lg border border-white/10 director-inset px-3 py-2 text-xs text-white/75 outline-none" />
+              <div className="rounded-lg border border-white/8 director-inset px-2.5 py-2 text-[12px] text-white/55">正在编辑第 {displayFrame} 帧{playheadKeyframe ? ' · 关键帧' : ' · 插值机位（修改后自动生成关键帧）'}</div>
               <label className="block space-y-1.5 text-[12px] text-white/45">相机约束
                 <select
                   value={activeShot.cameraConstraint.mode}
@@ -1848,7 +1850,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       },
                     })
                   }}
-                  className="w-full rounded-lg border border-white/10 bg-[#24242a] px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40"
+                  className="w-full rounded-lg border border-white/10 px-3 py-2 text-[11px] text-white/70 outline-none disabled:opacity-40"
                 >
                   <option value="free">自由机位</option>
                   <option value="look-at" disabled={actorElements.length === 0}>锁定注视人物</option>
@@ -1862,7 +1864,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       value={activeShot.cameraConstraint.targetElementId ?? ''}
                       disabled={activeShot.locked}
                       onChange={(event) => updateActiveShot({ cameraConstraint: { ...activeShot.cameraConstraint, targetElementId: event.target.value } })}
-                      className="w-full rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65"
+                      className="w-full rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/65"
                     >
                       {actorElements.map((actor) => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
                     </select>
@@ -1907,22 +1909,22 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
               <h2><Film />时间线</h2>
               <button onClick={() => { setIsPlaying(false); setCurrentFrame(0); setViewMode('camera') }} className="flex h-7 w-7 items-center justify-center rounded-md text-[12px] text-white/45 hover:bg-white/[0.06] hover:text-white/80" title="回到开头" aria-label="回到开头"><SkipBack /></button>
               <button onClick={() => { setIsPlaying(false); setCurrentFrame((frame) => Math.max(0, Math.ceil(frame) - 1)); setViewMode('camera') }} className="flex h-7 w-7 items-center justify-center rounded-md text-[12px] text-white/45 hover:bg-white/[0.06] hover:text-white/80" title="上一帧" aria-label="上一帧"><StepBack /></button>
-              <button onClick={togglePlayback} className="flex h-7 w-9 items-center justify-center rounded-md border border-[#ffc467]/30 bg-[#ffc467]/10 text-[11px] text-[#f4c990] hover:bg-[#ffc467]/15" title={isPlaying ? '暂停预演' : '播放预演'} aria-label={isPlaying ? '暂停预演' : '播放预演'} data-playback>{isPlaying ? <Pause /> : <Play />}</button>
+              <button onClick={togglePlayback} className="flex h-7 w-9 items-center justify-center rounded-md border border-[#ffc467]/30 bg-[#ffc467]/10 text-[11px] director-accent-text hover:bg-[#ffc467]/15" title={isPlaying ? '暂停预演' : '播放预演'} aria-label={isPlaying ? '暂停预演' : '播放预演'} data-playback>{isPlaying ? <Pause /> : <Play />}</button>
               <button onClick={() => { setIsPlaying(false); setCurrentFrame((frame) => Math.min(maxFrame, Math.floor(frame) + 1)); setViewMode('camera') }} className="flex h-7 w-7 items-center justify-center rounded-md text-[12px] text-white/45 hover:bg-white/[0.06] hover:text-white/80" title="下一帧" aria-label="下一帧"><StepForward /></button>
-              <span className="ml-2 rounded-md border border-white/8 bg-black/25 px-2.5 py-1 font-mono text-[11px] tabular-nums text-white/75">{formatTimelineTimecode(currentFrame, draft.fps)}</span>
+              <span className="ml-2 rounded-md border border-white/8 director-inset px-2.5 py-1 font-mono text-[11px] tabular-nums text-white/75">{formatTimelineTimecode(currentFrame, draft.fps)}</span>
               <span className="font-mono text-[12px] tabular-nums text-white/28">/ {formatTimelineTimecode(maxFrame, draft.fps)}</span>
               <span className="ml-1 rounded bg-white/[0.045] px-1.5 py-1 text-[12px] text-white/55">{draft.fps} FPS</span>
               <div className="flex-1" />
               <span className="mr-1 w-[86px] whitespace-nowrap text-right text-[12px] tabular-nums text-white/30">帧 {displayFrame} / {maxFrame}</span>
-              <button onClick={addCameraKeyframe} disabled={activeShot.locked} className="rounded-md border border-[#ffc467]/25 px-2.5 py-1.5 text-[12px] text-[#f4c990] disabled:opacity-35">{playheadKeyframe ? '更新关键帧' : '＋关键帧'}</button>
-              <button onClick={deleteCameraKeyframe} disabled={activeShot.locked || currentFrame === 0 || !playheadKeyframe} className="rounded-md border border-rose-400/20 px-2.5 py-1.5 text-[12px] text-rose-300 disabled:opacity-25" title="删除当前关键帧">删除</button>
+              <button onClick={addCameraKeyframe} disabled={activeShot.locked} className="rounded-md border border-[#ffc467]/25 px-2.5 py-1.5 text-[12px] director-accent-text disabled:opacity-35">{playheadKeyframe ? '更新关键帧' : '＋关键帧'}</button>
+              <button onClick={deleteCameraKeyframe} disabled={activeShot.locked || currentFrame === 0 || !playheadKeyframe} className="rounded-md border border-rose-400/20 px-2.5 py-1.5 text-[12px] director-danger-text disabled:opacity-25" title="删除当前关键帧">删除</button>
             </div>
           )}
           {activeShot && (
             <div className="director-tracks relative min-h-0 flex-1 overflow-hidden">
               <div className="grid h-full" style={{ gridTemplateColumns: `${TIMELINE_HEADER_WIDTH}px minmax(0, 1fr)` }}>
-                <div className="flex h-7 items-center border-b border-r border-white/8 bg-[#222227] px-2 text-[12px] uppercase tracking-[0.14em] text-white/28">轨道</div>
-                <div className="relative h-7 overflow-hidden border-b border-white/8 bg-[#222227]">
+                <div className="flex h-7 items-center border-b border-r border-white/8 director-track-ruler px-2 text-[12px] uppercase tracking-[0.14em] text-white/28">轨道</div>
+                <div className="relative h-7 overflow-hidden border-b border-white/8 director-track-ruler">
                   {timelineTicks.map((tick, index) => {
                     const left = activeShot.durationSec > 0 ? (tick.seconds / activeShot.durationSec) * 100 : 0
                     return (
@@ -1934,12 +1936,12 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                   })}
                 </div>
 
-                <div className="flex h-10 items-center gap-2 border-b border-r border-white/8 bg-[#1b1b20] px-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded bg-[#ffc467]/10 text-[12px] text-[#ffc467]"><Diamond size={12} /></span>
+                <div className="flex h-10 items-center gap-2 border-b border-r border-white/8 director-track-name px-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded bg-[#ffc467]/10 text-[12px] director-accent-text"><Diamond size={12} /></span>
                   <span className="min-w-0"><span className="block truncate text-[12px] text-white/60">机位关键帧</span><span className="block text-[12px] text-white/45">{activeShot.cameraKeyframes.length} 个标记</span></span>
                 </div>
-                <div className="relative h-10 overflow-hidden border-b border-white/8 bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[length:25%_100%]">
-                  <div className="absolute inset-x-0 top-1/2 h-px bg-[#ffc467]/35" />
+                <div className="relative h-10 overflow-hidden border-b border-white/8 director-track-grid">
+                  <div className="absolute inset-x-0 top-1/2 h-px director-camera-line" />
                   <input
                     type="range"
                     min={0}
@@ -1954,7 +1956,7 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                     <button
                       key={keyframe.id}
                       onClick={() => { setIsPlaying(false); setCurrentFrame(keyframe.frame); setViewMode('camera') }}
-                      className={`absolute top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] border shadow-[0_0_0_2px_rgba(12,13,17,0.8)] ${keyframe.frame === currentFrame ? 'border-[#ffe2aa] bg-[#ffc467]' : 'border-[#ffc467]/80 bg-[#665137] hover:bg-[#826443]'}`}
+                      className={`absolute top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] border director-frame-marker ${keyframe.frame === currentFrame ? 'border-[#ffe2aa] bg-[#ffc467]' : 'border-[#ffc467]/80 bg-[#665137] hover:bg-[#826443]'}`}
                       style={{ left: `${maxFrame > 0 ? (keyframe.frame / maxFrame) * 100 : 0}%` }}
                       title={`关键帧 ${keyframe.frame} · ${formatTimelineTimecode(keyframe.frame, draft.fps)}`}
                     />
@@ -1969,8 +1971,8 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                     }} />
                   {activeShot.actorTracks.length === 0 && !activeShot.poseKeys?.length ? (
                     <div className="grid" style={{ gridTemplateColumns: `${TIMELINE_HEADER_WIDTH}px minmax(0, 1fr)` }}>
-                      <div className="flex h-10 items-center border-r border-white/8 bg-[#1a1a1e] px-2 text-[12px] text-white/22">暂无人物动作轨</div>
-                      <div className="h-10 bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[length:25%_100%]" />
+                      <div className="flex h-10 items-center border-r border-white/8 director-track-name px-2 text-[12px] text-white/22">暂无人物动作轨</div>
+                      <div className="h-10 director-track-grid" />
                     </div>
                   ) : activeShot.actorTracks.map((track) => {
                       const actor = actorElements.find((item) => item.id === track.elementId)
@@ -1979,11 +1981,11 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                       const width = maxFrame > 0 ? Math.max(0.8, ((track.endFrame - track.startFrame) / maxFrame) * 100) : 100
                       return (
                         <div key={track.id} className="grid" style={{ gridTemplateColumns: `${TIMELINE_HEADER_WIDTH}px minmax(0, 1fr)` }}>
-                          <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="flex h-10 min-w-0 items-center gap-2 border-b border-r border-white/[0.055] bg-[#1a1a1e] px-2 text-left hover:bg-white/[0.025]" title={`${actor?.name ?? track.elementId} · ${track.startFrame}-${track.endFrame} 帧`}>
+                          <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="flex h-10 min-w-0 items-center gap-2 border-b border-r border-white/[0.055] director-track-name px-2 text-left hover:bg-white/[0.025]" title={`${actor?.name ?? track.elementId} · ${track.startFrame}-${track.endFrame} 帧`}>
                             <span className="director-track-icon flex h-5 w-5 flex-shrink-0 items-center justify-center rounded bg-sky-400/10 text-[12px] text-sky-300"><UserRound size={13} /></span>
                             <span className="min-w-0"><span className="block truncate text-[12px] text-white/55">{actor?.name ?? '人物'}</span><span className="block truncate text-[12px] text-white/45">{motionLabel} · {track.motion === 'jump' ? '抛物线' : track.interpolation === 'smooth' ? '平滑' : '折线'}</span></span>
                           </button>
-                          <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="relative block h-10 w-full border-b border-white/[0.055] bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[length:25%_100%] text-left" title={`${actor?.name ?? track.elementId} · ${formatTimelineTimecode(track.startFrame, draft.fps)} - ${formatTimelineTimecode(track.endFrame, draft.fps)}`}>
+                          <button onClick={() => { setSelectedId(track.elementId); setSelectedCameraShotId(null) }} className="relative block h-10 w-full border-b border-white/[0.055] director-track-grid text-left" title={`${actor?.name ?? track.elementId} · ${formatTimelineTimecode(track.startFrame, draft.fps)} - ${formatTimelineTimecode(track.endFrame, draft.fps)}`}>
                             <span className="director-track-clip absolute top-1.5 flex h-7 min-w-3 items-center overflow-hidden rounded border border-sky-300/25 bg-sky-400/15 px-2 text-[12px] text-sky-100/70 shadow-[inset_3px_0_0_rgba(125,211,252,0.45)]" style={{ left: `${left}%`, width: `${width}%` }}>
                               <span className="truncate">{actor?.name ?? '人物'} · {motionLabel}</span>
                             </span>
@@ -1994,8 +1996,8 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
                 </div>
               </div>
               <div className="pointer-events-none absolute bottom-0 top-0 z-30" style={{ left: `calc(${TIMELINE_HEADER_WIDTH}px + (100% - ${TIMELINE_HEADER_WIDTH}px) * ${maxFrame > 0 ? currentFrame / maxFrame : 0})` }}>
-                <span className="absolute -left-1.5 top-0 h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-[#ffc467]" />
-                <span className="absolute bottom-0 top-0 w-px bg-[#ffc467] shadow-[0_0_5px_rgba(255,196,103,0.35)]" />
+                <span className="absolute -left-1.5 top-0 h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent director-playhead-tip" />
+                <span className="absolute bottom-0 top-0 w-px director-playhead-line" />
               </div>
             </div>
           )}
@@ -2013,20 +2015,20 @@ export function DirectorStageDialog({ project, onChange, onClose, onCapture, onE
           {activeShot && (
             <div className="director-output-settings">
               <label>画幅
-              <select aria-label="镜头画幅" value={activeShot.aspectRatio} onChange={(event) => updateActiveShot({ aspectRatio: event.target.value as DirectorAspectRatio })} className="flex-1 rounded-lg border border-white/10 bg-[#24242a] px-2 py-2 text-[12px] text-white/65">
+              <select aria-label="镜头画幅" value={activeShot.aspectRatio} onChange={(event) => updateActiveShot({ aspectRatio: event.target.value as DirectorAspectRatio })} className="flex-1 rounded-lg border border-white/10 px-2 py-2 text-[12px] text-white/65">
                 {DIRECTOR_ASPECT_RATIOS.map((ratio) => <option key={ratio}>{ratio}</option>)}
               </select></label>
               <ShotDurationField shot={activeShot} fps={draft.fps} onCommit={(durationSec) => updateActiveShot({ durationSec })} />
             </div>
           )}
-          <button className="director-output director-still" onClick={() => void capture()} disabled={!activeShot || busy} aria-label="构图生成图片节点">
+          <button className="director-output director-still" onClick={() => void capture()} disabled={!activeShot || busy || !canvasElement} aria-label="构图生成图片节点">
             <ImagePlus /><strong>{capturing ? '正在拍摄…' : '构图生成图片节点'}</strong><small>PNG</small>
           </button>
-          <button className="director-output director-video" onClick={() => void exportVideo()} disabled={!activeShot || busy} aria-label="预演生成视频节点">
+          <button className="director-output director-video" onClick={() => void exportVideo()} disabled={!activeShot || busy || !canvasElement} aria-label="预演生成视频节点">
             <Film /><strong>{exporting ? '正在生成预演…' : '预演生成视频节点'}</strong><small>WebM</small>
           </button>
           {exportNotice && <p role="status" className="text-[12px] text-white/70">{exportNotice}</p>}
-          {captureError && <p role="alert" className="truncate text-[12px] text-rose-300" title={captureError}>{captureError}</p>}
+          {captureError && <p role="alert" className="truncate text-[12px] director-danger-text" title={captureError}>{captureError}</p>}
         </section>
       </footer>}
     </div>,

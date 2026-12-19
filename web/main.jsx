@@ -31,7 +31,9 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import "./theme.css";
 import "./style.css";
+import { ThemeSwitcher } from "./theme-switcher.jsx";
 import {
   commitHistory,
   commitOperations,
@@ -715,6 +717,7 @@ function App() {
                 <i className={!saving && status === "已同步" ? "live" : ""} />
                 <span>{saving ? "保存中" : status}</span>
               </span>
+              <ThemeSwitcher />
               <HelpMenu exported={exported} canvasVisible={!overlayOpen} />
               <NodeMenu
                 disabled={saving > 0 || !Number.isSafeInteger(state.revision)}
@@ -817,7 +820,10 @@ function App() {
                   onReconnect={(oldEdge, connection) =>
                     connect(connection, oldEdge)
                   }
-                  connectionLineStyle={{ stroke: "#ffc467", strokeWidth: 2 }}
+                  connectionLineStyle={{
+                    stroke: "var(--canvas-amber)",
+                    strokeWidth: 2,
+                  }}
                   nodeTypes={nodeTypes}
                   nodesDraggable={toolMode === "select"}
                   panOnDrag={toolMode === "pan" ? true : [1, 2]}
@@ -847,7 +853,7 @@ function App() {
                     style: { stroke: "#99866b", strokeWidth: 1.45 },
                   }}
                 >
-                  <Background color="#393a3f" gap={22} size={1.1} />
+                  <Background color="var(--canvas-dot)" gap={22} size={1.1} />
                   <CanvasGroups
                     nodes={nodes}
                     setNodes={setNodes}
@@ -869,12 +875,7 @@ function App() {
                 <CanvasRulers />
                 {!nodes.length && Number.isSafeInteger(state.revision) && (
                   <div className="empty-workspace">
-                    <img
-                      className="empty-art"
-                      src="/studio/film-slate.webp"
-                      alt=""
-                      draggable={false}
-                    />
+                    <div className="empty-art" aria-hidden="true" />
                     <h2>创建第一个节点</h2>
                     <p>编排镜头、设计人物姿态，或导入已有的影像和声音。</p>
                     <div className="empty-actions">

@@ -1,6 +1,6 @@
 # 发布 CLI 和 Codex 插件
 
-CLI 与插件共用版本，目前是 `0.7.1`。[源码仓库](https://github.com/zhangtuo723/drama-canvas)
+CLI 与插件共用版本，目前是 `0.7.2`。[源码仓库](https://github.com/zhangtuo723/drama-canvas)
 
 ## 安装或升级 CLI
 
@@ -37,7 +37,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.c
 
 ```bash
 npm pack 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
-npm install -g ./drama-canvas-0.7.1.tgz
+npm install -g ./drama-canvas-0.7.2.tgz
 ```
 
 ## 从 GitHub 源码开发
@@ -59,7 +59,7 @@ drama-canvas --version
 
 共享服务版本把运行状态放到用户级 `~/.local/state/drama-canvas/`，工程数据库和媒体仍留在各自目录。升级 CLI 后，对已有工程执行 `drama-canvas --project /绝对/工程路径 start`，会通过认证接口正常关闭旧版单工程服务并迁移；打开命令返回的 `/p/<工程ID>/` URL。多个工程的 `start` 应返回同一个服务端口。
 
-分组、素材版本和新版步态需要 0.6.0 或更新版本。动作关键帧、跳跃、运镜曲线面板和控制素材导出需要 0.7.0 或更新版本。升级后如果旧版共享服务仍在运行，先保存所有工程，再用新版 CLI 执行 `drama-canvas server restart` 并刷新页面。仅重开单个工程会复用旧进程。旧版写入工程可能丢失分组，0.4.x 还可能移除姿态数据。需要回退时，请使用升级前的工程备份。
+分组、素材版本和新版步态需要 0.6.0 或更新版本。动作关键帧、跳跃、运镜曲线面板和控制素材导出需要 0.7.0 或更新版本。界面主题切换需要 0.7.2 或更新版本。升级后如果旧版共享服务仍在运行，先保存所有工程，再用新版 CLI 执行 `drama-canvas server restart` 并刷新页面。仅重开单个工程会复用旧进程。旧版写入工程可能丢失分组，0.4.x 还可能移除姿态数据。需要回退时，请使用升级前的工程备份。
 
 发布前的手动联调应使用独立的绝对路径 `DRAMA_CANVAS_RUNTIME_DIR`，避免影响用户正在查看的工程。检查两个工程能共享一个进程、各自读写及页面同步互不混淆、关闭一个工程不影响另一个，以及全局重启后恢复已打开工程。所有使用该测试服务的命令都须携带同一个环境变量。
 
@@ -80,15 +80,15 @@ npm run build
 npm test
 npm pack --dry-run
 npm publish --access public --registry=https://registry.npmjs.org
-# 将 0.7.1 替换为本次发布的实际版本
-npm view drama-canvas@0.7.1 version dist.tarball --registry=https://registry.npmjs.org
+# 将 0.7.2 替换为本次发布的实际版本
+npm view drama-canvas@0.7.2 version dist.tarball --registry=https://registry.npmjs.org
 ```
 
 `npm view` 返回 404 表示当时查不到该包，并不保证发布时名称一定可用。若名称已被占用，使用自己拥有的 npm scope，并同步修改 package.json、lockfile 与安装说明。发布成功后，用户才可运行 `npm install -g drama-canvas`。
 
 项目已配置 `prepublishOnly`，发布前自动执行构建及测试。不要上传 demo、个人照片、数据库和令牌。CLI 的 `files` 白名单包含运行代码、构建产物、插件、README、示例场景和第三方许可。
 
-也可以运行 `npm pack`，把 `drama-canvas-0.7.1.tgz` 作为 GitHub Release 附件分发。接收者执行 `npm install -g ./drama-canvas-0.7.1.tgz`，原生依赖会按平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
+也可以运行 `npm pack`，把 `drama-canvas-0.7.2.tgz` 作为 GitHub Release 附件分发。接收者执行 `npm install -g ./drama-canvas-0.7.2.tgz`，原生依赖会按平台安装。视频探测使用 FFprobe，目前其安装包不覆盖 Windows ARM64。
 
 npm 账户及发布认证要求以 [npm 官方发布文档](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/) 为准。后续自动发布可使用 [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)，此仓库 CI 目前只测试，不会自动发布。
 
@@ -123,7 +123,7 @@ GitHub marketplace 分发与官方目录审核是两个流程。当前插件是�
 
 ```bash
 mkdir -p release
-(cd plugin && zip -r ../release/drama-canvas-plugin-0.7.1.zip plugin.json .codex-plugin skills)
+(cd plugin && zip -r ../release/drama-canvas-plugin-0.7.2.zip plugin.json .codex-plugin skills)
 ```
 
 使用已验证的开发者身份，在 OpenAI Plugins 页面上传 ZIP，处理自动检查结果后提交审核，获批后再发布。提交资格与审核结果尚未在本项目上验证，不能保证通过。[官方提交说明](https://developers.openai.com/plugins/deploy/submission)

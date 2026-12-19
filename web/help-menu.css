@@ -8,17 +8,17 @@
   gap: 7px;
   height: 34px;
   padding: 0 9px;
-  border: 1px solid #393a40;
+  border: 1px solid var(--canvas-line);
   border-radius: 7px;
-  color: #c8c6c1;
+  color: var(--canvas-text);
   font-size: 12px;
   white-space: nowrap;
 }
 .help-trigger:hover,
 .help-trigger[aria-expanded="true"] {
   color: var(--canvas-amber);
-  background: #ffc4670d;
-  border-color: #715939;
+  background: var(--canvas-amber-soft);
+  border-color: var(--canvas-amber-line);
 }
 .help-panel,
 .help-tip {
@@ -29,10 +29,10 @@
   max-height: calc(100dvh - 76px);
   overflow: auto;
   padding: 7px;
-  background: #242529;
-  border: 1px solid #45464a;
+  background: var(--canvas-raised);
+  border: 1px solid var(--canvas-border);
   border-radius: 12px;
-  box-shadow: 0 12px 32px #08090ba6;
+  box-shadow: 0 12px 32px var(--canvas-popup-shadow);
   z-index: 30;
 }
 .help-panel a,
@@ -53,28 +53,28 @@
 .help-heading span {
   margin-left: auto;
   font: 11px var(--canvas-mono);
-  color: #bbb8af;
+  color: var(--canvas-subtle);
 }
 .help-panel a:hover,
 .help-tip button:hover {
-  background: #35363b;
+  background: var(--canvas-hover);
 }
 .help-panel a svg:first-child {
-  color: #c1c1ca;
+  color: var(--canvas-text);
 }
 .help-panel a svg:last-child {
   margin-left: auto;
-  color: #96979f;
+  color: var(--canvas-muted);
 }
 .help-divider {
   height: 1px;
   margin: 6px 10px;
-  background: #414146;
+  background: var(--canvas-line);
 }
 .help-panel p {
   margin: 3px 10px 10px;
   font-size: 12px;
-  color: #b0b1bd;
+  color: var(--canvas-muted);
   line-height: 1.6;
 }
 .help-panel .help-star,
@@ -85,10 +85,10 @@
 }
 .help-panel .help-star {
   margin-top: 5px;
-  background: #ffc46710;
+  background: var(--canvas-amber-soft);
 }
 .help-panel .help-star:hover {
-  background: #ffc4671f;
+  background: var(--canvas-amber-active);
 }
 .help-tip {
   padding: 15px 16px 10px;

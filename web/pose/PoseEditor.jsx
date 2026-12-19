@@ -19,6 +19,7 @@ import PoseViewport from "./PoseViewport.jsx";
 import { usePoseScene } from "./use-pose-scene.js";
 import { ExportSuccess } from "../help-menu.jsx";
 import "./pose-editor.css";
+import { ThemeSwitcher } from "../theme-switcher.jsx";
 
 const groups = [
   [
@@ -320,6 +321,7 @@ export default function PoseEditor({
               {status}
             </span>
           )}
+          <ThemeSwitcher />
           <button
             className="pose-back"
             disabled={!!busy}

@@ -3,12 +3,8 @@
     Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei",
     sans-serif;
   font-synthesis: none;
-  color: #f1eee8;
-  background: #161719;
-  --canvas-ink: #f1eee8;
-  --canvas-muted: #a4a4ad;
-  --canvas-amber: #ffc467;
-  --canvas-line: #323337;
+  color: var(--canvas-ink);
+  background: var(--canvas-bg);
   --canvas-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
 }
 * {
@@ -40,8 +36,7 @@ button:disabled {
   height: 100dvh;
   min-width: 0;
   overflow: hidden;
-  color-scheme: dark;
-  background: #191a1c;
+  background: var(--canvas-bg);
 }
 .viewer-inactive {
   position: absolute;
@@ -56,8 +51,8 @@ button:disabled {
   flex: 0 0 62px;
   padding: 0 22px;
   gap: 24px;
-  border-bottom: 1px solid #333437;
-  background: #17181a;
+  border-bottom: 1px solid var(--canvas-line);
+  background: var(--canvas-header);
 }
 .app-brand,
 .brand-type,
@@ -86,7 +81,7 @@ button:disabled {
   width: 32px;
   height: 32px;
   overflow: hidden;
-  background: var(--canvas-amber);
+  background: var(--canvas-gold);
   border-radius: 8px;
   color: #222019;
 }
@@ -120,14 +115,14 @@ button:disabled {
     sans-serif;
   letter-spacing: 0.025em;
   text-transform: uppercase;
-  color: #d6d2c9;
+  color: var(--canvas-text);
 }
 .project-crumb {
   min-width: 0;
   gap: 9px;
   padding-left: 23px;
-  border-left: 1px solid #3a3a3f;
-  color: #999aa3;
+  border-left: 1px solid var(--canvas-line);
+  color: var(--canvas-muted);
   font-size: 12px;
 }
 .project-crumb > svg {
@@ -136,7 +131,7 @@ button:disabled {
 .project-crumb h1 {
   overflow: hidden;
   margin: 0;
-  color: #e1deda;
+  color: var(--canvas-ink);
   font-size: 13px;
   font-weight: 580;
   text-overflow: ellipsis;
@@ -148,16 +143,16 @@ button:disabled {
   align-items: center;
   gap: 7px;
   padding: 7px 10px;
-  border: 1px solid #36373b;
+  border: 1px solid var(--canvas-line);
   border-radius: 7px;
-  color: #c8c6c1;
+  color: var(--canvas-text);
   font-size: 12px;
   text-decoration: none;
 }
 .settings-link:hover:not([aria-disabled]),
 .settings-link[aria-current="page"] {
-  border-color: #735a36;
-  background: #ffc46710;
+  border-color: var(--canvas-amber-line);
+  background: var(--canvas-amber-soft);
   color: var(--canvas-amber);
 }
 .settings-link[aria-disabled] {
@@ -169,7 +164,7 @@ button:disabled {
 }
 .connection {
   gap: 7px;
-  color: #b4b6b4;
+  color: var(--canvas-subtle);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -180,7 +175,7 @@ button:disabled {
   background: #d4a85d;
 }
 .connection i.live {
-  background: #9ac5a4;
+  background: var(--canvas-success);
   box-shadow: 0 0 0 3px #93bf9d12;
 }
 .node-menu {
@@ -193,7 +188,7 @@ button:disabled {
   padding: 0 12px;
   border: 1px solid #ffd18d;
   border-radius: 7px;
-  background: var(--canvas-amber);
+  background: var(--canvas-gold);
   color: #342616;
   font-size: 13px;
   font-weight: 650;
@@ -202,7 +197,7 @@ button:disabled {
 }
 .node-menu-trigger:hover,
 .empty-director:hover {
-  background: #ffd38f;
+  background: var(--canvas-gold-hover);
 }
 .node-menu-trigger:disabled,
 .empty-actions button:disabled {
@@ -214,10 +209,10 @@ button:disabled {
   right: 0;
   width: 205px;
   padding: 5px;
-  border: 1px solid #45464a;
+  border: 1px solid var(--canvas-border);
   border-radius: 10px;
-  background: #26272b;
-  box-shadow: 0 9px 32px #08090bb3;
+  background: var(--canvas-raised);
+  box-shadow: 0 9px 32px var(--canvas-popup-shadow);
   z-index: 30;
 }
 .node-menu-options button {
@@ -231,28 +226,28 @@ button:disabled {
   font-size: 13px;
 }
 .node-menu-options button:hover {
-  background: #343539;
+  background: var(--canvas-hover);
 }
 .node-menu-options .import-file {
   margin-top: 4px;
-  border-top: 1px solid #414146;
+  border-top: 1px solid var(--canvas-line);
   border-radius: 0 0 5px 5px;
-  color: #d3d0ca;
+  color: var(--canvas-text);
 }
 .menu-icon-director {
-  color: #ffc467;
+  color: var(--canvas-amber);
 }
 .menu-icon-pose {
-  color: #9cc7f7;
+  color: var(--canvas-pose);
 }
 .menu-icon-image {
-  color: #beaef3;
+  color: var(--canvas-image);
 }
 .menu-icon-video {
-  color: #88d4c6;
+  color: var(--canvas-video);
 }
 .menu-icon-audio {
-  color: #e7acae;
+  color: var(--canvas-audio);
 }
 .canvas-workspace {
   position: relative;
@@ -280,8 +275,8 @@ button:disabled {
   flex: 0 0 44px;
   min-width: 0;
   padding: 0 17px;
-  border-bottom: 1px solid #303135;
-  background: #202124;
+  border-bottom: 1px solid var(--canvas-line);
+  background: var(--canvas-panel);
 }
 .work-bar h2 {
   margin: 0;
@@ -298,26 +293,26 @@ button:disabled {
   height: 30px;
   border-radius: 5px;
   font-size: 12px;
-  color: #b3b2b2;
+  color: var(--canvas-subtle);
 }
 .nav-toggle[aria-expanded="true"] {
-  color: #ffc467;
-  background: #34302a;
+  color: var(--canvas-amber);
+  background: var(--canvas-amber-soft);
 }
 .nav-toggle:hover {
-  background: #35363a;
-  color: white;
+  background: var(--canvas-hover);
+  color: var(--canvas-ink);
 }
 .work-bar-rule {
   width: 1px;
   height: 14px;
-  background: #3d3e42;
+  background: var(--canvas-line);
 }
 .workspace-context {
   margin-left: auto;
   overflow: hidden;
   font-size: 11px;
-  color: #b4b1ab;
+  color: var(--canvas-subtle);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -327,13 +322,17 @@ button:disabled {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #18191c;
+  background: var(--canvas-bg);
 }
 .flow-desk .react-flow {
   --xy-attribution-background-color: transparent;
   --xy-background-color: transparent;
-  --xy-selection-background-color: #ffc46714;
-  --xy-selection-border: 1px solid #ffc4679c;
+  --xy-selection-background-color: color-mix(
+    in srgb,
+    var(--canvas-amber) 9%,
+    transparent
+  );
+  --xy-selection-border: 1px solid var(--canvas-amber);
 }
 .flow-desk .react-flow__pane {
   cursor: default;
@@ -346,7 +345,7 @@ button:disabled {
   cursor: crosshair;
 }
 .work-bar .unlink-action {
-  color: #ffc994;
+  color: var(--canvas-amber);
 }
 .work-bar h2 {
   flex-shrink: 0;
@@ -379,15 +378,15 @@ button:disabled {
   font-size: 9px;
 }
 .flow-desk .react-flow__attribution a {
-  color: #81828b;
+  color: var(--canvas-faint);
 }
 .ruler,
 .ruler-corner {
   z-index: 4;
   position: absolute;
   pointer-events: none;
-  color: #92939a;
-  background-color: #1a1b1e;
+  color: var(--canvas-faint);
+  background-color: var(--canvas-panel);
 }
 .ruler {
   top: 0;
@@ -399,8 +398,12 @@ button:disabled {
 .ruler-x {
   width: 100%;
   height: 19px;
-  border-bottom: 1px solid #2c2d31;
-  background-image: linear-gradient(90deg, #46464d 1px, transparent 1px);
+  border-bottom: 1px solid var(--canvas-line);
+  background-image: linear-gradient(
+    90deg,
+    var(--canvas-tick) 1px,
+    transparent 1px
+  );
   background-size: var(--minor-pitch) 3px;
   background-position: var(--ruler-offset) bottom;
   background-repeat: repeat-x;
@@ -408,8 +411,8 @@ button:disabled {
 .ruler-y {
   width: 19px;
   height: 100%;
-  border-right: 1px solid #2c2d31;
-  background-image: linear-gradient(#46464d 1px, transparent 1px);
+  border-right: 1px solid var(--canvas-line);
+  background-image: linear-gradient(var(--canvas-tick) 1px, transparent 1px);
   background-size: 3px var(--minor-pitch);
   background-position: right var(--ruler-offset);
   background-repeat: repeat-y;
@@ -421,20 +424,20 @@ button:disabled {
 .ruler-x span {
   bottom: 0;
   padding: 0 0 5px 4px;
-  border-left: 1px solid #47474e;
+  border-left: 1px solid var(--canvas-tick);
 }
 .ruler-y span {
   right: 0;
   padding: 4px 4px 0 0;
   writing-mode: vertical-rl;
-  border-top: 1px solid #47474e;
+  border-top: 1px solid var(--canvas-tick);
 }
 .ruler-corner {
   width: 19px;
   height: 19px;
   left: 0;
   top: 0;
-  border: solid #38393e;
+  border: solid var(--canvas-line);
   border-width: 0 1px 1px 0;
 }
 .ruler-corner::after {
@@ -442,7 +445,7 @@ button:disabled {
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  background: #97979c;
+  background: var(--canvas-faint);
 }
 .canvas-dock {
   position: absolute;
@@ -452,12 +455,12 @@ button:disabled {
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid #434448;
+  border: 1px solid var(--canvas-border);
   border-radius: 10px;
-  background: #25262a;
-  color: #c9c8c7;
+  background: var(--canvas-raised);
+  color: var(--canvas-text);
   box-shadow:
-    0 3px 12px #08090a52,
+    0 3px 12px var(--canvas-shadow),
     inset 0 1px #ffffff06;
 }
 .tools-dock {
@@ -476,13 +479,13 @@ button:disabled {
   border-radius: 6px;
 }
 .canvas-dock button:hover:not(:disabled) {
-  color: #fff;
-  background: #37383d;
+  color: var(--canvas-ink);
+  background: var(--canvas-hover);
 }
 .canvas-dock button[aria-pressed="true"],
 .canvas-dock button[aria-pressed="true"]:hover {
-  color: #ffd08b;
-  background: #4d3e2c;
+  color: var(--canvas-amber);
+  background: var(--canvas-amber-active);
 }
 .canvas-dock button:disabled {
   opacity: 0.35;
@@ -491,7 +494,7 @@ button:disabled {
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background: #414247;
+  background: var(--canvas-line);
 }
 .zoom-dock .zoom-value {
   width: 42px;
@@ -515,16 +518,21 @@ button:disabled {
   width: min(310px, 80%);
   height: clamp(115px, 20vh, 195px);
   margin: 0 auto 11px;
-  object-fit: cover;
+  background: url("/studio/film-slate.webp") center / cover no-repeat;
   mask-image: radial-gradient(
     ellipse 67% 66% at 50% 50%,
     #000 43%,
     transparent 85%
   );
 }
+:root[data-theme="light"] .empty-art {
+  background-image: url("./film-slate-light.svg");
+  background-size: contain;
+  mask-image: none;
+}
 .empty-workspace h2 {
   margin: 0;
-  color: #f2eee7;
+  color: var(--canvas-ink);
   font-size: clamp(21px, 2vw, 29px);
   font-weight: 620;
   letter-spacing: -0.025em;
@@ -533,7 +541,7 @@ button:disabled {
   margin: 9px 0 21px;
   font-size: 13px;
   line-height: 1.65;
-  color: #b1b0b3;
+  color: var(--canvas-subtle);
 }
 .empty-actions {
   justify-content: center;
@@ -545,30 +553,30 @@ button:disabled {
   gap: 7px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #45464a;
+  border: 1px solid var(--canvas-border);
   border-radius: 6px;
-  background: #28292d;
+  background: var(--canvas-control);
   font-size: 12px;
   font-weight: 550;
 }
 .empty-actions button:hover {
-  background: #35363a;
+  background: var(--canvas-hover);
 }
 .empty-actions .empty-director {
-  background: #342e25;
-  color: #ffcd85;
-  border-color: #63503a;
+  background: var(--canvas-amber-soft);
+  color: var(--canvas-amber);
+  border-color: var(--canvas-amber-line);
 }
 .empty-actions .empty-director:hover {
-  background: #463a2b;
+  background: var(--canvas-amber-active);
 }
 .canvas-statusbar {
   flex: 0 0 27px;
   gap: 18px;
   padding: 0 16px;
   border-top: 1px solid var(--canvas-line);
-  color: #a8a9ae;
-  background: #1a1b1e;
+  color: var(--canvas-muted);
+  background: var(--canvas-panel);
   font-size: 10px;
 }
 .canvas-statusbar > span {
@@ -576,7 +584,7 @@ button:disabled {
 }
 .interaction-hint {
   margin-left: auto;
-  color: #919299;
+  color: var(--canvas-faint);
 }
 .interaction-hint i {
   width: 2px;
@@ -596,10 +604,10 @@ button:disabled {
   gap: 9px;
   z-index: 6;
   padding: 9px 10px 9px 14px;
-  border: 1px solid #745642;
+  border: 1px solid var(--canvas-amber-line);
   border-radius: 8px;
-  background: #3b2d25;
-  color: #f5cfab;
+  background: var(--canvas-amber-soft);
+  color: var(--canvas-amber);
   font-size: 12px;
 }
 .canvas-error button {
@@ -613,12 +621,12 @@ button:disabled {
   justify-items: center;
   min-height: 100dvh;
   padding: 24px;
-  background: #191a1c;
+  background: var(--canvas-bg);
   color: var(--canvas-ink);
   text-align: center;
 }
 .director-notice button {
-  border: 1px solid #555458;
+  border: 1px solid var(--canvas-strong-border);
   border-radius: 6px;
   padding: 7px 12px;
 }
@@ -638,6 +646,27 @@ button:disabled {
     background: #0007;
   }
 }
+@media (min-width: 691px) and (max-width: 1050px) {
+  .canvas-header {
+    gap: 14px;
+    padding-inline: 15px;
+  }
+  .header-actions {
+    gap: 10px;
+  }
+  .project-crumb {
+    padding-left: 12px;
+  }
+  .project-crumb > span,
+  .project-crumb > svg {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .brand-type span {
+    display: none;
+  }
+}
 @media (max-width: 690px) {
   .canvas-header {
     gap: 12px;
@@ -647,9 +676,6 @@ button:disabled {
   }
   .app-brand {
     gap: 7px;
-  }
-  .brand-type span {
-    display: none;
   }
   .brand-mark {
     width: 27px;
@@ -708,6 +734,9 @@ button:disabled {
   }
 }
 @media (max-width: 370px) {
+  .canvas-header .brand-type {
+    display: none;
+  }
   .tools-dock {
     left: 8px;
   }

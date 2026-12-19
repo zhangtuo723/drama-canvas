@@ -1,9 +1,8 @@
 .media-versions {
-  color-scheme: dark;
   color: var(--canvas-ink);
-  background: #202124;
-  border: 1px solid #48494e;
-  box-shadow: 0 32px 100px #0009;
+  background: var(--canvas-panel);
+  border: 1px solid var(--canvas-border);
+  box-shadow: 0 32px 100px var(--canvas-popup-shadow);
   border-radius: 16px;
   padding: 20px;
   width: min(930px, 96vw);
@@ -11,7 +10,7 @@
   font-size: 13px;
 }
 .media-versions::backdrop {
-  background: #090a0dcc;
+  background: var(--canvas-dim);
 }
 .media-versions :is(header, footer, button),
 .versions-strip,
@@ -42,7 +41,7 @@
   padding: 8px;
 }
 .media-versions button:hover:not(:disabled) {
-  background: #ffffff10;
+  background: var(--canvas-hover);
 }
 .media-versions button:disabled {
   opacity: 0.45;
@@ -69,10 +68,10 @@
   display: grid;
   place-items: center;
   height: min(40dvh, 390px);
-  background: #101114;
+  background: var(--canvas-recess);
   border-radius: 9px;
   overflow: hidden;
-  color: #96969d;
+  color: var(--canvas-muted);
   grid-template: 100% / 100%;
 }
 .version-stage :is(img, video) {
@@ -95,12 +94,12 @@
 .versions-strip button {
   flex: 0 0 200px;
   text-align: left;
-  border: 1px solid #43454b;
+  border: 1px solid var(--canvas-border);
   min-width: 0;
 }
 .versions-strip button[aria-pressed="true"] {
   border-color: var(--canvas-amber);
-  background: #332e26;
+  background: var(--canvas-amber-soft);
   color: var(--canvas-amber);
 }
 .versions-strip img {
@@ -117,21 +116,21 @@
 .media-versions footer {
   justify-content: space-between;
   margin-top: 12px;
-  border-top: 1px solid #393a3f;
+  border-top: 1px solid var(--canvas-line);
   padding-top: 14px;
 }
 .media-versions footer span {
-  color: #ffc9a2;
+  color: var(--canvas-amber);
 }
 .media-versions .version-apply {
   flex: none;
-  background: #ffc467;
+  background: var(--canvas-gold);
   color: #302412;
   font-weight: 600;
   padding: 9px 14px;
 }
 .media-versions .version-apply:hover:not(:disabled) {
-  background: #ffda9b;
+  background: var(--canvas-gold-hover);
 }
 @media (max-width: 580px) {
   .media-versions {

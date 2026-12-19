@@ -6,11 +6,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  border-inline-start: 1px solid #333438;
-  background: #1c1d20;
-  color: #f1eee8;
+  border-inline-start: 1px solid var(--canvas-line);
+  background: var(--canvas-sidebar);
+  color: var(--canvas-ink);
   text-align: start;
-  color-scheme: dark;
 }
 .canvas-navigator [hidden] {
   display: none !important;
@@ -27,7 +26,7 @@
   cursor: pointer;
 }
 .canvas-navigator button:focus-visible {
-  outline: 2px solid #ffc467;
+  outline: 2px solid var(--canvas-amber);
   outline-offset: -2px;
 }
 .cn-heading {
@@ -39,7 +38,7 @@
 }
 .cn-heading h2 {
   margin: 0;
-  color: #f1eee8;
+  color: var(--canvas-ink);
   font-size: 14px;
   line-height: 22px;
   font-weight: 650;
@@ -54,12 +53,12 @@
   height: 26px;
   padding: 0;
   border-radius: 5px;
-  color: #9c9b9f;
+  color: var(--canvas-muted);
 }
 .canvas-navigator .cn-icon-button:hover,
 .canvas-navigator .cn-clear:hover {
-  color: #f1eee8;
-  background: #323236;
+  color: var(--canvas-ink);
+  background: var(--canvas-hover);
 }
 .cn-search {
   display: flex;
@@ -69,13 +68,13 @@
   height: 34px;
   margin: 0 14px 15px;
   padding: 0 9px;
-  border: 1px solid #3a3b40;
+  border: 1px solid var(--canvas-border);
   border-radius: 6px;
-  background: #242529;
-  color: #a5a3a7;
+  background: var(--canvas-control);
+  color: var(--canvas-muted);
 }
 .cn-search:focus-within {
-  border-color: #a88a60;
+  border-color: var(--canvas-amber-line);
 }
 .cn-search svg {
   flex-shrink: 0;
@@ -92,11 +91,11 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: #f1eee8;
+  color: var(--canvas-ink);
   font-size: 12px;
 }
 .cn-search input::placeholder {
-  color: #a5a3a7;
+  color: var(--canvas-muted);
   opacity: 1;
 }
 .cn-search input::-webkit-search-cancel-button {
@@ -113,28 +112,28 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px 9px 18px;
-  border-top: 1px solid #303135;
+  border-top: 1px solid var(--canvas-line);
   scrollbar-width: thin;
-  scrollbar-color: #4a4a4e transparent;
+  scrollbar-color: var(--canvas-scroll) transparent;
 }
 .cn-group {
-  --cn-accent: #c5c3c6;
+  --cn-accent: var(--canvas-subtle);
   margin-top: 9px;
 }
 .cn-director {
-  --cn-accent: #ffc467;
+  --cn-accent: var(--canvas-amber);
 }
 .cn-pose {
-  --cn-accent: #9cc7f7;
+  --cn-accent: var(--canvas-pose);
 }
 .cn-image {
-  --cn-accent: #c1b1e3;
+  --cn-accent: var(--canvas-image);
 }
 .cn-video {
-  --cn-accent: #86bcb2;
+  --cn-accent: var(--canvas-video);
 }
 .cn-audio {
-  --cn-accent: #d6a6b2;
+  --cn-accent: var(--canvas-audio);
 }
 .cn-group h3,
 .cn-group ul,
@@ -151,18 +150,18 @@
   min-height: 26px;
   padding: 3px 8px;
   border-radius: 4px;
-  color: #b8b6ba;
+  color: var(--canvas-subtle);
   font-size: 11px;
   font-weight: 600;
   line-height: 18px;
   text-align: start;
 }
 .canvas-navigator .cn-group-toggle:hover {
-  background: #242529;
-  color: #f1eee8;
+  background: var(--canvas-control);
+  color: var(--canvas-ink);
 }
 .cn-chevron {
-  color: #8d8c90;
+  color: var(--canvas-faint);
 }
 .cn-group-toggle[aria-expanded="false"] .cn-chevron {
   transform: rotate(-90deg);
@@ -171,7 +170,7 @@
   margin-inline-start: auto;
   font-size: 10px;
   font-weight: 500;
-  color: #a5a3a7;
+  color: var(--canvas-muted);
   font-variant-numeric: tabular-nums;
 }
 .cn-group ul {
@@ -188,16 +187,16 @@
   border: 1px solid transparent;
   border-radius: 5px;
   text-align: start;
-  color: #d7d5d2;
+  color: var(--canvas-text);
 }
 .canvas-navigator .cn-node:hover {
-  background: #27282c;
-  color: #f1eee8;
+  background: var(--canvas-hover);
+  color: var(--canvas-ink);
 }
 .canvas-navigator .cn-node[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--cn-accent) 9%, #222225);
-  border-color: color-mix(in srgb, var(--cn-accent) 19%, #303034);
-  color: #f3efe9;
+  background: color-mix(in srgb, var(--cn-accent) 9%, var(--canvas-panel));
+  border-color: color-mix(in srgb, var(--cn-accent) 19%, var(--canvas-line));
+  color: var(--canvas-ink);
 }
 .cn-node[aria-pressed="true"]::before {
   position: absolute;
@@ -217,7 +216,7 @@
   overflow: hidden;
   border-radius: 4px;
   color: var(--cn-accent);
-  background: color-mix(in srgb, var(--cn-accent) 10%, #26262a);
+  background: color-mix(in srgb, var(--cn-accent) 10%, var(--canvas-control));
 }
 .cn-node-icon img {
   position: absolute;
@@ -252,7 +251,7 @@
   align-items: center;
   gap: 10px;
   padding: 35px 7px;
-  color: #9d9ba1;
+  color: var(--canvas-muted);
   font-size: 12px;
 }
 .cn-empty p {

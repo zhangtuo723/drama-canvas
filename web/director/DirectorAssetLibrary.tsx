@@ -26,7 +26,7 @@ function AssetIcon({ kind }: { kind: DirectorElementKind }) {
     capsule: 'M14 16a10 10 0 0 1 20 0v16a10 10 0 0 1-20 0z',
     box: 'M6 14L24 5l18 9v22l-18 9-18-9z M6 14l18 10 18-10M24 24v21',
   }
-  return <svg aria-hidden="true" viewBox="0 0 48 48" className="h-9 w-9 flex-none text-[#ffc467]/70" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]} /></svg>
+  return <svg aria-hidden="true" viewBox="0 0 48 48" className="h-9 w-9 flex-none director-accent-text" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]} /></svg>
 }
 
 export function DirectorAssetLibrary({ disabled, onAdd }: { disabled: boolean; onAdd: (kind: DirectorElementKind) => void }) {
@@ -72,17 +72,17 @@ export function DirectorAssetLibrary({ disabled, onAdd }: { disabled: boolean; o
   return (
     <div ref={rootRef} className="director-library pointer-events-none absolute bottom-3 left-1/2 top-3 z-20 flex w-[520px] max-w-[calc(100%_-_1.5rem)] -translate-x-1/2 flex-col justify-end gap-2">
       {open && !disabled && (
-        <section id={panelId} aria-label="片场素材库" className="director-library-popup pointer-events-auto flex max-h-[420px] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-white/15 bg-[#1b1b20]/98 shadow-2xl backdrop-blur-xl">
+        <section id={panelId} aria-label="片场素材库" className="director-library-popup pointer-events-auto flex max-h-[420px] min-h-0 w-full flex-col overflow-hidden rounded-xl border border-white/15 shadow-2xl backdrop-blur-xl">
           <div className="flex flex-none items-center justify-between px-4 pb-2 pt-3">
             <div className="director-library-title"><Boxes />片场素材 <span className="ml-1.5 text-[12px] font-normal text-white/55">{assets.length} 个</span></div>
             <button type="button" aria-label="收起素材库" onClick={() => setOpen(false)} className="rounded px-2 py-1 text-xs text-white/45 hover:bg-white/10 hover:text-white"><X size={16} /></button>
           </div>
           <div className="flex-none px-3 pb-2">
-            <input autoFocus aria-label="搜索片场素材" placeholder="搜索名称或用途，例如：桌子、门框…" value={query} onChange={(event) => { setQuery(event.target.value); setCategory('all') }} className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-[11px] text-white/80 outline-none placeholder:text-white/30 focus:border-[#ffc467]/50" />
+            <input autoFocus aria-label="搜索片场素材" placeholder="搜索名称或用途，例如：桌子、门框…" value={query} onChange={(event) => { setQuery(event.target.value); setCategory('all') }} className="w-full rounded-lg border border-white/10 director-inset px-3 py-2 text-[11px] text-white/80 outline-none placeholder:text-white/30 focus:border-[#ffc467]/50" />
           </div>
           <div aria-label="素材分类" className="flex flex-none gap-1 overflow-x-auto px-3 pb-2">
             {[{ id: 'all', label: '全部' }, ...DIRECTOR_ELEMENT_CATEGORIES].map((item) => (
-              <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => { setCategory(item.id); setQuery('') }} className={`flex-none rounded-md px-2.5 py-1.5 text-[12px] ${category === item.id ? 'bg-[#ffc467]/15 text-[#f4c990]' : 'text-white/45 hover:bg-white/5'}`}>{item.label}</button>
+              <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => { setCategory(item.id); setQuery('') }} className={`flex-none rounded-md px-2.5 py-1.5 text-[12px] ${category === item.id ? 'bg-[#ffc467]/15 director-accent-text' : 'text-white/45 hover:bg-white/5'}`}>{item.label}</button>
             ))}
           </div>
           <div className="grid min-h-0 grid-cols-2 gap-1.5 overflow-y-auto px-3 pb-3">
@@ -90,7 +90,7 @@ export function DirectorAssetLibrary({ disabled, onAdd }: { disabled: boolean; o
               <button key={asset.kind} type="button" aria-label={asset.label} title={`${asset.description} · 点击添加`} onClick={() => { onAdd(asset.kind); setOpen(false) }} className="group flex min-w-0 items-center gap-2.5 rounded-lg border border-white/8 bg-white/[0.025] p-2.5 text-left transition hover:border-[#ffc467]/40 hover:bg-[#ffc467]/[0.07] focus-visible:outline focus-visible:outline-[#ffc467]">
                 <AssetIcon kind={asset.kind} />
                 <span className="min-w-0">
-                  <span className="block text-[11px] text-white/75 group-hover:text-[#f4c990]">{asset.label}</span>
+                  <span className="block text-[11px] text-white/75 director-asset-name">{asset.label}</span>
                   <span className="mt-0.5 block truncate text-[12px] text-white/55">{asset.description}</span>
                   <span className="mt-1 block text-[12px] tabular-nums text-white/45">{asset.category === 'people' ? '可调整体型与姿势' : `${asset.kind === 'capsule' ? asset.size.x / 2 : asset.size.x} × ${asset.size.y} × ${asset.kind === 'capsule' ? asset.size.z / 2 : asset.size.z} m`}</span>
                 </span>
@@ -100,8 +100,8 @@ export function DirectorAssetLibrary({ disabled, onAdd }: { disabled: boolean; o
           </div>
         </section>
       )}
-      <div role="toolbar" aria-label="添加到片场工具栏" className="director-library-dock pointer-events-auto mx-auto flex w-fit max-w-full flex-none items-center gap-1 overflow-x-auto rounded-xl border border-white/12 bg-[#19191c]/95 p-1.5 shadow-2xl backdrop-blur-md">
-        <button type="button" aria-label="素材库" aria-controls={panelId} aria-expanded={open} disabled={disabled} onClick={() => { if (open) setOpen(false); else showCategory('all') }} className="flex flex-none items-center gap-2 rounded-lg bg-[#ffc467]/10 px-3 py-2 text-[12px] text-[#f4c990] hover:bg-[#ffc467]/20 disabled:opacity-35"><Layers3 />素材库<ChevronDown size={13} /></button>
+      <div role="toolbar" aria-label="添加到片场工具栏" className="director-library-dock pointer-events-auto mx-auto flex w-fit max-w-full flex-none items-center gap-1 overflow-x-auto rounded-xl border border-white/12 p-1.5 shadow-2xl backdrop-blur-md">
+        <button type="button" aria-label="素材库" aria-controls={panelId} aria-expanded={open} disabled={disabled} onClick={() => { if (open) setOpen(false); else showCategory('all') }} className="flex flex-none items-center gap-2 rounded-lg bg-[#ffc467]/10 px-3 py-2 text-[12px] director-accent-text hover:bg-[#ffc467]/20 disabled:opacity-35"><Layers3 />素材库<ChevronDown size={13} /></button>
         <span aria-hidden="true" className="mx-0.5 h-5 w-px flex-none bg-white/10" />
         {DIRECTOR_ELEMENT_CATEGORIES.map((item) => (
           <button key={item.id} type="button" disabled={disabled} onClick={() => showCategory(item.id)} aria-pressed={open && category === item.id} className={`flex-none rounded-lg px-2.5 py-2 text-[12px] transition disabled:opacity-35 ${open && category === item.id ? 'bg-white/10 text-white/80' : 'text-white/50 hover:bg-white/5 hover:text-white/80'}`}>{item.id === 'people' ? <UsersRound /> : item.id === 'architecture' ? <Building2 /> : item.id === 'furniture' ? <Armchair /> : <Shapes />}{item.label}</button>

@@ -53,8 +53,8 @@ export function CameraCurve({
           ))}
         </select>
         <svg viewBox="-2 -2 100 36" width="82" height="34" aria-hidden="true">
-          <path d="M0 0V32H96 M0 32L96 0" fill="none" stroke="#ffffff36" />
-          <polyline points={points + ' 96,0'} fill="none" stroke="#ffc467" strokeWidth="2" />
+          <path d="M0 0V32H96 M0 32L96 0" fill="none" stroke="var(--canvas-strong-border)" />
+          <polyline points={points + ' 96,0'} fill="none" stroke="var(--canvas-amber)" strokeWidth="2" />
         </svg>
       </div>
       {!right && <small>在后面的帧调整机位或 FOV 即可看到变化。</small>}

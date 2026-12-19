@@ -17,10 +17,16 @@ async function verify(page, url, store) {
   const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
   const title = page.getByRole("textbox", { name: "分组名称" });
 
-  async function drag(from, to) {
+  async function drag(from, to, destination) {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 12 });
+    // Wait for React Flow to highlight the intended drop target before release.
+    if (destination) {
+      await node(destination)
+        .locator(".react-flow__handle.connectingto.valid")
+        .waitFor();
+    }
     await page.mouse.up();
   }
   async function center(locator) {
@@ -83,7 +89,7 @@ async function verify(page, url, store) {
   console.log("帮助菜单、反馈链接、键盘和窄屏已通过");
   const source = await center(node("a").locator(".react-flow__handle.source"));
   const target = await center(node("b").locator(".react-flow__handle.target"));
-  const linked = await save(() => drag(source, target));
+  const linked = await save(() => drag(source, target, "b"));
   assert.deepEqual(
     linked.edges.map(({ source, target }) => [source, target]),
     [["a", "b"]],
@@ -92,7 +98,11 @@ async function verify(page, url, store) {
   await edge.waitFor({ state: "attached" });
   const third = await center(node("c").locator(".react-flow__handle.target"));
   const rewire = await save(async () =>
-    drag(await center(edge.locator(".react-flow__edgeupdater-target")), third),
+    drag(
+      await center(edge.locator(".react-flow__edgeupdater-target")),
+      third,
+      "c",
+    ),
   );
   assert.deepEqual(
     rewire.edges.map((e) => [e.source, e.target]),

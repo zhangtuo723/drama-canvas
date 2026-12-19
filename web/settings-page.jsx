@@ -18,6 +18,7 @@ import { requestJson, copyText } from "./canvas-client.js";
 import { filters, taskList, taskReferences } from "./task-list.js";
 import { nodeLabels } from "./node-menu.jsx";
 import "./settings-page.css";
+import { ThemeSwitcher } from "./theme-switcher.jsx";
 
 const fromProject = new URLSearchParams(window.location.search).get("from");
 const projectPath = (id) => "/p/" + encodeURIComponent(id) + "/";
@@ -147,6 +148,7 @@ export default function SettingsPage() {
         <a className="settings-link" href="/settings" aria-current="page">
           <ListChecks size={15} aria-hidden="true" /> 任务中心
         </a>
+        <ThemeSwitcher />
         {source && (
           <a
             className="settings-button settings-back"
