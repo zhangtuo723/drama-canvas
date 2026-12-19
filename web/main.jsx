@@ -56,6 +56,7 @@ import { selectGroup } from "./group-model.js";
 import { CanvasNavigator } from "./canvas-navigator.jsx";
 import { CanvasTools, CanvasRulers } from "./canvas-tools.jsx";
 import { CanvasBrand } from "./canvas-brand.jsx";
+import { ExportSuccess, HelpMenu } from "./help-menu.jsx";
 
 import {
   createSelectionPublisher,
@@ -114,6 +115,8 @@ function App() {
   const filePicker = useRef(null);
   const navToggle = useRef(null);
   const [editing, setEditing] = useState(null);
+  const [exported, setExported] = useState(false);
+  const noteExport = useCallback(() => setExported(true), []);
   const Editor = editing && sceneEditors[editing.type];
   const editorLabel = editing && nodeLabels[editing.type];
   const previousFocus = useRef(null);
@@ -694,6 +697,7 @@ function App() {
             {currentProject && (
               <a
                 className="settings-link"
+                aria-label="任务中心"
                 href={
                   saving
                     ? undefined
@@ -703,7 +707,7 @@ function App() {
                 title={saving ? "保存完成后可打开任务中心" : "任务中心"}
               >
                 <ListChecks size={15} aria-hidden="true" />
-                任务中心
+                <span className="task-link-label">任务中心</span>
               </a>
             )}
             <div className="header-actions">
@@ -711,6 +715,7 @@ function App() {
                 <i className={!saving && status === "已同步" ? "live" : ""} />
                 <span>{saving ? "保存中" : status}</span>
               </span>
+              <HelpMenu exported={exported} canvasVisible={!overlayOpen} />
               <NodeMenu
                 disabled={saving > 0 || !Number.isSafeInteger(state.revision)}
                 onAdd={addNode}
@@ -994,12 +999,14 @@ function App() {
               <EditorNotice title={editorLabel} onClose={closeEditor} />
             }
           >
-            <Editor
-              nodeId={editing.id}
-              projectTitle={editingNode?.data.title || editorLabel}
-              sceneRevision={editingNode?.data.sceneRevision ?? null}
-              onClose={closeEditor}
-            />
+            <ExportSuccess.Provider value={noteExport}>
+              <Editor
+                nodeId={editing.id}
+                projectTitle={editingNode?.data.title || editorLabel}
+                sceneRevision={editingNode?.data.sceneRevision ?? null}
+                onClose={closeEditor}
+              />
+            </ExportSuccess.Provider>
           </React.Suspense>
         </EditorBoundary>
       )}

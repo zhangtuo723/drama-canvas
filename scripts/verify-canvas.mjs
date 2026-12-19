@@ -44,6 +44,43 @@ async function verify(page, url, store) {
 
   await page.goto(url + "/");
   await synced();
+  const help = button("帮助与反馈");
+  const panel = page.getByRole("navigation", { name: "帮助与反馈" });
+  const originalViewport = page.viewportSize();
+  for (const width of [320, 375, 691, 1366]) {
+    await page.setViewportSize({ width, height: 740 });
+    await help.click();
+    await panel.waitFor();
+    const box = await panel.boundingBox();
+    assert.ok(
+      box.x >= 0 && box.x + box.width <= width,
+      "help panel fits " + width,
+    );
+    assert.ok(
+      await page
+        .locator(".canvas-header")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      "header fits " + width,
+    );
+    assert.equal(
+      await panel.locator('a[target="_blank"][rel~="noreferrer"]').count(),
+      await panel.locator("a").count(),
+    );
+    assert.equal(
+      await panel.locator('a[href*="/issues/new?template="]').count(),
+      3,
+    );
+    await page.keyboard.press("Escape");
+    assert.equal(await panel.count(), 0);
+    assert.ok(await help.evaluate((el) => el === document.activeElement));
+  }
+  await page.setViewportSize(originalViewport);
+  await help.click();
+  await page.locator(".canvas-header .app-brand").click();
+  assert.equal(await panel.count(), 0);
+  await page.reload();
+  await synced();
+  console.log("帮助菜单、反馈链接、键盘和窄屏已通过");
   const source = await center(node("a").locator(".react-flow__handle.source"));
   const target = await center(node("b").locator(".react-flow__handle.target"));
   const linked = await save(() => drag(source, target));

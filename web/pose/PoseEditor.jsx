@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import PoseViewport from "./PoseViewport.jsx";
 import { usePoseScene } from "./use-pose-scene.js";
+import { ExportSuccess } from "../help-menu.jsx";
 import "./pose-editor.css";
 
 const groups = [
@@ -149,6 +150,7 @@ export default function PoseEditor({
   sceneRevision,
   onClose,
 }) {
+  const noteExport = React.useContext(ExportSuccess);
   const controller = usePoseScene(nodeId, sceneRevision);
   const { scene, busy, dirty, problem } = controller;
   const [selectedJoint, setJoint] = useState(null);
@@ -217,6 +219,7 @@ export default function PoseEditor({
         "已添加图片节点「" + (result.node.data.title || result.node.id) + "」",
       );
       setReceipt(result);
+      noteExport?.();
     });
   }
 

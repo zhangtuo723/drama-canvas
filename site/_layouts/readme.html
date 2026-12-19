@@ -27,7 +27,13 @@
       <nav aria-label="项目链接">
         <a id="install-guide" href="{{ '/install.md' | relative_url }}">Agent 安装说明</a>
         <button type="button" id="copy-install" hidden>复制安装链接</button>
-        <a href="https://github.com/zhangtuo723/drama-canvas">GitHub</a>
+        <a href="#support">帮助与反馈</a>
+        {% assign group_url = site.data.community.telegram %}
+        {% assign tg_prefix = group_url | slice: 0, 13 %}
+        {% if tg_prefix == "https://t.me/" and group_url.size > 13 %}
+          <a href="{{ group_url | escape }}" rel="noreferrer">Telegram 交流群</a>
+        {% endif %}
+        <a href="https://github.com/zhangtuo723/drama-canvas" aria-label="前往 GitHub 仓库点 Star"><span aria-hidden="true">☆</span> GitHub Star</a>
         <span class="copy-status" id="install-copy-status" role="status"></span>
       </nav>
     </div>

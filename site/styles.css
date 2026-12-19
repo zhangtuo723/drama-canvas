@@ -34,6 +34,8 @@ a { color: var(--link); text-underline-offset: .22em; overflow-wrap: anywhere; }
 .header-inner { justify-content: space-between; padding-block: .85rem; }
 .header-inner nav { position: relative; font-size: .88rem; }
 .header-inner a { text-decoration: none; }
+.header-inner nav a, .header-inner button { min-height: 2.75rem; }
+.header-inner nav a { display: inline-flex; gap: .3em; align-items: center; }
 .header-inner a:hover { text-decoration: underline; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--text); font-weight: 750; }
 .brand span {
@@ -92,5 +94,11 @@ a { color: var(--link); text-underline-offset: .22em; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 2rem); }
   .header-inner, .header-inner nav { gap: .45rem .75rem; }
+  .header-inner nav { width: 100%; justify-content: space-between; }
   .readme { padding-top: 1.7rem; }
+}
+@media (max-width: 480px) {
+  .header-inner nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .header-inner nav a { justify-content: center; }
+  .copy-status:not(:empty) { position: static; grid-column: 1 / -1; text-align: center; }
 }

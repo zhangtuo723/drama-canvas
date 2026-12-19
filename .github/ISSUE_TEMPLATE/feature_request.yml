@@ -1,0 +1,20 @@
+name: 功能建议
+description: 分享创作中的困难，或提出让操作更方便的改进。
+title: "[建议] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交后，**你的 GitHub 用户名和建议将公开可见**。用简短的例子描述即可，请勿附上未公开的剧本、素材、联系方式或账号信息。
+  - type: textarea
+    id: need
+    attributes:
+      label: 你想完成什么，现在哪里不方便？
+      placeholder: 剪双人对话时，我想比较两个机位的构图，现在需要在镜头列表里反复切换。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你希望怎样操作？（选填）
+      placeholder: 希望能把两个机位并排显示，拖动时间线时同步预览。

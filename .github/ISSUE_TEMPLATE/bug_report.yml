@@ -1,0 +1,32 @@
+name: 报告问题
+description: 画布、导演台或命令行的行为与预期不符。
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交后，**你的 GitHub 用户名和反馈内容将公开可见**。请勿上传工程、未公开素材或完整日志。粘贴报错或截图前，请遮住本机路径、令牌和个人信息。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 你做了哪些操作？
+      description: 从哪一步开始出现问题？如果能重复出现，请按顺序写出操作。
+      placeholder: |
+        1. 打开 3D 预演台，选择一个演员。
+        2. 选择跳跃，把落地帧改成 40。
+        3. 保存并重新打开导演台。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 你期待看到什么，实际发生了什么？
+      description: 如果有报错，可以附上去除敏感信息后的关键一句。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境（选填）
+      description: 系统、浏览器和幕间版本。可运行 `drama-canvas --version` 查看版本号。
+      placeholder: Windows 11，Chrome，幕间 0.7.1

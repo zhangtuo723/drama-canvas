@@ -6,7 +6,7 @@
 
 **关键词**　无限画布 · 短剧制作 · AI 分镜 · 节点式工作流 · 3D 运镜预演 · 人物姿态控制 · 音视频素材管理 · Agent CLI
 
-[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [交给 Agent 安装](https://zhangtuo723.github.io/drama-canvas/install.md) · [如何做一个短剧](#short-drama)
+[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [交给 Agent 安装](https://zhangtuo723.github.io/drama-canvas/install.md) · [使用教程](#short-drama) · [帮助与反馈](#support) · [更新日志](https://github.com/zhangtuo723/drama-canvas/blob/main/CHANGELOG.md)
 
 ## 画布支持的能力
 
@@ -29,7 +29,7 @@
 >
 > <https://zhangtuo723.github.io/drama-canvas/install.md>
 
-**从旧版升级到 0.7.0** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
+**从旧版升级到 0.7.1** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
 
 <a id="short-drama"></a>
 
@@ -377,6 +377,22 @@ drama-canvas --project ./demo asset optimize asset_素材ID
 页面只有在消息连接正常且实际读到画布后才显示“已同步”。读取失败会保留上次显示的节点，按 1、2、4、8、16、30 秒的间隔重试，后续最多每 30 秒一次。工程关闭后会断开 SSE，按 5、10、20、30 秒的间隔只读检查原工程是否重新可用；同一工程重新打开后会自动恢复页面、消息订阅和定位指令，不会通过探测自动打开工程。关闭页面会停止所有重试。一个工程异常不会阻断 `projects` 列表或其他工程访问。日志中的 `database_recovered`、`database_recovery_failed`、`database_request_failed` 会记录工程、操作、错误码及时间。
 
 持续报错时先确认磁盘及工程路径可用，再用 `--project <目录> restart` 重开目标工程。移动、替换或恢复工程文件前应先关闭该工程。写入报错后先核对同步后的实际结果；需要重试批次时使用原 `requestId` 和相同操作内容。
+
+<a id="support"></a>
+
+## 帮助与反馈
+
+画布右上角的 **帮助与反馈** 菜单提供下方入口，窄屏下点击问号即可打开。首次在导演台或姿态编辑器里成功导出并返回画布时，会显示一次可关闭的 Star 提示。提示状态保存在当前浏览器的本地存储中，清除站点数据或更换端口后可能再次出现。
+
+刚开始用幕间？跟着[短剧制作教程](#short-drama)完成一个场景，或直接试试 [3D 运镜预演](#previs)。想看看最近增加了哪些功能，可以查阅[更新日志](https://github.com/zhangtuo723/drama-canvas/blob/main/CHANGELOG.md)。
+
+GitHub 上提交的反馈会公开显示。请先移除截图和日志里的私人素材、本地路径、账号和密钥。
+
+- [报告问题](https://github.com/zhangtuo723/drama-canvas/issues/new?template=bug_report.yml)　写下操作步骤、预期效果和实际发生的情况。
+- [提出功能建议](https://github.com/zhangtuo723/drama-canvas/issues/new?template=feature_request.yml)　说说你在做什么，哪一步最想改进。
+- [分享你是怎么发现幕间的](https://github.com/zhangtuo723/drama-canvas/issues/new?template=discovery.yml)　这份问卷完全自愿。
+
+如果幕间帮你完成了创作，欢迎到 [GitHub 仓库](https://github.com/zhangtuo723/drama-canvas) 点一下 **Star**。
 
 ## 源码开发
 

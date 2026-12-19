@@ -144,6 +144,14 @@ try {
   }
   await button("保存并返回").click();
   await button("打开导演台 预演测试").waitFor();
+  const tip = page.getByRole("complementary", { name: "支持幕间" });
+  await tip.waitFor();
+  assert.equal(
+    await tip.locator("a").getAttribute("href"),
+    "https://github.com/zhangtuo723/drama-canvas",
+  );
+  await button("关闭，不再提示").click();
+  assert.equal(await tip.count(), 0);
   const savedScene = store.directorScene("stage");
   const shot = savedScene.document.shots[0];
   shot.durationSec = 3;
@@ -171,12 +179,14 @@ try {
   await landing.pressSequentially("40");
   await landing.press("Enter");
   assert.equal(await field("落地帧").inputValue(), "40");
+  await output("scene");
   await button("保存并返回").click();
   await button("打开导演台 预演测试").waitFor();
   assert.equal(
     store.directorScene("stage").document.shots[0].actorTracks[0].endFrame,
     40,
   );
+  assert.equal(await tip.count(), 0);
   assert.deepEqual(errors, []);
   console.log("动作、运镜、场景重开、PNG 和 WebM 输出通过");
 } finally {

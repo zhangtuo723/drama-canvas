@@ -1,6 +1,6 @@
 {
   "name": "drama-canvas",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Local media canvas and 3D previs nodes with camera, actor and rendering controls for Codex and the CLI",
   "type": "module",
   "bin": {
@@ -12,6 +12,7 @@
     "plugin",
     "docs/examples",
     "docs/third-party",
+    "CHANGELOG.md",
     "README.md"
   ],
   "scripts": {

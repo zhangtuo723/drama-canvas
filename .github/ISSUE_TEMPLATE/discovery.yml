@@ -1,0 +1,23 @@
+name: 分享发现渠道
+description: 自愿告诉我们，你最早是从哪里知道幕间的。
+title: "[发现渠道] 我是这样知道幕间的"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这份问卷完全自愿。提交后，**你的 GitHub 用户名和回答将公开可见**。只选一项即可，无需提供个人信息、群聊链接或聊天记录。
+  - type: dropdown
+    id: source
+    attributes:
+      label: 你最早从哪里知道幕间（Drama Canvas）？
+      options:
+        - GitHub 搜索、推荐或其他项目
+        - Google、百度等搜索引擎
+        - AI 助手或插件市场
+        - 朋友或同事推荐
+        - 社交平台、视频或文章
+        - npm 或其他软件包目录
+        - 其他渠道
+        - 记不清了
+    validations:
+      required: true

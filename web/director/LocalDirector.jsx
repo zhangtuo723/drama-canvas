@@ -8,6 +8,7 @@ import React, {
 import { directorProjectSchema } from "../../src/director-schema.js";
 import { randomId, requestJson } from "../canvas-client.js";
 import { DirectorStageDialog } from "./DirectorStageDialog";
+import { ExportSuccess } from "../help-menu.jsx";
 import "./local-director.css";
 
 function filename(name, extension) {
@@ -121,6 +122,7 @@ function SceneEditor({
   renderRequest,
   sceneRevision,
 }) {
+  const noteExport = React.useContext(ExportSuccess);
   const [initial] = useState(() =>
     restored
       ? {
@@ -249,7 +251,7 @@ function SceneEditor({
     });
     if (pass && pass !== "scene") query.set("pass", pass);
     if (frame !== undefined) query.set("frame", String(frame));
-    return requestJson(session.baseUrl + "/outputs?" + query, {
+    const result = await requestJson(session.baseUrl + "/outputs?" + query, {
       method: "POST",
       headers: {
         "Content-Type": blob.type,
@@ -258,6 +260,8 @@ function SceneEditor({
       },
       body: blob,
     });
+    noteExport?.();
+    return result;
   }
 
   async function capture(dataUrl, shot, project, frame, pass) {
