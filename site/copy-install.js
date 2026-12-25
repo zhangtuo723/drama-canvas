@@ -20,3 +20,19 @@ if (navigator.clipboard?.writeText) {
     }
   });
 }
+const modes = document.querySelector(".switch");
+const preview = document.querySelector(".compare");
+if (modes && preview) {
+  modes.hidden = false;
+  modes.addEventListener("click", (event) => {
+    const mode = event.target.closest("button")?.dataset.mode;
+    if (!mode) return;
+    for (const button of modes.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    }
+    for (const image of preview.querySelectorAll("img")) {
+      image.hidden = image.dataset.mode !== mode;
+      if (!image.hidden) preview.href = image.src;
+    }
+  });
+}

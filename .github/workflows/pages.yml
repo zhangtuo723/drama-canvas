@@ -43,7 +43,9 @@ jobs:
 
           source = Path("README.md").read_text(encoding="utf-8")
           output = Path("_pages-source")
-          (output / "index.md").write_text("---\nlayout: readme\n---\n" + source, encoding="utf-8")
+          # The website has an interactive hero in place of the README poster.
+          guide = source.split("<!-- canvas-guide -->", 1)[1]
+          (output / "index.md").write_text("---\nlayout: readme\n---\n" + guide, encoding="utf-8")
           docs = Path("docs").resolve()
           for target in set(re.findall(r"\]\((docs/[^\s)]+)\)", source)):
               path = Path(target).resolve()

@@ -1,33 +1,40 @@
 .canvas-group-frame {
+  --group-scale: max(1, calc(var(--label-scale) * 0.92));
+  --group-header: calc(32px * var(--group-scale));
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  border: 1.5px solid var(--canvas-amber-line);
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--canvas-amber) 3%, transparent);
-  color: var(--canvas-amber);
+  border: calc(1px * var(--group-scale)) solid var(--surface-rim);
+  border-radius: min(46px, calc(23px * var(--group-scale)));
+  background: color-mix(in srgb, var(--canvas-edge) 9%, transparent);
+  color: var(--canvas-text);
 }
 .canvas-group-frame[data-selected="true"] {
-  border-color: var(--canvas-amber);
-  background: color-mix(in srgb, var(--canvas-amber) 6%, transparent);
-  color: var(--canvas-amber);
+  border-color: var(--canvas-focus);
+  background: color-mix(in srgb, var(--canvas-accent) 6%, transparent);
+  color: var(--canvas-accent);
 }
 .canvas-group-label {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 0.5em;
   max-width: calc(100% - 16px);
   margin: 8px;
-  padding: 0 8px;
-  height: 30px;
+  padding: 0 0.55em;
+  height: calc(30px * var(--group-scale));
   border-radius: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--group-scale));
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
 }
+.canvas-group-label svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
 .canvas-group-label:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--canvas-amber) 8%, transparent);
+  background: color-mix(in srgb, var(--canvas-accent) 8%, transparent);
 }
 .canvas-group-label:active {
   cursor: grabbing;
@@ -42,10 +49,10 @@
   white-space: nowrap;
 }
 .canvas-group-label span {
-  padding: 3px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--canvas-amber) 12%, transparent);
-  font: 12px var(--canvas-mono);
+  padding: 0.25em 0.5em;
+  border-radius: 999px;
+  background: var(--canvas-card);
+  font: 0.86em var(--canvas-mono);
 }
 .canvas-group-tools {
   position: absolute;
@@ -58,18 +65,18 @@
   gap: 2px;
   max-width: calc(100% - 46px);
   padding: 4px;
-  border: 1px solid var(--canvas-border);
-  border-radius: 9px;
+  border: 1px solid var(--surface-rim);
+  border-radius: 13px;
   background: var(--canvas-raised);
   color: var(--canvas-ink);
-  box-shadow: 0 4px 14px var(--canvas-shadow);
+  box-shadow: var(--surface-shadow);
   font-size: 12px;
   white-space: nowrap;
 }
 .canvas-group-tools > span {
   margin: 0 8px;
   max-width: 14em;
-  color: var(--canvas-amber);
+  color: var(--canvas-accent);
 }
 .canvas-group-tools button {
   display: inline-flex;
@@ -77,7 +84,7 @@
   gap: 6px;
   height: 29px;
   padding: 0 9px;
-  border-radius: 5px;
+  border-radius: 8px;
 }
 .canvas-group-tools button:hover:not(:disabled) {
   background: var(--canvas-hover);
@@ -86,8 +93,8 @@
   opacity: 0.45;
 }
 .canvas-group-tools button[type="submit"] {
-  background: var(--canvas-amber-active);
-  color: var(--canvas-amber);
+  background: var(--canvas-accent-active);
+  color: var(--canvas-accent);
 }
 .canvas-group-tools input {
   width: 170px;
@@ -101,7 +108,7 @@
 }
 .canvas-group-tools input:focus-visible {
   outline: none;
-  border-color: var(--canvas-amber);
+  border-color: var(--canvas-focus);
 }
 .flow-desk:has(.canvas-group-tools) .canvas-error {
   top: 80px;

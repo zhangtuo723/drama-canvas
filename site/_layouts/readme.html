@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>幕间 Drama Canvas｜如何做一个短剧</title>
+  <title>幕间 Drama Canvas｜用 Codex 管理短剧和 MV 分镜</title>
   <meta name="description" content="幕间 Drama Canvas 是用于短剧创作的本地无限画布，支持图片、视频、音频节点、人物姿态、生图参考和 3D 运镜预演。把在线安装说明发给能执行本机命令的 Agent，即可开始。">
   <link rel="canonical" href="{{ '/' | absolute_url }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="幕间 Drama Canvas">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="幕间 Drama Canvas｜短剧创作的本地无限画布">
-  <meta property="og:description" content="用一张无限画布管理角色、分镜和视频。附姿态参考、生图示例、3D 运镜和 Agent 安装说明。">
+  <meta property="og:description" content="看 27 秒演示，跟着 Codex 从 96 个节点里找到第 03 镜用过的人物和场景。">
   <meta property="og:url" content="{{ '/' | absolute_url }}">
-  <meta property="og:image" content="{{ '/assets/hero-orbit-still.jpg' | absolute_url }}">
-  <meta property="og:image:alt" content="幕间的五秒英雄环绕运镜示例">
+  <meta property="og:image" content="{{ '/docs/images/canvas-tour.jpg' | absolute_url }}">
+  <meta property="og:image:alt" content="Codex 示例对话和幕间 MV 分镜画布">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#181916">
+  <meta name="theme-color" content="#f6f7fa">
   <link rel="stylesheet" href="{{ '/styles.css' | relative_url }}">
   <script src="{{ '/copy-install.js' | relative_url }}" defer></script>
 </head>
@@ -23,10 +23,10 @@
   <a class="skip" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="{{ '/' | relative_url }}"><span aria-hidden="true">幕</span> Drama Canvas</a>
+      <a class="brand" href="{{ '/' | relative_url }}">幕间 <span>Drama Canvas</span></a>
       <nav aria-label="项目链接">
         <a id="install-guide" href="{{ '/install.md' | relative_url }}">Agent 安装说明</a>
-        <button type="button" id="copy-install" hidden>复制安装链接</button>
+        <a href="#guide">使用教程</a>
         <a href="#support">帮助与反馈</a>
         {% assign group_url = site.data.community.telegram %}
         {% assign tg_prefix = group_url | slice: 0, 13 %}
@@ -34,12 +34,51 @@
           <a href="{{ group_url | escape }}" rel="noreferrer">Telegram 交流群</a>
         {% endif %}
         <a href="https://github.com/zhangtuo723/drama-canvas" aria-label="前往 GitHub 仓库点 Star"><span aria-hidden="true">☆</span> GitHub Star</a>
-        <span class="copy-status" id="install-copy-status" role="status"></span>
       </nav>
     </div>
   </header>
-  <main class="wrap" id="main">
-    <article class="readme">
+  <main id="main">
+    <section class="hero" id="demo" aria-labelledby="hero-title">
+      <div class="wrap intro">
+        <div class="pitch">
+          <p class="eyebrow">幕间　/　短剧与 MV 创作画布</p>
+          <h1 id="hero-title">第 03 镜，<br>用了哪些<span>参考</span>？</h1>
+          <p>告诉 Codex 你想看哪个镜头。幕间把人物、场景、音轨和分镜连在一张本地画布上，点选镜头就能沿线查看参考素材。</p>
+          <div class="actions">
+            <button type="button" id="copy-install" hidden>复制 Agent 安装链接</button>
+            <a href="#guide">查看教程 ↗</a>
+          </div>
+          <div id="install-copy-status" role="status">把安装链接发给能执行本地命令的 Agent。</div>
+        </div>
+        <figure class="player">
+          <video controls playsinline preload="metadata" width="1920" height="1080" poster="{{ '/docs/images/canvas-tour.jpg' | relative_url }}"
+            aria-label="Codex 与幕间协作演示，无声，时长 27 秒" aria-describedby="demo-summary">
+            <source src="{{ '/docs/media/canvas-tour.mp4' | relative_url }}" type="video/mp4">
+            <a href="{{ '/docs/media/canvas-tour.mp4' | relative_url }}">播放视频</a>
+          </video>
+          <figcaption><span>Codex × 幕间　·　27 秒无声演示</span><a href="{{ '/docs/media/canvas-tour.mp4' | relative_url }}" download>下载 MP4 ↓</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="wrap showcase" aria-labelledby="mv-title">
+      <div class="showcase-head">
+        <div>
+          <p class="eyebrow">MV 案例　/　《山上着火了》</p>
+          <h2 id="mv-title">96 个节点，166 条连线</h2>
+        </div>
+        <div class="switch" role="group" aria-label="画布预览主题" hidden>
+          <button type="button" aria-pressed="true" data-mode="light">浅色</button>
+          <button type="button" aria-pressed="false" data-mode="dark">深色</button>
+        </div>
+      </div>
+      <p id="demo-summary">视频左侧模拟在 Codex 里调用画布 Skill。右侧打开 MV 工程，切换明暗主题，搜索「衬衫」定位第 03 镜。最后将这个镜头和它引用的男主、女主、咖啡馆三张图单独排在一起。</p>
+      <a class="compare" href="{{ '/docs/images/mv-light.webp' | relative_url }}" aria-label="打开当前主题的高清画布截图">
+        <img width="2880" height="1620" src="{{ '/docs/images/mv-light.webp' | relative_url }}" alt="浅色画布中的角色、场景和视频分镜" data-mode="light">
+        <img width="2880" height="1620" src="{{ '/docs/images/mv-dark.webp' | relative_url }}" alt="相同位置的深色画布" data-mode="dark" hidden>
+      </a>
+      <p class="details-links"><a href="{{ '/docs/images/mv-overview.webp' | relative_url }}">查看完整工程全景 ↗</a>　<a href="{{ '/docs/images/canvas-shot.webp' | relative_url }}">查看第 03 镜 ↗</a></p>
+    </section>
+    <article class="wrap readme" id="guide">
       {{ content | replace: '<img ', '<img loading="lazy" decoding="async" ' }}
     </article>
   </main>

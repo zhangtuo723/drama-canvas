@@ -25,9 +25,12 @@ import {
   ReactFlow,
   ReactFlowProvider,
   applyNodeChanges,
+  BaseEdge,
+  getBezierPath,
   applyEdgeChanges,
-  Background,
   MarkerType,
+  MiniMap,
+  useStore,
   useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -56,8 +59,15 @@ import { MediaVersions } from "./media-versions.jsx";
 import { CanvasGroups } from "./canvas-groups.jsx";
 import { selectGroup } from "./group-model.js";
 import { CanvasNavigator } from "./canvas-navigator.jsx";
-import { CanvasTools, CanvasRulers } from "./canvas-tools.jsx";
-import { CanvasBrand } from "./canvas-brand.jsx";
+import {
+  CanvasGrid,
+  CanvasTools,
+  canvasPadding,
+  MIN_CANVAS_ZOOM,
+} from "./canvas-tools.jsx";
+import { dependencyFocus } from "./canvas-focus.js";
+import { wireObstacles, wirePath } from "./wire-path.js";
+import { NodeContextMenu, ShortcutDialog } from "./canvas-popups.jsx";
 import { ExportSuccess, HelpMenu } from "./help-menu.jsx";
 
 import {
@@ -70,6 +80,31 @@ const PoseEditor = React.lazy(() => import("./pose/PoseEditor.jsx"));
 const SettingsPage = React.lazy(() => import("./settings-page.jsx"));
 const sceneEditors = { director: LocalDirector, pose: PoseEditor };
 const initialFitView = { padding: 0.24, maxZoom: 1.25 };
+
+function CanvasWire(props) {
+  const path =
+    props.targetX <= props.sourceX
+      ? getBezierPath(props)[0]
+      : wirePath(props, props.data.obstacles);
+  return (
+    <>
+      <BaseEdge
+        id={props.id}
+        path={path}
+        markerEnd={props.markerEnd}
+        style={props.style}
+      />
+      {props.data.incoming && (
+        <g className="wire-beam" aria-hidden="true">
+          <path className="wire-trail" d={path} pathLength="100" />
+          <path className="wire-glow" d={path} pathLength="100" />
+          <path className="wire-core" d={path} pathLength="100" />
+        </g>
+      )}
+    </>
+  );
+}
+const edgeTypes = { default: CanvasWire };
 
 const currentProject = window.location.pathname.match(/^\/p\/([^/]+)\/?$/)?.[1];
 const linkedNode = new URLSearchParams(window.location.search).get("node");
@@ -111,7 +146,21 @@ class EditorBoundary extends React.Component {
 }
 
 function App() {
-  const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [panel, setPanel] = useState(null);
+  const [taskRequest, setTaskRequest] = useState(0);
+  const navigatorOpen = Boolean(panel);
+  const [miniMap, setMiniMap] = useState(false);
+  const [immersive, setImmersive] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
+  const [menu, setMenu] = useState(null);
+  const density = useStore(({ transform: [, , zoom] }) =>
+    zoom <= MIN_CANVAS_ZOOM ? "overview" : zoom < 0.9 ? "compact" : "detail",
+  );
+  // Only update at scale steps, not on every frame of a zoom gesture.
+  const wireScale = useStore(({ transform: [, , zoom] }) =>
+    zoom > 1 ? 4 / Math.round(4 * zoom) : Math.round(4 / zoom) / 4,
+  );
+  const searchInput = useRef(null);
   const [toolMode, setToolMode] = useState("select");
   const desk = useRef(null);
   const filePicker = useRef(null);
@@ -153,7 +202,9 @@ function App() {
         node.type === "image" &&
         node.data.asset?.url,
     );
-  const overlayOpen = Boolean(Editor || previewNode || versionsNode);
+  const overlayOpen = Boolean(
+    Editor || previewNode || versionsNode || shortcuts,
+  );
   useEffect(() => {
     if (versionsId && !versionsNode) setVersionsId(null);
   }, [versionsId, versionsNode]);
@@ -166,6 +217,18 @@ function App() {
   const [saving, setSaving] = useState(0);
   const [history, setHistory] = useState({ canUndo: false, canRedo: false });
   const flow = useReactFlow();
+  const fitNodes = useCallback(
+    (ids) => {
+      const targets = ids?.length ? ids.map((id) => ({ id })) : undefined;
+      return flow.fitView({
+        nodes: targets,
+        padding: canvasPadding(desk.current),
+        duration: 260,
+        maxZoom: 1.25,
+      });
+    },
+    [flow],
+  );
   const mounted = useRef(false);
   const sequence = useRef(0);
   const revision = useRef(-1);
@@ -183,6 +246,33 @@ function App() {
     .map((node) => node.id)
     .sort();
   const selectionKey = JSON.stringify(selectedIds);
+  const activeId = selectedIds.length === 1 ? selectedIds[0] : null;
+  const focus = useMemo(
+    () => dependencyFocus(edges, activeId),
+    [edges, activeId],
+  );
+  const displayEdges = useMemo(() => {
+    const obstacles = wireObstacles(nodes);
+    return edges.map((edge) => ({
+      ...edge,
+      data: { ...edge.data, obstacles, incoming: edge.target === activeId },
+      className: !focus
+        ? undefined
+        : focus.links.has(edge.id)
+          ? "path-active"
+          : "path-muted",
+    }));
+  }, [nodes, edges, focus, activeId]);
+  const menuNode = menu && nodes.find((node) => node.id === menu.id);
+  useEffect(() => {
+    if (menu && !menuNode) setMenu(null);
+  }, [menu, menuNode]);
+  const running = state.nodes.filter(
+    (node) => node.data.status === "running",
+  ).length;
+  const failed = state.nodes.filter(
+    (node) => node.data.status === "failed",
+  ).length;
   const selectionSnapshot = useRef(null);
   selectionSnapshot.current = { ids: selectedIds, revision: state.revision };
   const publishSelection = useCallback(
@@ -340,8 +430,17 @@ function App() {
       attachFile,
       previewImage: setImagePreviewId,
       showVersions: setVersionsId,
+      focus,
+      showTasks: (id) => {
+        setImmersive(false);
+        setTaskRequest((value) => value + 1);
+        selectOnlyNodes((current) =>
+          current.map((node) => ({ ...node, selected: node.id === id })),
+        );
+        setPanel("tasks");
+      },
     }),
-    [attachFile],
+    [attachFile, focus],
   );
   const followView = useCallback(
     async (request) => {
@@ -375,7 +474,7 @@ function App() {
           )
         ) {
           await flow.fitView({
-            padding: 0.2,
+            padding: canvasPadding(desk.current),
             duration: 300,
             ...(ids ? { nodes: ids.map((id) => ({ id })) } : {}),
           });
@@ -535,16 +634,11 @@ function App() {
     selectOnlyNodes((current) =>
       current.map((node) => ({ ...node, selected: node.id === id })),
     );
-    if (window.innerWidth < 960) setNavigatorOpen(false);
-    flow.fitView({
-      nodes: [{ id }],
-      padding: 0.35,
-      maxZoom: 1.2,
-      duration: 240,
-    });
+    if (window.innerWidth < 960) setPanel(null);
+    fitNodes([id]);
   };
   const closeNavigator = () => {
-    setNavigatorOpen(false);
+    setPanel(null);
     navToggle.current?.focus();
   };
   const addNode = (type) => {
@@ -594,36 +688,50 @@ function App() {
     [queueWrite],
   );
   useEffect(() => {
-    if (overlayOpen) return;
+    if (overlayOpen || menu) return;
     const onKeyDown = (event) => {
       if (
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !event.shiftKey &&
-        !(
-          event.target instanceof Element &&
-          event.target.closest('input,textarea,select,[contenteditable="true"]')
-        )
-      ) {
-        const key = event.key.toLowerCase();
-        if (key === "v" || key === "h")
-          setToolMode(key === "v" ? "select" : "pan");
-      }
-      if (
-        !(event.ctrlKey || event.metaKey) ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
         event.altKey ||
-        event.key.toLowerCase() !== "z" ||
-        event.repeat
-      )
-        return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest(
+        event.target.closest?.(
           'input, textarea, select, video, audio, [contenteditable]:not([contenteditable="false"])',
         )
       )
         return;
+      const key = event.key.toLowerCase();
+      if (!event.ctrlKey && !event.metaKey) {
+        if (
+          key === "?" ||
+          key === "？" ||
+          (event.shiftKey && event.code === "Slash")
+        )
+          setShortcuts(true);
+        if (key === "escape") setImmersive(false);
+        if (event.shiftKey) {
+          if (key === "f") setImmersive((value) => !value);
+          return;
+        }
+        if (key === "m") setMiniMap((value) => !value);
+        if (key === "/") {
+          event.preventDefault();
+          setImmersive(false);
+          setPanel("nodes");
+          requestAnimationFrame(() => {
+            searchInput.current?.focus();
+            searchInput.current?.select();
+          });
+        }
+        if (key === "r" && focus) fitNodes([...focus.nodes]);
+        if (key === "v" || key === "h")
+          setToolMode(key === "v" ? "select" : "pan");
+        if (key === "f") {
+          fitNodes(selectionSnapshot.current.ids);
+        }
+        return;
+      }
+      if (key !== "z") return;
       event.preventDefault();
       const direction = event.shiftKey ? "redo" : "undo";
       if (!saving && history[direction === "undo" ? "canUndo" : "canRedo"])
@@ -631,7 +739,7 @@ function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [changeHistory, history, saving, overlayOpen]);
+  }, [changeHistory, history, saving, overlayOpen, menu, fitNodes, focus]);
   const finishDrag = (_, node, moved) => {
     const entries = (moved?.length ? moved : [node]).map((n) => {
       dragging.current.delete(n.id);
@@ -685,11 +793,16 @@ function App() {
     <SceneEditorContext.Provider value={openEditor}>
       <MediaNodeActionsContext.Provider value={mediaActions}>
         <main
-          className={Editor ? "viewer viewer-inactive" : "viewer"}
+          className={
+            Editor
+              ? "viewer viewer-inactive"
+              : immersive
+                ? "viewer is-immersive"
+                : "viewer"
+          }
           inert={overlayOpen}
         >
           <header className="canvas-header">
-            <CanvasBrand />
             <div className="project-crumb">
               <Folder size={16} />
               <span>工程</span>
@@ -712,6 +825,20 @@ function App() {
                 <span className="task-link-label">任务中心</span>
               </a>
             )}
+            {(running > 0 || failed > 0) && (
+              <button
+                type="button"
+                className="task-summary"
+                title="查看本工程任务"
+                aria-expanded={panel === "tasks"}
+                onClick={() => setPanel(panel === "tasks" ? null : "tasks")}
+              >
+                {running > 0 && <span>生成中 {running}</span>}
+                {failed > 0 && (
+                  <span className="summary-failed">失败 {failed}</span>
+                )}
+              </button>
+            )}
             <div className="header-actions">
               <span className="connection" title={saving ? "保存中" : status}>
                 <i className={!saving && status === "已同步" ? "live" : ""} />
@@ -719,6 +846,20 @@ function App() {
               </span>
               <ThemeSwitcher />
               <HelpMenu exported={exported} canvasVisible={!overlayOpen} />
+              <button
+                type="button"
+                className="nav-toggle nav-trigger"
+                ref={navToggle}
+                aria-label="切换节点导航"
+                aria-keyshortcuts="/"
+                aria-expanded={navigatorOpen}
+                aria-controls={navigatorOpen ? "canvas-navigator" : undefined}
+                title={navigatorOpen ? "收起节点导航" : "节点导航 · 按 / 搜索"}
+                onClick={() => setPanel(navigatorOpen ? null : "nodes")}
+              >
+                <PanelRight size={16} aria-hidden="true" />
+                <span>节点导航</span>
+              </button>
               <NodeMenu
                 disabled={saving > 0 || !Number.isSafeInteger(state.revision)}
                 onAdd={addNode}
@@ -741,10 +882,6 @@ function App() {
           <div className="canvas-workspace">
             <section className="work-area" aria-label="节点画布">
               <div className="work-bar">
-                <h2>节点画布</h2>
-                <span className="workspace-context" role="status">
-                  {selectionStatus}
-                </span>
                 {selectedIds.length >= 2 && selectedIds.length <= 1000 && (
                   <button
                     type="button"
@@ -770,24 +907,15 @@ function App() {
                     断开连线（{selectedEdges.length}）
                   </button>
                 )}
-                <span className="work-bar-rule" />
-                <button
-                  type="button"
-                  className="nav-toggle"
-                  ref={navToggle}
-                  aria-label="切换节点导航"
-                  aria-expanded={navigatorOpen}
-                  aria-controls={navigatorOpen ? "canvas-navigator" : undefined}
-                  title={navigatorOpen ? "收起节点导航" : "展开节点导航"}
-                  onClick={() => setNavigatorOpen((open) => !open)}
-                >
-                  <PanelRight size={16} aria-hidden="true" />
-                  节点导航
-                </button>
               </div>
               <div
                 className={`flow-desk ${toolMode === "pan" ? "pan-tool" : "select-tool"}`}
                 ref={desk}
+                data-density={density}
+                style={{
+                  "--label-scale": Math.max(1, wireScale),
+                  "--wire-scale": wireScale,
+                }}
               >
                 <ReactFlow
                   nodes={nodes}
@@ -808,11 +936,32 @@ function App() {
                     )
                   }
                   onNodeDragStop={finishDrag}
+                  onNodeContextMenu={(event, node) => {
+                    if (
+                      toolMode !== "select" ||
+                      event.target.closest("video,audio")
+                    )
+                      return;
+                    event.preventDefault();
+                    selectOnlyNodes((current) =>
+                      current.map((n) =>
+                        n.selected === (n.id === node.id)
+                          ? n
+                          : { ...n, selected: n.id === node.id },
+                      ),
+                    );
+                    setMenu({
+                      id: node.id,
+                      x: event.clientX,
+                      y: event.clientY,
+                    });
+                  }}
                   onNodeDoubleClick={(_, node) => {
                     if (sceneEditors[node.type]) openEditor(node.id, node.type);
                   }}
                   onDelete={deleteElements}
-                  edges={edges}
+                  edges={displayEdges}
+                  edgeTypes={edgeTypes}
                   onEdgesChange={(changes) =>
                     setEdges((current) => applyEdgeChanges(changes, current))
                   }
@@ -821,8 +970,8 @@ function App() {
                     connect(connection, oldEdge)
                   }
                   connectionLineStyle={{
-                    stroke: "var(--canvas-amber)",
-                    strokeWidth: 2,
+                    stroke: "var(--canvas-focus)",
+                    strokeWidth: "calc(1px * var(--wire-scale))",
                   }}
                   nodeTypes={nodeTypes}
                   nodesDraggable={toolMode === "select"}
@@ -834,26 +983,46 @@ function App() {
                   nodesFocusable={true}
                   disableKeyboardA11y={true}
                   edgesFocusable={true}
-                  deleteKeyCode={overlayOpen ? null : ["Backspace", "Delete"]}
+                  deleteKeyCode={
+                    overlayOpen || menu ? null : ["Backspace", "Delete"]
+                  }
                   zoomOnDoubleClick={false}
-                  minZoom={0.05}
+                  minZoom={MIN_CANVAS_ZOOM}
                   maxZoom={8}
                   fitView={!linkedNode}
                   fitViewOptions={linkedNode ? undefined : initialFitView}
+                  defaultMarkerColor="var(--canvas-arrow, var(--canvas-edge))"
                   defaultEdgeOptions={{
                     type: "default",
                     selectable: true,
                     deletable: true,
                     markerEnd: {
                       type: MarkerType.ArrowClosed,
-                      color: "#99866b",
                       width: 12,
                       height: 12,
                     },
-                    style: { stroke: "#99866b", strokeWidth: 1.45 },
+                    style: { stroke: "var(--canvas-edge)" },
                   }}
                 >
-                  <Background color="var(--canvas-dot)" gap={22} size={1.1} />
+                  <CanvasGrid />
+                  {miniMap && nodes.length > 0 && !immersive && (
+                    <MiniMap
+                      style={{ width: 154, height: 94 }}
+                      pannable
+                      zoomable
+                      ariaLabel="画布小地图"
+                      nodeColor={(node) =>
+                        node.selected
+                          ? "var(--canvas-focus)"
+                          : "var(--canvas-" +
+                            (node.type === "director" ? "amber" : node.type) +
+                            ")"
+                      }
+                      maskColor="color-mix(in srgb, var(--canvas-recess) 72%, transparent)"
+                      maskStrokeColor="var(--canvas-focus)"
+                      maskStrokeWidth={1.5}
+                    />
+                  )}
                   <CanvasGroups
                     nodes={nodes}
                     setNodes={setNodes}
@@ -872,7 +1041,6 @@ function App() {
                     onDragStop={finishDrag}
                   />
                 </ReactFlow>
-                <CanvasRulers />
                 {!nodes.length && Number.isSafeInteger(state.revision) && (
                   <div className="empty-workspace">
                     <div className="empty-art" aria-hidden="true" />
@@ -908,6 +1076,7 @@ function App() {
                   </div>
                 )}
                 <CanvasTools
+                  onFit={fitNodes}
                   mode={toolMode}
                   onMode={setToolMode}
                   history={history}
@@ -916,6 +1085,11 @@ function App() {
                   canCopy={selectedIds.length > 0 && status === "已同步"}
                   onCopy={copySelection}
                   hasNodes={nodes.length > 0}
+                  miniMap={miniMap}
+                  toggleMap={() => setMiniMap(!miniMap)}
+                  immersive={immersive}
+                  toggleImmersive={() => setImmersive(!immersive)}
+                  onShortcuts={() => setShortcuts(true)}
                 />
                 {error && (
                   <div className="canvas-error" role="alert">
@@ -931,7 +1105,7 @@ function App() {
                 )}
               </div>
             </section>
-            {navigatorOpen && (
+            {navigatorOpen && !immersive && (
               <>
                 <button
                   type="button"
@@ -941,6 +1115,12 @@ function App() {
                   tabIndex={-1}
                 />
                 <CanvasNavigator
+                  searchInput={searchInput}
+                  key={panel + taskRequest}
+                  edges={edges}
+                  panel={panel}
+                  onPanel={setPanel}
+                  onVersions={setVersionsId}
                   nodes={nodes}
                   selectedIds={selectedIds}
                   onFocus={focusNode}
@@ -958,6 +1138,11 @@ function App() {
               <GitFork size={13} />
               {edges.length} 条连线
             </span>
+            <span className="workspace-context" role="status">
+              {selectionStatus}
+              {focus &&
+                "　上游 " + focus.inputs.size + " · 下游 " + focus.outputs.size}
+            </span>
             <span className="interaction-hint">
               {toolMode === "pan"
                 ? "拖动画布平移"
@@ -968,7 +1153,28 @@ function App() {
               滚轮缩放
             </span>
           </footer>
+          {menuNode && !overlayOpen && (
+            <NodeContextMenu
+              menu={menu}
+              node={menuNode}
+              onClose={() => setMenu(null)}
+              onFocus={() => focusNode(menu.id)}
+              onRelated={focus ? () => fitNodes([...focus.nodes]) : null}
+              onVersions={
+                sceneEditors[menuNode.type]
+                  ? null
+                  : () => setVersionsId(menu.id)
+              }
+              onCopy={status === "已同步" ? copySelection : null}
+              onDelete={
+                canConnect
+                  ? () => flow.deleteElements({ nodes: [{ id: menu.id }] })
+                  : null
+              }
+            />
+          )}
         </main>
+        {shortcuts && <ShortcutDialog onClose={() => setShortcuts(false)} />}
         {previewNode && (
           <ImagePreview node={previewNode} onClose={closeImagePreview} />
         )}

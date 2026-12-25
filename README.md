@@ -4,9 +4,23 @@
 
 **支持 Codex、WorkBuddy、豆包工作、DeepSeek Harness、Claude Code 等 Agent。** 能访问本机工程并执行命令的 Agent 可以通过 CLI 导入素材、连接节点、操作导演台，并把生成结果回填画布。
 
-**关键词**　无限画布 · 短剧制作 · AI 分镜 · 节点式工作流 · 3D 运镜预演 · 人物姿态控制 · 音视频素材管理 · Agent CLI
+[官网演示](https://zhangtuo723.github.io/drama-canvas/#demo) · [交给 Agent 安装](https://zhangtuo723.github.io/drama-canvas/install.md) · [短剧教程](#short-drama) · [帮助与反馈](#support) · [更新日志](https://github.com/zhangtuo723/drama-canvas/blob/main/CHANGELOG.md)
 
-[项目网站](https://zhangtuo723.github.io/drama-canvas/) · [交给 Agent 安装](https://zhangtuo723.github.io/drama-canvas/install.md) · [使用教程](#short-drama) · [帮助与反馈](#support) · [更新日志](https://github.com/zhangtuo723/drama-canvas/blob/main/CHANGELOG.md)
+### 27 秒看懂 Codex 和幕间怎么配合
+
+[![左侧是 Codex 示例对话，右侧是《山上着火了》MV 工程的角色、场景、音轨和分镜](docs/images/canvas-tour.jpg)](https://zhangtuo723.github.io/drama-canvas/#demo)
+
+[在官网播放](https://zhangtuo723.github.io/drama-canvas/#demo) · [下载无声演示（MP4，1080p）](docs/media/canvas-tour.mp4) · [查看 MV 工程全景](docs/images/mv-overview.webp)
+
+在 Codex 里选中已安装的 **drama-canvas** Skill，试试这样的指令。
+
+> 打开《山上着火了》的 MV 画布，查一下第 03 镜用了哪些参考。
+
+这个工程有 **96 个节点、166 条连线**。按 **/** 搜索「衬衫」，按 **Enter** 定位「03 衬衫和眨眼」。沿着流向镜头的三条线，可以找到男主、女主和咖啡馆。视频左侧为 Codex 交互示意，右侧用真实工程的节点和连线演示，结尾将第 03 镜和三张参考图单独排列。
+
+[查看第 03 镜](docs/images/canvas-shot.webp) · [浅色画布](docs/images/mv-light.webp) · [深色画布](docs/images/mv-dark.webp)
+
+<!-- canvas-guide -->
 
 ## 画布支持的能力
 
@@ -30,7 +44,9 @@
 >
 > <https://zhangtuo723.github.io/drama-canvas/install.md>
 
-**从旧版升级到 0.7.3** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
+已安装 Node.js 22.12 或更新版本的用户也可以运行 `npm install -g drama-canvas@latest`，然后用 `drama-canvas --project "工程目录" start` 打开本地工程。安装 CLI 和在 Codex 中添加 Skill 分两步进行，详见 [安装与升级说明](docs/PUBLISHING.md)。
+
+**从旧版升级到 0.7.4** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
 
 <a id="short-drama"></a>
 
@@ -53,10 +69,14 @@
 | 编辑依赖 | 在选择模式下，从参考节点右侧端口拖到结果节点左侧端口。拖动已有连线的端点可以改接。选中连线后点 **断开连线** 或按 Delete。循环依赖会被拒绝。 |
 | 分组和排列 | 框选多个节点，点 **创建分组** 并输入组名。拖动分组标题可以整体移动，点击标题可以选中整组、重命名或解散。**排列选中** 只移动所选节点，有内部连线时按依赖分列，否则按网格排列。 |
 | 对比和切换版本 | 在图片、视频或音频节点标题栏点 **素材版本**，选取历史素材与当前版本对照，点 **使用对比版本** 切换。生成中只能查看。切换会保留节点位置、分组和依赖，支持撤销。 |
-| 找到节点 | 点画布右上角 **节点导航** 展开默认收起的右栏，按名称、类型或 ID 搜索，点击结果定位。右下角 **查看全部** 可将所有节点放回视野。 |
+| 找到节点 | 按 **/** 或点 **节点导航**，按名称、分组、生成工具或 ID 搜索，也可以按类型、状态和分组筛选。按 **Enter** 定位第一条结果，或用上下键选择后按 **Enter**。 |
+| 追踪依赖 | 单选一个有连线的节点，画布会高亮它的上游和下游，底栏显示数量。光束沿直接输入线流向选中的节点。按 **R** 或右键选择 **查看关联节点**，可把这条路径完整放入视野。在 **节点导航** 底部点直接输入或输出可沿线跳转。点空白处取消高亮。 |
+| 缩小浏览 | 画布最小缩放为 50%。标题和类型图标位于素材卡片上方，与添加素材按钮一起随卡片等比例缩放。悬停时标题会高亮，移到节点上可查看素材版本、替换或删除。 |
+| 查看任务 | 点击顶栏的生成中或失败数量，打开 **本工程任务**。点击节点上的生成状态查看详情。**手动回填** 会用所选文件完成正在生成的任务。 |
+| 调整视图 | 按 **F** 聚焦选中节点，未选择时查看全部。按 **M** 切换小地图，按 **Shift + F** 进入沉浸模式，按 **Esc** 退出。按 **?** 查看快捷键。 |
 | 让 Codex 处理选中素材 | 选中节点后，点底部工具栏的 **复制选择引用**，粘贴到 Codex 并描述任务。Agent 能据此读取对应节点和本地文件。 |
 
-![媒体卡片上的添加图片、替换、查看原图和音视频播放控件](docs/images/media-node-actions.webp)
+![单独排列第 03 镜的直接输入，查看两张人物图和咖啡馆场景](docs/images/canvas-shot.webp)
 
 **版本范围。** 素材版本来自当前撤销分支保留的最多 100 份画布快照。同一素材只列一次。移动和编辑节点也会占用快照，旧版本可能移出列表。删除后重建同 ID 节点或改变媒体类型会开启新的版本范围。需要长期保存的备选方案请单独保留节点。版本移出列表不会删除原文件。
 

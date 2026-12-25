@@ -98,7 +98,12 @@ try {
       })),
       { op: "edge.put", edge: { source: "stage", target: "frame" } },
       { op: "edge.put", edge: { source: "pose", target: "clip" } },
-      { op: "generation.start", id: "clip", tool: "demo", prompt: "shot" },
+      {
+        op: "generation.start",
+        id: "clip",
+        tool: "预演示例",
+        prompt: "中景跟拍，人物在街角停下，回头望向身后。",
+      },
     ],
   });
   const scene = createDefaultDirectorProject();
@@ -106,6 +111,17 @@ try {
   store.saveDirectorScene("stage", {
     document: scene,
     revision: store.directorScene("stage").revision,
+  });
+  store.apply({
+    operations: [
+      {
+        op: "generation.start",
+        id: "frame",
+        tool: "预演示例",
+        prompt: "街角定格，突出人物动作。",
+      },
+      { op: "generation.fail", id: "frame", error: "等待渲染结果超时" },
+    ],
   });
   const revision = store.get().revision;
   const canvas = await context.newPage();
@@ -126,16 +142,209 @@ try {
     ),
   );
   await preview(canvas, "canvas-light");
+  const grid = () =>
+    canvas.locator(".react-flow__background pattern").evaluate((pattern) => ({
+      gap: pattern.width.baseVal.value,
+      diameter: pattern.querySelector("circle").r.baseVal.value * 2,
+    }));
+  const lightGrid = await grid();
+  assert.ok(lightGrid.diameter >= 1.5 && lightGrid.gap >= 16);
   const workspace = canvas.locator(".flow-desk");
   const background = () =>
     workspace.evaluate((el) => getComputedStyle(el).backgroundColor);
   const lightColor = await background();
+  const frame = canvas.locator('[data-id="frame"]');
+  const caption = frame.locator(".media-node-name");
+  const frameBody = frame.locator(".media-node-preview");
+  const captionBox = await caption.boundingBox();
+  const bodyBox = await frameBody.boundingBox();
+  assert.ok(captionBox.y + captionBox.height < bodyBox.y);
+  assert.ok(captionBox.width < bodyBox.width);
+  const captionFill = () =>
+    caption.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const transparent = await captionFill();
+  assert.equal(transparent, "rgba(0, 0, 0, 0)");
+  await caption.hover();
+  await canvas.waitForFunction(
+    (el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
+    await caption.elementHandle(),
+  );
+  assert.equal(
+    await frameBody.evaluate((el) => getComputedStyle(el).outlineStyle),
+    "solid",
+  );
+  assert.deepEqual(await caption.boundingBox(), captionBox);
+  assert.deepEqual(await frameBody.boundingBox(), bodyBox);
+  await preview(canvas, "caption-hover");
+  const beams = canvas.locator(".wire-beam");
+  assert.equal(await beams.count(), 0);
+  await caption.click();
+  await canvas.mouse.move(4, 100);
+  await canvas.locator('[data-id="frame"].selected').waitFor();
+  assert.ok(
+    await frameBody.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.outlineWidth === "1px" && style.boxShadow !== "none";
+    }),
+    "选中时保留细边框和投影",
+  );
+  const core = beams.locator(".wire-core");
+  await core.waitFor({ state: "attached" });
+  assert.equal(
+    await core.evaluate((el) => getComputedStyle(el).pointerEvents),
+    "none",
+  );
+  assert.deepEqual(
+    await core.evaluate((el) =>
+      el
+        .getAnimations()[0]
+        .effect.getKeyframes()
+        .map((frame) => parseFloat(frame.strokeDashoffset)),
+    ),
+    [6, -118],
+  );
+  assert.equal(await beams.count(), 1);
+  assert.equal(
+    await core.getAttribute("d"),
+    await canvas
+      .locator(".path-active .react-flow__edge-path")
+      .getAttribute("d"),
+  );
+  await canvas.waitForFunction(() => {
+    const el = document.querySelector(".wire-core");
+    const style = getComputedStyle(el);
+    const offset = parseFloat(style.strokeDashoffset);
+    return offset < -35 && offset > -60;
+  });
+  await preview(canvas, "input-beam");
+  await canvas.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(
+    await beams.evaluate((el) => getComputedStyle(el).display),
+    "none",
+  );
+  await canvas.emulateMedia({ reducedMotion: "no-preference" });
+  await canvas.mouse.click(4, 100);
+  await beams.waitFor({ state: "detached" });
   await button(canvas, "跟随系统").click();
   await theme(canvas, "dark");
   assert.notEqual(await background(), lightColor);
   await preview(canvas, "canvas-dark");
+  await canvas.locator(".task-summary").click();
+  await canvas.getByLabel("筛选状态").selectOption("failed");
+  assert.equal(
+    await canvas
+      .locator(".cn-node")
+      .innerText()
+      .then((t) => t.includes("定格画面")),
+    true,
+  );
+  await canvas.getByLabel("筛选状态").selectOption("running");
+  assert.equal(await canvas.locator(".cn-node").count(), 1);
+  await canvas.getByLabel("筛选类型").selectOption("image");
+  await canvas.getByText("没有匹配的节点").waitFor();
+  await canvas.getByLabel("筛选类型").selectOption("video");
+  await canvas.locator('[data-id="clip"] .node-task').click();
+  await canvas
+    .locator(".cn-inspector")
+    .getByText(/中景跟拍/)
+    .waitFor();
+  assert.equal(await canvas.locator(".path-active").count(), 1);
+  assert.equal(await canvas.locator(".node-muted").count(), 2);
+  await canvas.keyboard.press("m");
+  await canvas.locator(".react-flow__minimap").waitFor();
+  await button(canvas, "查看全部").click();
+  await canvas.waitForTimeout(350);
+  const mapBox = await canvas.locator(".react-flow__minimap").boundingBox();
+  const clipBox = await canvas.locator('[data-id="clip"]').boundingBox();
+  assert.ok(
+    clipBox.y + clipBox.height < mapBox.y,
+    "查看全部时小地图应避开画面",
+  );
+  await preview(canvas, "canvas-focus");
+  await canvas.keyboard.press("Shift+f");
+  await button(canvas, "退出沉浸模式").waitFor();
+  assert.equal(await canvas.locator(".canvas-header").isVisible(), false);
+  await canvas.keyboard.press("Escape");
+  await button(canvas, "节点导航").click();
+  await canvas.locator(".cn-relations button").click();
+  await canvas.locator('.react-flow__node.selected[data-id="pose"]').waitFor();
+  assert.equal(await beams.count(), 0, "仅有输出的节点不应出现光束");
+  await canvas.locator(".cn-relations button").click();
+  await canvas.locator('.react-flow__node.selected[data-id="clip"]').waitFor();
+  assert.equal(await beams.count(), 1, "直接输入应显示光束");
+  await button(canvas, "收起节点导航").click();
+  await button(canvas, "小地图").click();
+  await canvas.keyboard.press("Shift+/");
+  await canvas.getByRole("dialog", { name: "画布快捷键" }).waitFor();
+  await canvas.keyboard.press("Escape");
+  await canvas
+    .locator('[data-id="clip"] .media-node-name')
+    .click({ button: "right" });
+  await canvas.locator(".node-context").waitFor();
+  await canvas.keyboard.press("Escape");
+  await canvas.locator(".node-context").waitFor({ state: "detached" });
+  for (let i = 0; i < 6; i++) {
+    if (await button(canvas, "缩小").isDisabled()) break;
+    await button(canvas, "缩小").click();
+    await canvas.waitForTimeout(220);
+  }
+  await canvas.locator('[data-density="overview"]').waitFor();
+  assert.equal(await canvas.locator(".zoom-value").innerText(), "50%");
+  assert.ok(await button(canvas, "缩小").isDisabled());
+  const overviewGrid = await grid();
+  assert.ok(overviewGrid.gap >= 16 && overviewGrid.gap <= 35);
+  assert.ok(Math.abs(overviewGrid.diameter - lightGrid.diameter) < 0.01);
+  await preview(canvas, "grid-overview");
+  const clipTitle = canvas.locator('[data-id="clip"] .media-node-name strong');
+  const titleBox = await clipTitle.boundingBox();
+  const overviewClip = await canvas.locator('[data-id="clip"]').boundingBox();
+  assert.ok(Math.abs(titleBox.height - (16 * overviewClip.width) / 320) < 0.1);
+  await clipTitle.hover();
+  await button(canvas, "素材版本 镜头 01").click({ trial: true });
+  assert.deepEqual(await clipTitle.boundingBox(), titleBox);
+  await canvas.keyboard.press("/");
+  await canvas.waitForFunction(() => document.activeElement?.type === "search");
+  const search = canvas.getByRole("searchbox");
+  await search.fill("转身动作");
+  await search.press("Enter");
+  await canvas.locator('.react-flow__node.selected[data-id="pose"]').waitFor();
+  await canvas.keyboard.press("Escape");
+  assert.equal(await search.inputValue(), "");
+  await canvas.keyboard.press("Escape");
+  await canvas.locator(".canvas-navigator").waitFor({ state: "detached" });
+  await canvas.waitForTimeout(350);
+  await canvas.keyboard.press("r");
+  await canvas.waitForTimeout(350);
+  const relatedBox = await canvas.locator('[data-id="clip"]').boundingBox();
+  assert.ok(relatedBox.x + relatedBox.width <= desktop.width);
+  assert.equal(await canvas.locator(".react-flow__node.selected").count(), 1);
+  await button(canvas, "查看全部").click();
+  await canvas.waitForTimeout(350);
+  assert.equal(store.get().revision, revision);
+  console.log("任务筛选、依赖聚焦、小地图、沉浸模式、快捷键、右键和缩放通过");
   await canvas.emulateMedia({ colorScheme: "light" });
   await theme(canvas, "light");
+  await canvas.mouse.move(4, 100);
+  const selectedCard = canvas.locator(
+    ".react-flow__node.selected .media-node-preview",
+  );
+  const activeLink = canvas.locator(".path-active .react-flow__edge-path");
+  assert.equal(
+    await selectedCard.evaluate((el) => getComputedStyle(el).outlineColor),
+    await activeLink.evaluate((el) => getComputedStyle(el).stroke),
+    "浅色画布的选框和关联线应使用同一个高亮色",
+  );
+  await canvas.waitForFunction(() => {
+    const card = document.querySelector(".node-muted");
+    if (!card) return false;
+    const preview = card.querySelector(".media-node-preview");
+    return (
+      getComputedStyle(card).opacity === "1" &&
+      Number(getComputedStyle(preview).opacity) >= 0.75 &&
+      Number(getComputedStyle(preview).opacity) < 1
+    );
+  });
+  await preview(canvas, "light-focus");
   assert.equal(
     await button(canvas, "跟随系统").getAttribute("aria-pressed"),
     "true",

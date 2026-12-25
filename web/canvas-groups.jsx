@@ -86,9 +86,9 @@ function GroupFrame({
       data-selected={group.selected === members.length}
       style={{
         left: left - 18,
-        top: top - 50,
+        top: `calc(${top - 18}px - var(--group-header))`,
         width: right - left + 36,
-        height: bottom - top + 68,
+        height: `calc(${bottom - top + 36}px + var(--group-header))`,
       }}
     >
       <button

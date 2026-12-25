@@ -16,9 +16,9 @@
 }
 .help-trigger:hover,
 .help-trigger[aria-expanded="true"] {
-  color: var(--canvas-amber);
-  background: var(--canvas-amber-soft);
-  border-color: var(--canvas-amber-line);
+  color: var(--canvas-accent);
+  background: var(--canvas-accent-soft);
+  border-color: var(--canvas-accent-line);
 }
 .help-panel,
 .help-tip {
@@ -81,14 +81,14 @@
 .help-panel .help-star svg:first-child,
 .help-panel .help-star svg:last-child,
 .help-tip a {
-  color: var(--canvas-amber);
+  color: var(--canvas-accent);
 }
 .help-panel .help-star {
   margin-top: 5px;
-  background: var(--canvas-amber-soft);
+  background: var(--canvas-accent-soft);
 }
 .help-panel .help-star:hover {
-  background: var(--canvas-amber-active);
+  background: var(--canvas-accent-active);
 }
 .help-tip {
   padding: 15px 16px 10px;
@@ -131,10 +131,6 @@
   .help-tip {
     right: 12px;
     top: calc(100% + 5px);
-  }
-  .canvas-header .project-crumb {
-    border: none;
-    padding: 0;
   }
   .canvas-header .header-actions {
     gap: 7px;

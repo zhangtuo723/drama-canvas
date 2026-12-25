@@ -96,8 +96,42 @@ async function verify(page, url, store) {
   }
   await page.setViewportSize(originalViewport);
   await help.click();
-  await page.locator(".canvas-header .app-brand").click();
+  assert.equal(await page.locator(".canvas-header .app-brand").count(), 0);
+  await page.locator(".canvas-header .project-crumb h1").click();
   assert.equal(await panel.count(), 0);
+  const card = node("a");
+  const proportions = () =>
+    card.evaluate((el) => {
+      const width = el.getBoundingClientRect().width;
+      return [
+        ".media-node-heading",
+        ".media-node-kind svg",
+        ".media-node-name strong",
+        ".media-node-add",
+        ".media-node-add svg",
+      ].map((selector) => {
+        const box = el.querySelector(selector).getBoundingClientRect();
+        return box.height / width;
+      });
+    });
+  await button("恢复到 100%").click();
+  await page.waitForTimeout(250);
+  const atFullSize = await proportions();
+  for (let step = 1; step <= 4; step++) {
+    await button("缩小").click();
+    await page.waitForTimeout(250);
+    if (step === 2 || step === 4) {
+      const scaled = await proportions();
+      assert.ok(
+        scaled.every(
+          (value, i) => value > 0 && Math.abs(value - atFullSize[i]) < 0.001,
+        ),
+        "卡片标题、图标和添加按钮应与节点等比例缩小",
+      );
+    }
+  }
+  assert.equal(await page.locator(".zoom-value").innerText(), "50%");
+  assert.ok(await button("缩小").isDisabled());
   await page.reload();
   await synced();
   console.log("帮助菜单、反馈链接、键盘和窄屏已通过");
@@ -209,6 +243,7 @@ async function verify(page, url, store) {
   const original = await attach("red");
   const replacement = await attach("blue");
   assert.notEqual(original, replacement);
+  await node("a").locator(".media-node-name").hover();
   await button("素材版本 图片 a").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("对比版本", { exact: true }).waitFor();
@@ -267,12 +302,12 @@ async function verify(page, url, store) {
   assert.deepEqual(errors, []);
   console.log("任务中心筛选、复制、窄屏和定位已通过");
 
-  await verifyCamera(page, url, store, button);
   // A previous selection must not disconnect a link when deleting another node.
   store.apply({
     operations: [{ op: "edge.put", edge: { source: "a", target: "b" } }],
   });
-  await page.reload();
+  await page.setViewportSize(originalViewport);
+  await page.goto(url + "/");
   await synced();
   const unlink = page.locator(".unlink-action");
   async function selectLink() {
@@ -301,6 +336,7 @@ async function verify(page, url, store) {
   assert.deepEqual(deleted.edges, linked.edges);
   assert.ok(!deleted.nodes.some((item) => item.id === "c"));
   console.log("导航和整组选中清除旧连线选择、删除无关节点保留连线已通过");
+  await verifyCamera(page, url, store, button);
   assert.deepEqual(errors, []);
 }
 

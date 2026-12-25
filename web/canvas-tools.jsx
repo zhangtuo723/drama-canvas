@@ -1,8 +1,12 @@
 import React from "react";
-import { useReactFlow, useStore } from "@xyflow/react";
+import { Background, useReactFlow, useStore } from "@xyflow/react";
 import {
   Copy,
   Hand,
+  Map,
+  Keyboard,
+  Scan,
+  Minimize,
   Maximize,
   Minus,
   MousePointer2,
@@ -11,43 +15,37 @@ import {
   Undo2,
 } from "lucide-react";
 
-function Ruler({ vertical = false }) {
-  const zoom = useStore((state) => state.transform[2]);
-  const offset = useStore((state) => state.transform[vertical ? 1 : 0]);
-  const length = useStore((state) => (vertical ? state.height : state.width));
-  const unit = 100 * 2 ** Math.round(Math.log2(1 / zoom));
-  const pitch = unit * zoom;
-  const first = Math.ceil((20 - offset) / pitch);
-  const last = Math.floor((length - offset) / pitch);
-  const ticks = [];
-  for (let i = first; i <= last; i++) {
-    ticks.push(
-      <span key={i} style={{ [vertical ? "top" : "left"]: offset + i * pitch }}>
-        {i * unit}
-      </span>,
-    );
-  }
-  return (
-    <div
-      aria-hidden="true"
-      className={vertical ? "ruler ruler-y" : "ruler ruler-x"}
-      style={{
-        "--minor-pitch": pitch / 5 + "px",
-        "--ruler-offset": offset + "px",
-      }}
-    >
-      {ticks}
-    </div>
-  );
+export const MIN_CANVAS_ZOOM = 0.5;
+
+// Reserve space for the floating controls without changing project coordinates.
+export function canvasPadding(desk) {
+  if (!desk || desk.closest(".is-immersive")) return 0.16;
+  const { clientHeight: height, clientWidth: width } = desk;
+  const map = desk.querySelector(".react-flow__minimap");
+  return {
+    top:
+      Math.min(
+        Math.round(height * 0.18),
+        desk.querySelector(".canvas-group-tools") ? 138 : 80,
+      ) + "px",
+    bottom: Math.min(Math.round(height * 0.3), map ? 190 : 90) + "px",
+    x: Math.min(0.2, 0.13 + 22 / Math.max(width, 1)),
+  };
 }
 
-export function CanvasRulers() {
+export function CanvasGrid() {
+  const zoom = useStore((state) => state.transform[2]);
+  // Keep dots legible in screen pixels. Doubling the grid step preserves
+  // every other point when zooming out instead of shifting the grid origin.
+  const gap = 18 * 2 ** Math.ceil(Math.log2(16 / (18 * zoom)));
+  const size = 1.9 / zoom;
   return (
-    <>
-      <Ruler />
-      <Ruler vertical />
-      <span aria-hidden="true" className="ruler-corner" />
-    </>
+    <Background
+      color="var(--canvas-dot)"
+      gap={gap}
+      size={size}
+      offset={(size - gap) / 2}
+    />
   );
 }
 
@@ -74,9 +72,26 @@ export function CanvasTools({
   canCopy,
   onCopy,
   hasNodes,
+  miniMap,
+  toggleMap,
+  immersive,
+  toggleImmersive,
+  onShortcuts,
+  onFit,
 }) {
   const flow = useReactFlow();
   const zoom = useStore((state) => state.transform[2]);
+  if (immersive)
+    return (
+      <div className="canvas-dock zoom-dock">
+        <Tool
+          icon={Minimize}
+          label="退出沉浸模式"
+          shortcut="Escape"
+          onClick={toggleImmersive}
+        />
+      </div>
+    );
   return (
     <>
       <div
@@ -120,12 +135,33 @@ export function CanvasTools({
           disabled={!canCopy}
           onClick={onCopy}
         />
+        <Tool
+          icon={Keyboard}
+          label="画布快捷键"
+          shortcut="?"
+          onClick={onShortcuts}
+        />
       </div>
       <div className="canvas-dock zoom-dock" role="group" aria-label="画布视图">
         <Tool
+          icon={Map}
+          label="小地图"
+          shortcut="M"
+          aria-pressed={miniMap}
+          disabled={!hasNodes}
+          onClick={toggleMap}
+        />
+        <Tool
+          icon={Scan}
+          label="沉浸模式"
+          shortcut="Shift+F"
+          onClick={toggleImmersive}
+        />
+        <i className="dock-divider" />
+        <Tool
           icon={Minus}
           label="缩小"
-          disabled={zoom <= 0.05}
+          disabled={zoom <= MIN_CANVAS_ZOOM}
           onClick={() => flow.zoomOut({ duration: 180 })}
         />
         <button
@@ -148,9 +184,7 @@ export function CanvasTools({
           icon={Maximize}
           label="查看全部"
           disabled={!hasNodes}
-          onClick={() =>
-            flow.fitView({ padding: 0.22, duration: 280, maxZoom: 1.25 })
-          }
+          onClick={() => onFit()}
         />
       </div>
     </>

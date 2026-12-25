@@ -9,6 +9,7 @@ import React, {
 import { Handle, Position, useReactFlow, useStore } from "@xyflow/react";
 import {
   ArrowUpRight,
+  CircleAlert,
   AudioLines,
   Box,
   Clapperboard,
@@ -196,6 +197,10 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
   const [mediaReloadCount, setMediaReloadCount] = useState(0);
   const { Icon, label, editorLabel } = mediaTypes[type];
   const { asset, title } = data;
+  const muted = actions?.focus && !actions.focus.nodes.has(id);
+  const running = data.status === "running";
+  const failed = data.status === "failed";
+  const taskEmpty = !asset && (running || failed);
   const target = useMemo(
     () => ({
       id,
@@ -234,7 +239,7 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
 
   return (
     <article
-      className={`media-node media-node--${type}`}
+      className={`media-node media-node--${type}${muted ? " node-muted" : ""}`}
       {...(canAttach ? upload.dropHandlers : {})}
     >
       <Handle
@@ -245,76 +250,82 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
         title="输入参考素材"
       />
       <header className="media-node-heading" title={details}>
-        <span className="media-node-kind" role="img" aria-label={label}>
-          <Icon aria-hidden="true" size={16} />
-        </span>
         <div className="media-node-name">
+          <span className="media-node-kind" role="img" aria-label={label}>
+            <Icon aria-hidden="true" size={14} />
+          </span>
           <strong>{title}</strong>
-          {metadata && <small>{metadata}</small>}
         </div>
-        {canAttach && actions?.showVersions && (
+        {Number.isFinite(asset?.duration) && (
+          <span className="media-duration">{asset.duration.toFixed(1)}s</span>
+        )}
+        <div className="media-heading-tools">
+          {canAttach && actions?.showVersions && (
+            <button
+              className="media-node-action nodrag nopan"
+              type="button"
+              title="素材版本"
+              aria-label={`素材版本 ${title}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                actions.showVersions(id);
+              }}
+            >
+              <History size={14} />
+            </button>
+          )}
+          {canPreview && (
+            <button
+              className="media-node-action nodrag nopan"
+              type="button"
+              title="查看原图"
+              aria-label={`查看原图 ${title}`}
+              onClick={viewOriginal}
+            >
+              <Expand size={14} />
+            </button>
+          )}
+          {asset && canAttach && (
+            <button
+              className="media-node-replace nodrag nopan"
+              type="button"
+              disabled={upload.uploading}
+              title={running ? "上传文件将完成当前生成任务" : `替换${label}`}
+              aria-label={
+                running ? `手动回填${label} ${title}` : `替换${label} ${title}`
+              }
+              onClick={upload.choose}
+            >
+              <Upload size={13} /> <span>{running ? "手动回填" : "替换"}</span>
+            </button>
+          )}
+          {(type === "video" || type === "audio") && asset && (
+            <button
+              className="media-node-action nodrag nopan"
+              type="button"
+              title={`重新加载${label}`}
+              aria-label={`重新加载${label} ${title}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setMediaReloadCount((count) => count + 1);
+              }}
+            >
+              <RotateCcw size={14} />
+            </button>
+          )}
           <button
-            className="media-node-action nodrag nopan"
+            className="media-node-action media-node-delete nodrag nopan"
             type="button"
-            title="素材版本"
-            aria-label={`素材版本 ${title}`}
+            title="删除节点"
+            aria-label={`删除 ${title}`}
             onClick={(event) => {
               event.stopPropagation();
-              actions.showVersions(id);
+              deleteElements({ nodes: [{ id }] });
             }}
           >
-            <History size={14} />
+            <Trash2 size={14} />
           </button>
-        )}
-        {canPreview && (
-          <button
-            className="media-node-action media-node-visible nodrag nopan"
-            type="button"
-            title="查看原图"
-            aria-label={`查看原图 ${title}`}
-            onClick={viewOriginal}
-          >
-            <Expand size={14} />
-          </button>
-        )}
-        {asset && canAttach && (
-          <button
-            className="media-node-replace nodrag nopan"
-            type="button"
-            disabled={upload.uploading}
-            title={`替换${label}`}
-            aria-label={`替换${label} ${title}`}
-            onClick={upload.choose}
-          >
-            <Upload size={13} /> 替换
-          </button>
-        )}
-        {(type === "video" || type === "audio") && asset && (
-          <button
-            className="media-node-action nodrag nopan"
-            type="button"
-            title={`重新加载${label}`}
-            aria-label={`重新加载${label} ${title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              setMediaReloadCount((count) => count + 1);
-            }}
-          >
-            <RotateCcw size={14} />
-          </button>
-        )}
-        <button
-          className="media-node-action media-node-delete nodrag nopan"
-          type="button"
-          title="删除节点"
-          aria-label={`删除 ${title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            deleteElements({ nodes: [{ id }] });
-          }}
-        >
-          <Trash2 size={14} />
-        </button>
+        </div>
       </header>
       <div
         className="media-node-preview"
@@ -348,17 +359,49 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
             </span>
           </button>
         ) : !asset ? (
-          <div className="media-node-empty">
+          <div
+            className={`media-node-empty${taskEmpty ? " task-empty is-" + data.status : ""}`}
+          >
+            {taskEmpty && (
+              <button
+                type="button"
+                className="node-task nodrag nopan"
+                title={data.generation?.error || "查看本工程任务"}
+                onClick={() => actions.showTasks(id)}
+              >
+                <span className={running ? "media-node-loading" : ""}>
+                  {running ? (
+                    <LoaderCircle size={17} />
+                  ) : (
+                    <CircleAlert size={17} />
+                  )}
+                  {running ? "生成中" : "生成失败"}
+                </span>
+                {failed && (
+                  <small>{data.generation?.error || "查看任务详情"}</small>
+                )}
+                {running && <i aria-hidden="true" />}
+              </button>
+            )}
             <button
               className="media-node-add nodrag nopan"
               type="button"
               disabled={!canAttach || upload.uploading}
-              aria-label={`添加${label} ${title}`}
+              aria-label={
+                running ? `手动回填${label} ${title}` : `添加${label} ${title}`
+              }
+              title={running ? "上传文件将完成当前生成任务" : undefined}
               onClick={upload.choose}
             >
-              <Plus size={15} /> 添加{label}
+              {running ? (
+                "手动回填"
+              ) : (
+                <>
+                  <Plus size={15} /> 添加{label}
+                </>
+              )}
             </button>
-            <span>或拖入本地文件</span>
+            {!taskEmpty && <span>或拖入本地文件</span>}
           </div>
         ) : type === "image" ? (
           <MediaImage
@@ -366,7 +409,7 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
             asset={asset}
             title={title}
             width={width || 300}
-            height={Math.max(1, (height || 240) - 40)}
+            height={Math.max(1, (height || 240) - 32)}
           />
         ) : type === "video" ? (
           <video
@@ -398,13 +441,20 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
                 正在上传…
               </span>
             )}
-            {status && (
-              <span
-                className={`media-node-state is-${data.status}`}
+            {status && !taskEmpty && (
+              <button
+                type="button"
+                onClick={() => actions.showTasks(id)}
+                className={`media-node-state nodrag nopan is-${data.status}`}
                 title={data.generation?.error || status}
               >
+                {running && (
+                  <span className="media-node-loading">
+                    <LoaderCircle size={11} />
+                  </span>
+                )}
                 {status}
-              </span>
+              </button>
             )}
             {data.stale && (
               <span
@@ -415,7 +465,8 @@ function MediaNode({ id, type, data, width, height, isConnectable }) {
                     : "输入素材或依赖已变化，可让 Codex 重新生成"
                 }
               >
-                输入已变化
+                <RotateCcw size={12} aria-hidden="true" />
+                <span>输入已变化</span>
               </span>
             )}
           </div>
