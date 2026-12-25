@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>幕间 Drama Canvas｜用 Codex 管理短剧和 MV 分镜</title>
-  <meta name="description" content="幕间 Drama Canvas 是用于短剧创作的本地无限画布，支持图片、视频、音频节点、人物姿态、生图参考和 3D 运镜预演。把在线安装说明发给能执行本机命令的 Agent，即可开始。">
+  <title>幕间 Drama Canvas｜短剧与 MV 的无限分镜画布</title>
+  <meta name="description" content="幕间是为短剧和 MV 创作者设计的本地无限画布。组织角色、场景和分镜，在 3D 导演台预演走位与运镜，借助 Codex 等 Agent 生成素材并回填镜头。">
   <link rel="canonical" href="{{ '/' | absolute_url }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="幕间 Drama Canvas">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="幕间 Drama Canvas｜短剧创作的本地无限画布">
-  <meta property="og:description" content="看 27 秒演示，跟着 Codex 从 96 个节点里找到第 03 镜用过的人物和场景。">
+  <meta property="og:title" content="幕间 Drama Canvas｜短剧与 MV 的无限分镜画布">
+  <meta property="og:description" content="在一张本地画布上管理角色和分镜，预演 3D 运镜，和 Codex 等 Agent 协作制作镜头。">
   <meta property="og:url" content="{{ '/' | absolute_url }}">
   <meta property="og:image" content="{{ '/docs/images/canvas-tour.jpg' | absolute_url }}">
   <meta property="og:image:alt" content="Codex 示例对话和幕间 MV 分镜画布">
@@ -41,9 +41,9 @@
     <section class="hero" id="demo" aria-labelledby="hero-title">
       <div class="wrap intro">
         <div class="pitch">
-          <p class="eyebrow">幕间　/　短剧与 MV 创作画布</p>
-          <h1 id="hero-title">第 03 镜，<br>用了哪些<span>参考</span>？</h1>
-          <p>告诉 Codex 你想看哪个镜头。幕间把人物、场景、音轨和分镜连在一张本地画布上，点选镜头就能沿线查看参考素材。</p>
+          <p class="eyebrow">幕间　/　DRAMA CANVAS</p>
+          <h1 id="hero-title">短剧与 MV 的<br>无限<span>分镜</span>画布</h1>
+          <p>在一张画布上整理角色、场景和分镜，用 3D 导演台预演走位与运镜。让 Codex 等 Agent 调用生成工具，把图片和视频放回对应镜头。工程和素材保存在本机。</p>
           <div class="actions">
             <button type="button" id="copy-install" hidden>复制 Agent 安装链接</button>
             <a href="#guide">查看教程 ↗</a>
@@ -56,7 +56,7 @@
             <source src="{{ '/docs/media/canvas-tour.mp4' | relative_url }}" type="video/mp4">
             <a href="{{ '/docs/media/canvas-tour.mp4' | relative_url }}">播放视频</a>
           </video>
-          <figcaption><span>Codex × 幕间　·　27 秒无声演示</span><a href="{{ '/docs/media/canvas-tour.mp4' | relative_url }}" download>下载 MP4 ↓</a></figcaption>
+          <figcaption><span>27 秒看懂 Codex 与幕间如何协作 · 无声演示</span><a href="{{ '/docs/media/canvas-tour.mp4' | relative_url }}" download>下载 MP4 ↓</a></figcaption>
         </figure>
       </div>
     </section>
@@ -71,7 +71,7 @@
           <button type="button" aria-pressed="false" data-mode="dark">深色</button>
         </div>
       </div>
-      <p id="demo-summary">视频左侧模拟在 Codex 里调用画布 Skill。右侧打开 MV 工程，切换明暗主题，搜索「衬衫」定位第 03 镜。最后将这个镜头和它引用的男主、女主、咖啡馆三张图单独排在一起。</p>
+      <p id="demo-summary">想改一场咖啡馆的戏，先看看哪些镜头用了同一张场景图。选中素材，画布会高亮相关分镜。选中第 03 镜，沿着输入连线就能找到两张人物设定图和咖啡馆的场景图。</p>
       <a class="compare" href="{{ '/docs/images/mv-light.webp' | relative_url }}" aria-label="打开当前主题的高清画布截图">
         <img width="2880" height="1620" src="{{ '/docs/images/mv-light.webp' | relative_url }}" alt="浅色画布中的角色、场景和视频分镜" data-mode="light">
         <img width="2880" height="1620" src="{{ '/docs/images/mv-dark.webp' | relative_url }}" alt="相同位置的深色画布" data-mode="dark" hidden>
