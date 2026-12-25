@@ -1,7 +1,23 @@
 {
   "name": "drama-canvas",
-  "version": "0.7.4",
-  "description": "Local media canvas and 3D previs nodes with camera, actor and rendering controls for Codex and the CLI",
+  "version": "0.7.5",
+  "description": "Local storyboard canvas and CLI for short dramas and music videos. Organize media, trace shot references and preview 3D camera moves with Codex.",
+  "keywords": [
+    "storyboard",
+    "infinite-canvas",
+    "previsualization",
+    "short-drama",
+    "music-video",
+    "codex",
+    "codex-skill",
+    "cli",
+    "幕间",
+    "短剧",
+    "分镜",
+    "无限画布",
+    "3D预演",
+    "素材管理"
+  ],
   "type": "module",
   "bin": {
     "drama-canvas": "src/cli.js"
@@ -56,7 +72,7 @@
     "type": "git",
     "url": "git+https://github.com/zhangtuo723/drama-canvas.git"
   },
-  "homepage": "https://github.com/zhangtuo723/drama-canvas#readme",
+  "homepage": "https://zhangtuo723.github.io/drama-canvas/",
   "bugs": {
     "url": "https://github.com/zhangtuo723/drama-canvas/issues"
   },

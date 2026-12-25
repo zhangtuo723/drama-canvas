@@ -1,6 +1,6 @@
 # 幕间 · Drama Canvas
 
-幕间（Drama Canvas）是面向短剧创作的本地无限画布。用节点组织角色参考、分镜、配音和视频，追踪素材依赖与生成历史。你可以在 3D 导演台排走位和运镜，在姿态编辑器调整人物动作，再导出图片或视频。
+幕间（Drama Canvas）是为短剧和 MV 创作者设计的本地无限分镜画布。把角色、场景、音轨和视频连到对应镜头，就能沿连线查到每一镜用了哪些参考素材。你还可以在 3D 导演台预演走位和运镜，在姿态编辑器调整人物动作，再导出图片或视频。
 
 **支持 Codex、WorkBuddy、豆包工作、DeepSeek Harness、Claude Code 等 Agent。** 能访问本机工程并执行命令的 Agent 可以通过 CLI 导入素材、连接节点、操作导演台，并把生成结果回填画布。
 
@@ -10,7 +10,7 @@
 
 [![左侧是 Codex 示例对话，右侧是《山上着火了》MV 工程的角色、场景、音轨和分镜](docs/images/canvas-tour.jpg)](https://zhangtuo723.github.io/drama-canvas/#demo)
 
-[在官网播放](https://zhangtuo723.github.io/drama-canvas/#demo) · [下载无声演示（MP4，1080p）](docs/media/canvas-tour.mp4) · [查看 MV 工程全景](docs/images/mv-overview.webp)
+[在官网播放](https://zhangtuo723.github.io/drama-canvas/#demo) · [下载有声演示（MP4，1080p）](docs/media/canvas-tour.mp4) · [查看 MV 工程全景](docs/images/mv-overview.webp)
 
 在 Codex 里选中已安装的 **drama-canvas** Skill，试试这样的指令。
 
@@ -46,7 +46,7 @@
 
 已安装 Node.js 22.12 或更新版本的用户也可以运行 `npm install -g drama-canvas@latest`，然后用 `drama-canvas --project "工程目录" start` 打开本地工程。安装 CLI 和在 Codex 中添加 Skill 分两步进行，详见 [安装与升级说明](docs/PUBLISHING.md)。
 
-**从旧版升级到 0.7.4** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
+**从旧版升级到 0.7.5** 时，先保存所有工程并关闭旧的编辑器标签页。动作关键帧和跳跃需要前端与服务端均为 0.7.0 或更高版本。安装新版 CLI 后，如果共享服务仍在运行，用新版执行 `drama-canvas server restart`，再刷新画布。旧版写入工程可能丢失分组信息。使用脚本回填生成结果时，请保留并传入启动任务时返回的任务 ID。
 
 <a id="short-drama"></a>
 

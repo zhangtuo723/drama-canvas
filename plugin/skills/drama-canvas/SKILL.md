@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.4.tgz`, or install from the project's GitHub main branch:
+If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.5.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
