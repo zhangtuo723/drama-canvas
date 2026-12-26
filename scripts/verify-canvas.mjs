@@ -270,37 +270,24 @@ async function verify(page, url, store) {
       { op: "generation.start", id: "b", tool: "demo", prompt: "clip" },
     ],
   });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: {
-        writeText: async (text) => {
-          window.testClipboard = text;
-        },
-      },
-    });
-  });
-  await page.getByRole("link", { name: "任务中心" }).click();
-  const tasks = page.locator(".settings-task");
-  await tasks.nth(1).waitFor();
-  await page.getByRole("button", { name: /生成中/ }).click();
-  assert.equal(await tasks.count(), 1);
-  await button("复制清单").click();
-  await page.getByText("已复制 1 项任务引用").waitFor();
-  const refs = JSON.parse(await page.evaluate(() => window.testClipboard));
-  assert.deepEqual(
-    refs.tasks.map((item) => item.nodeId),
-    ["b"],
-  );
-  await page.getByRole("button", { name: /全部/ }).click();
-  await page.getByRole("searchbox").fill("图片 a");
-  assert.equal(await tasks.count(), 1);
+  const legacy = new URL("/settings", url);
+  legacy.searchParams.set("from", new URL(url).pathname.split("/")[2]);
+  await page.goto(legacy.href);
+  await page.waitForURL(url + "/");
+  await synced();
+  assert.equal(await page.locator('a[href^="/settings"]').count(), 0);
+  await page.locator(".task-summary").click();
+  await button("本工程任务").waitFor();
+  await page.getByLabel("筛选状态").selectOption("running");
+  assert.equal(await page.locator(".cn-node").count(), 1);
+  await button("收起节点导航").click();
   await page.setViewportSize({ width: 375, height: 780 });
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await page.getByRole("link", { name: "查看画布" }).click();
+  await page.goto(url + "/?node=a");
   await synced();
-  assert.equal(new URL(page.url()).searchParams.get("node"), "a");
+  await node("a").waitFor();
   assert.deepEqual(errors, []);
-  console.log("任务中心筛选、复制、窄屏和定位已通过");
+  console.log("旧链接返回画布、本工程任务筛选、窄屏和节点定位已通过");
 
   // A previous selection must not disconnect a link when deleting another node.
   store.apply({

@@ -29,4 +29,4 @@ body:
     attributes:
       label: 使用环境（选填）
       description: 系统、浏览器和幕间版本。可运行 `drama-canvas --version` 查看版本号。
-      placeholder: Windows 11，Chrome，幕间 0.7.5
+      placeholder: Windows 11，Chrome，幕间 0.7.6

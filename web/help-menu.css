@@ -135,12 +135,6 @@
   .canvas-header .header-actions {
     gap: 7px;
   }
-  .canvas-header .settings-link .task-link-label {
-    display: none;
-  }
-  .canvas-header .settings-link {
-    padding: 8px;
-  }
 }
 @media (max-width: 370px) {
   .viewer .canvas-header {

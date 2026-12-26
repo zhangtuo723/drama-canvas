@@ -54,8 +54,6 @@ button:disabled {
   border-bottom: 1px solid var(--canvas-line);
   background: var(--canvas-header);
 }
-.app-brand,
-.brand-type,
 .project-crumb,
 .header-actions,
 .connection,
@@ -67,55 +65,6 @@ button:disabled {
 .empty-actions button {
   display: flex;
   align-items: center;
-}
-.app-brand {
-  gap: 10px;
-  flex: none;
-}
-.brand-mark {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 32px;
-  height: 32px;
-  overflow: hidden;
-  background: var(--canvas-gold);
-  border-radius: 8px;
-  color: #222019;
-}
-.brand-mark i {
-  width: 4px;
-  height: 14px;
-  background: currentColor;
-  transform: skewX(-19deg);
-}
-.brand-mark i:nth-child(1) {
-  height: 8px;
-  margin-top: 6px;
-}
-.brand-mark i:nth-child(3) {
-  height: 20px;
-  margin-top: -6px;
-}
-.brand-type {
-  gap: 9px;
-  line-height: 1;
-}
-.brand-type b {
-  font-size: 17px;
-  font-weight: 680;
-  letter-spacing: 0.035em;
-}
-.brand-type span {
-  font:
-    600 18px/1 "Barlow Condensed",
-    "Arial Narrow",
-    sans-serif;
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
-  color: var(--canvas-text);
 }
 .project-crumb {
   min-width: 0;
@@ -134,27 +83,6 @@ button:disabled {
   font-weight: 580;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.settings-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border: 1px solid var(--canvas-line);
-  border-radius: 7px;
-  color: var(--canvas-text);
-  font-size: 12px;
-  text-decoration: none;
-}
-.settings-link:hover:not([aria-disabled]),
-.settings-link[aria-current="page"] {
-  border-color: var(--canvas-accent-line);
-  background: var(--canvas-accent-soft);
-  color: var(--canvas-accent);
-}
-.settings-link[aria-disabled] {
-  opacity: 0.48;
 }
 .header-actions {
   margin-left: auto;
@@ -197,11 +125,11 @@ button:disabled {
 .empty-director:hover {
   background: var(--canvas-gold-hover);
 }
-.viewer .canvas-header :is(.nav-trigger, .help-trigger, .settings-link) {
+.viewer .canvas-header :is(.nav-trigger, .help-trigger) {
   border-color: transparent;
   border-radius: 10px;
 }
-.viewer .canvas-header :is(.nav-trigger, .help-trigger, .settings-link):hover {
+.viewer .canvas-header :is(.nav-trigger, .help-trigger):hover {
   background: var(--canvas-control);
   color: var(--canvas-ink);
 }
@@ -655,11 +583,6 @@ button:disabled {
     gap: 10px;
   }
 }
-@media (max-width: 800px) {
-  .brand-type span {
-    display: none;
-  }
-}
 @media (max-width: 690px) {
   .canvas-header {
     gap: 12px;
@@ -667,20 +590,8 @@ button:disabled {
     flex-basis: 52px;
     padding: 0 12px;
   }
-  .app-brand {
-    gap: 7px;
-  }
-  .brand-mark {
-    width: 27px;
-    height: 27px;
-    border-radius: 7px;
-  }
   .header-actions {
     gap: 11px;
-  }
-  .settings-link {
-    gap: 4px;
-    padding-inline: 6px;
   }
   .connection > span {
     display: none;
@@ -716,9 +627,6 @@ button:disabled {
   }
 }
 @media (max-width: 370px) {
-  .canvas-header .brand-type {
-    display: none;
-  }
   .tools-dock {
     left: 8px;
   }
@@ -762,7 +670,6 @@ button:disabled {
   .canvas-header
   :is(
     .help-trigger,
-    .settings-link,
     .nav-trigger,
     .node-menu-trigger,
     .theme-options,
@@ -782,7 +689,7 @@ button:disabled {
 :root[data-theme="light"]
   .viewer
   .canvas-header
-  :is(.help-trigger, .settings-link, .nav-trigger, .node-menu-trigger):is(
+  :is(.help-trigger, .nav-trigger, .node-menu-trigger):is(
     :hover,
     [aria-expanded="true"]
   ) {
@@ -951,9 +858,6 @@ button:disabled {
   .viewer .tools-dock {
     left: 12px;
     bottom: 62px;
-  }
-  .viewer .task-link-label {
-    display: none;
   }
   .viewer .node-menu-trigger {
     gap: 3px;

@@ -11,7 +11,7 @@ The browser is a media canvas with image, video, audio, 3D director and pose nod
 
 ## Ensure the CLI is available
 
-Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, the task center and path-aware walking and running. Use 0.7.0+ for pose keyframes, jumps, the camera curve editor, and mask/depth exports. The 0.7.1+ viewer includes a Help and Feedback menu. GitHub issues are public, so keep local paths, private assets, and credentials out of feedback. Use 0.7.2+ for light, dark and system themes. The browser stores the preference separately for each origin. The 0.7.3 viewer adds a Telegram group link to Help and Feedback. Use 0.7.4+ for node search, dependency highlighting, the minimap and immersive canvas mode. Save projects and close old editor tabs before upgrading. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
+Check `--version` on the exact CLI executable you will use. Shared-service operations require 0.3.0+, director nodes require 0.4.0+, exported `filePath` requires 0.4.3+, and pose nodes require 0.5.0+. Use 0.6.0+ for groups, media versions, project task summaries and path-aware walking and running. Use 0.7.0+ for pose keyframes, jumps, the camera curve editor, and mask/depth exports. The 0.7.1+ viewer includes a Help and Feedback menu. GitHub issues are public, so keep local paths, private assets, and credentials out of feedback. Use 0.7.2+ for light, dark and system themes. The browser stores the preference separately for each origin. The 0.7.3 viewer adds a Telegram group link to Help and Feedback. Use 0.7.4+ for node search, dependency highlighting, the minimap and immersive canvas mode. Save projects and close old editor tabs before upgrading. Older versions can drop group data when saving. Refreshing the Codex plugin and upgrading the CLI are separate operations.
 
 If the executable is missing or too old for the requested feature, check `npm view drama-canvas version`. When the registry offers a sufficient version, install the package in a writable user directory:
 
@@ -22,7 +22,7 @@ npm install --prefix "$HOME/.local/share/drama-canvas-cli" drama-canvas@latest
 
 This requires Node.js 22.12+ and npm, but not Git or an npm login. The registry package includes the built viewer; no manual frontend build is needed. Invoke the verified installed absolute path for subsequent commands, so an older CLI on PATH cannot accidentally start separate services. For other platforms use an equivalent writable tool directory. If a global command is explicitly desired, use `npm install -g drama-canvas@latest`, then check `drama-canvas --version`.
 
-If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.5.tgz`, or install from the project's GitHub main branch:
+If the registry version is too old, use a release tarball supplied by the user, such as `npm install --prefix "$HOME/.local/share/drama-canvas-cli" ./drama-canvas-0.7.6.tgz`, or install from the project's GitHub main branch:
 
 ```bash
 npm install --prefix "$HOME/.local/share/drama-canvas-cli" 'git+https://github.com/zhangtuo723/drama-canvas.git#main'
@@ -150,7 +150,7 @@ Open **编辑姿态** in the browser to edit individual joints. Select **人物*
 
 ## Record actual generation
 
-The **任务中心** page and `drama-canvas projects --tasks` show the latest recorded generation for each node across open projects. **查看画布** locates the node. A copied `drama-canvas-tasks` list identifies the project, revision, node and generation for each result. Resolve the project ID with `projects --tasks`, check the current node and generation before acting, and follow the user's request for those tasks. Copying a list does not start any generation.
+Use `drama-canvas projects --tasks` to check the latest recorded generation for each node across open projects. Verify the project, revision, node and generation before acting. In the canvas, open **节点导航 → 本工程任务** to review the current project.
 
 `node inputs <resultID> [inputIDs...]` replaces all incoming dependencies; omit input IDs to clear them. `edge add --from <input> --to <result>` appends a dependency. Duplicate pairs are deduplicated; self-dependencies, cycles and missing endpoints fail.
 

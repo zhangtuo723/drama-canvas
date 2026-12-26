@@ -1,6 +1,6 @@
 {
   "name": "drama-canvas",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "description": "Local storyboard canvas and CLI for short dramas and music videos. Organize media, trace shot references and preview 3D camera moves with Codex.",
   "keywords": [
     "storyboard",
@@ -61,7 +61,6 @@
     "zod": "^4.1.11"
   },
   "devDependencies": {
-    "@fontsource/barlow-condensed": "5.3.0",
     "prettier": "^3.9.9",
     "vite": "^7.1.7"
   },

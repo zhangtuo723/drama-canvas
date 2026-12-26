@@ -15,12 +15,10 @@ import {
   Layers2,
   PanelRight,
   PersonStanding,
-  ListChecks,
   Unlink,
   Upload,
   X,
 } from "lucide-react";
-import "@fontsource/barlow-condensed/latin-600.css";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -77,7 +75,6 @@ import {
 
 const LocalDirector = React.lazy(() => import("./director/LocalDirector.jsx"));
 const PoseEditor = React.lazy(() => import("./pose/PoseEditor.jsx"));
-const SettingsPage = React.lazy(() => import("./settings-page.jsx"));
 const sceneEditors = { director: LocalDirector, pose: PoseEditor };
 const initialFitView = { padding: 0.24, maxZoom: 1.25 };
 
@@ -106,7 +103,6 @@ function CanvasWire(props) {
 }
 const edgeTypes = { default: CanvasWire };
 
-const currentProject = window.location.pathname.match(/^\/p\/([^/]+)\/?$/)?.[1];
 const linkedNode = new URLSearchParams(window.location.search).get("node");
 
 function EditorNotice({ title = "3D 导演台", error, onClose }) {
@@ -809,22 +805,6 @@ function App() {
               <ChevronRight size={12} />
               <h1 title={state.name}>{state.name}</h1>
             </div>
-            {currentProject && (
-              <a
-                className="settings-link"
-                aria-label="任务中心"
-                href={
-                  saving
-                    ? undefined
-                    : `/settings?from=${encodeURIComponent(currentProject)}`
-                }
-                aria-disabled={saving ? true : undefined}
-                title={saving ? "保存完成后可打开任务中心" : "任务中心"}
-              >
-                <ListChecks size={15} aria-hidden="true" />
-                <span className="task-link-label">任务中心</span>
-              </a>
-            )}
             {(running > 0 || failed > 0) && (
               <button
                 type="button"
@@ -1221,28 +1201,32 @@ function App() {
   );
 }
 const renderRequest = window.dramaDirectorRender;
-createRoot(document.getElementById("root")).render(
-  renderRequest ? (
-    <EditorBoundary
-      onError={renderRequest.onError}
-      onClose={() => renderRequest.onError("渲染已中止")}
-    >
-      <React.Suspense fallback={null}>
-        <LocalDirector
-          nodeId={renderRequest.nodeId}
-          projectTitle="3D 预演台"
-          renderRequest={renderRequest}
-          onClose={() => renderRequest.onError("渲染已中止")}
-        />
-      </React.Suspense>
-    </EditorBoundary>
-  ) : /^\/settings\/?$/.test(window.location.pathname) ? (
-    <React.Suspense fallback={<p role="status">正在读取生成任务…</p>}>
-      <SettingsPage />
-    </React.Suspense>
-  ) : (
-    <ReactFlowProvider>
-      <App />
-    </ReactFlowProvider>
-  ),
-);
+// Older bookmarks and tabs may still point to the retired task center.
+if (/^\/settings\/?$/.test(window.location.pathname)) {
+  const from = new URLSearchParams(window.location.search).get("from");
+  window.location.replace(
+    /^p_[a-f0-9]{24}$/.test(from) ? "/p/" + from + "/" : "/",
+  );
+} else {
+  createRoot(document.getElementById("root")).render(
+    renderRequest ? (
+      <EditorBoundary
+        onError={renderRequest.onError}
+        onClose={() => renderRequest.onError("渲染已中止")}
+      >
+        <React.Suspense fallback={null}>
+          <LocalDirector
+            nodeId={renderRequest.nodeId}
+            projectTitle="3D 预演台"
+            renderRequest={renderRequest}
+            onClose={() => renderRequest.onError("渲染已中止")}
+          />
+        </React.Suspense>
+      </EditorBoundary>
+    ) : (
+      <ReactFlowProvider>
+        <App />
+      </ReactFlowProvider>
+    ),
+  );
+}

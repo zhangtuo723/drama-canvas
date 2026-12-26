@@ -359,18 +359,13 @@ try {
   await canvas.setViewportSize(desktop);
   await light.click();
 
-  const taskPage = await context.newPage();
-  const link = await canvas
-    .getByRole("link", { name: "任务中心" })
-    .getAttribute("href");
-  await taskPage.goto(new URL(link, canvas.url()).href);
-  await taskPage.locator(".settings-task").first().waitFor();
-  await theme(taskPage, "light");
-  await preview(taskPage, "settings");
-  await checkHeader(taskPage, ".canvas-header", "settings");
-  await button(taskPage, "深色模式").click();
+  const secondCanvas = await context.newPage();
+  await secondCanvas.goto(project.url + "/");
+  await synced(secondCanvas);
+  await theme(secondCanvas, "light");
+  await button(secondCanvas, "深色模式").click();
   await theme(canvas, "dark");
-  await taskPage.close();
+  await secondCanvas.close();
   console.log("默认深色、刷新、键盘操作、跟随系统、窄屏和跨页切换通过");
 
   await button(canvas, "编辑姿态 转身动作").click();
